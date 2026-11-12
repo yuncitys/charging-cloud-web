@@ -58,12 +58,64 @@ export const ITEM_TYPES = [
   { value: 2, label: '视频' }
 ]
 
+/**
+ * 展示位元信息（比例以小程序 ContentSlot 的真实渲染为准：容器 700rpx 宽、180rpx 高）
+ * ratio = 宽 / 高，用于预览与表单里按真实比例展示素材
+ */
+export const PLACEMENT_META = {
+  HOME_TOP: {
+    ratio: 700 / 180,
+    scene: '小程序首页顶部轮播',
+    recommend: '建议 700×180 及以上（约 3.9:1），视频同比例'
+  },
+  PAY_PAGE: {
+    ratio: 1,
+    scene: '小程序支付页单图',
+    recommend: '建议 500×500（1:1）'
+  },
+  MINE_CENTER: {
+    ratio: 700 / 180,
+    scene: '小程序个人中心轮播',
+    recommend: '建议 700×180 及以上（约 3.9:1）'
+  },
+  ACTIVITY_LIST: {
+    ratio: 700 / 180,
+    scene: '小程序活动列表轮播',
+    recommend: '建议 700×180 及以上（约 3.9:1）'
+  }
+}
+
+const DEFAULT_PLACEMENT_META = {
+  ratio: 2.3,
+  scene: '用户端横幅',
+  recommend: '建议 690×300（约 2.3:1）'
+}
+
+export function placementMeta(code) {
+  return PLACEMENT_META[code] || DEFAULT_PLACEMENT_META
+}
+
+/** 素材地址补全：相对地址拼前端 base api（与小程序 resolveMediaUrl 逻辑一致） */
+export function mediaUrlOf(url) {
+  if (!url) return ''
+  if (/^https?:\/\//i.test(url)) return url
+  return `${process.env.VUE_APP_BASE_API || ''}${url.startsWith('/') ? '' : '/'}${url}`
+}
+
+/** 行数据里的素材种类：image / video / none */
+export function mediaKindOf(row) {
+  if (!row || !row.mediaUrl) return 'none'
+  return row.itemType === 2 ? 'video' : 'image'
+}
+
 /** 内容来源 */
 export const SOURCE_LABEL = {
   MANUAL: '手动创建',
   MIGRATE: '历史迁移',
   ACTIVITY: '活动生成'
 }
+
+export const SOURCE_OPTIONS = Object.keys(SOURCE_LABEL).map(value => ({ value, label: SOURCE_LABEL[value] }))
 
 /** 权限码：沿用 :AD:Content:* 体系 */
 /**

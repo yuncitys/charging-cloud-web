@@ -29,7 +29,14 @@ export function page(query = {}) {
     params['params[itemStatus]'] = itemStatus
   }
   if (itemTitle) params['params[itemTitle]'] = itemTitle
-  return request({ url: `${BASE}/page`, method: 'get', params })
+  // axios 0.18 默认会把 [] 还原成字面量，Tomcat 对未编码的 [ ] 直接返回 400，
+  // 因此这里用 qs 序列化，保证 params[...] 被百分号编码。
+  return request({
+    url: `${BASE}/page`,
+    method: 'get',
+    params,
+    paramsSerializer: p => qs.stringify(p, { encode: true })
+  })
 }
 
 /** 新增/编辑内容（含 link 与活动校验），表单提交，placementCodes 为多值 */
