@@ -1,6 +1,7 @@
 import Vue from 'vue'
 
 import Cookies from 'js-cookie'
+import { SIZE_KEY } from '@/utils/storageKey'
 
 import 'normalize.css/normalize.css' // a modern alternative to CSS resets
 
@@ -87,7 +88,7 @@ Vue.mixin({
 // }
 
 Vue.use(Element, {
-  size: Cookies.get('size') || 'medium', // set element-ui default size
+  size: Cookies.get(SIZE_KEY) || 'medium', // set element-ui default size
   i18n: (key, value) => i18n.t(key, value)
 })
 
