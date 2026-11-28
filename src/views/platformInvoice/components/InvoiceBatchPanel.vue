@@ -69,8 +69,15 @@
         <el-table-column prop="batchNo" label="批次号" min-width="170" align="center" show-overflow-tooltip />
         <el-table-column prop="merchantId" label="商户ID" width="90" align="center" />
         <el-table-column prop="invoiceMonth" label="月份" width="100" align="center" />
-        <el-table-column prop="feeTypes" label="费目" width="90" align="center">
-          <template slot-scope="scope">{{ feeTypeText(scope.row.feeTypes) }}</template>
+        <el-table-column label="费目金额" min-width="220" align="left">
+          <template slot-scope="scope">
+            <div v-if="scope.row.lines && scope.row.lines.length" class="fee-lines">
+              <div v-for="line in scope.row.lines" :key="line.id">
+                {{ feeTypeText(line.feeType) }}：<span class="fee-lines__amount">¥{{ money(line.amount) }}</span>
+              </div>
+            </div>
+            <span v-else>—</span>
+          </template>
         </el-table-column>
         <el-table-column prop="taxRate" label="税率" width="90" align="center">
           <template slot-scope="scope">
@@ -412,3 +419,16 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.fee-lines {
+  line-height: 1.7;
+  font-size: 13px;
+  color: #606266;
+}
+
+.fee-lines__amount {
+  color: #303133;
+  font-weight: 600;
+}
+</style>
