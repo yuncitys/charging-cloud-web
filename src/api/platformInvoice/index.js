@@ -50,6 +50,15 @@ export function batchPage(params) {
   return request({ url: `${BASE}/batch/page`, method: 'get', params })
 }
 
+/** 调整应开票金额（正负） */
+export function adjustBatch(batchId, amount, reason) {
+  return request({
+    url: `${BASE}/batch/adjust`,
+    method: 'post',
+    params: { batchId, amount, reason }
+  })
+}
+
 /** 作废批次 */
 export function voidBatch(batchId) {
   return request({ url: `${BASE}/batch/void`, method: 'post', params: { batchId }})

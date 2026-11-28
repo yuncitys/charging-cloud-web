@@ -122,7 +122,25 @@
           </el-descriptions-item>
         </el-descriptions>
 
-        <div style="margin: 18px 0 8px; font-weight: 600;">明细（按费目 / 税收分类编码）</div>
+        <div style="margin: 18px 0 8px; font-weight: 600;">票面行（多行多税率）</div>
+        <el-table :data="detail.lines" size="mini" max-height="240">
+          <el-table-column prop="seq" label="序" width="50" align="center" />
+          <el-table-column label="费目" width="100" align="center">
+            <template slot-scope="scope">{{ feeTypeText(scope.row.feeType) }}</template>
+          </el-table-column>
+          <el-table-column prop="taxCode" label="税收分类编码" min-width="180" align="center" />
+          <el-table-column label="税率" width="80" align="center">
+            <template slot-scope="scope">{{ scope.row.taxRate == null ? '—' : scope.row.taxRate + '%' }}</template>
+          </el-table-column>
+          <el-table-column label="含税金额" width="110" align="center">
+            <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
+          </el-table-column>
+          <el-table-column label="不含税 / 税额" width="140" align="center">
+            <template slot-scope="scope">{{ money(scope.row.amountExTax) }} / {{ money(scope.row.amountTax) }}</template>
+          </el-table-column>
+        </el-table>
+
+        <div style="margin: 18px 0 8px; font-weight: 600;">明细台账（可回溯到订单）</div>
         <el-table :data="detail.details" size="mini" max-height="420">
           <el-table-column prop="feeType" label="费目" width="80" align="center">
             <template slot-scope="scope">{{ feeTypeText(scope.row.feeType) }}</template>
@@ -189,7 +207,7 @@ export default {
       page: 1,
       limit: 10,
       total: 0,
-      detail: { visible: false, record: null, details: [] },
+      detail: { visible: false, record: null, details: [], lines: [] },
       red: { visible: false, loading: false, recordId: null, blueTotal: 0, remaining: 0, amount: 0, reason: '' }
     }
   },
@@ -215,7 +233,7 @@ export default {
       return 'info'
     },
     feeTypeText(feeType) {
-      const map = { 1: '电费', 2: '服务费', 3: '通道费' }
+      const map = { 1: '电费抽成', 2: '服务费抽成', 3: '通道费' }
       return map[feeType] || feeType
     },
     initMerchant() {
@@ -263,6 +281,7 @@ export default {
         if (res.code === 200) {
           this.detail.record = (res.data && res.data.record) || null
           this.detail.details = (res.data && res.data.details) || []
+          this.detail.lines = (res.data && res.data.lines) || []
           this.detail.visible = true
         } else {
           this.$message.error(res.msg || '查询失败')

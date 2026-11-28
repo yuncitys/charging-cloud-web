@@ -72,15 +72,22 @@
         <el-table-column prop="feeTypes" label="费目" width="90" align="center">
           <template slot-scope="scope">{{ feeTypeText(scope.row.feeTypes) }}</template>
         </el-table-column>
-        <el-table-column prop="taxRate" label="税率" width="80" align="center">
-          <template slot-scope="scope">{{ scope.row.taxRate == null ? '—' : scope.row.taxRate + '%' }}</template>
+        <el-table-column prop="taxRate" label="税率" width="90" align="center">
+          <template slot-scope="scope">
+            <span :title="scope.row.taxRate == null ? '多行多税率（电费/服务费 13%、通道费 6%）' : ''">
+              {{ scope.row.taxRate == null ? '多税率' : scope.row.taxRate + '%' }}
+            </span>
+          </template>
         </el-table-column>
         <el-table-column label="含税合计" width="110" align="center">
           <template slot-scope="scope">¥{{ money(scope.row.amountTotal) }}</template>
         </el-table-column>
-        <el-table-column label="不含税 / 税额" width="150" align="center">
+        <el-table-column label="调整金额" width="110" align="center">
+          <template slot-scope="scope">¥{{ money(scope.row.adjustAmount) }}</template>
+        </el-table-column>
+        <el-table-column label="应开票金额" width="120" align="center">
           <template slot-scope="scope">
-            {{ money(scope.row.amountExTax) }} / {{ money(scope.row.amountTax) }}
+            <b>¥{{ money(scope.row.invoiceAmount) }}</b>
           </template>
         </el-table-column>
         <el-table-column prop="detailCount" label="明细" width="70" align="center" />
@@ -95,11 +102,17 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="110" align="center" fixed="right">
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template slot-scope="scope">
+            <el-button
+              v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:adjust') && scope.row.status === 1"
+              type="text"
+              @click="openAdjust(scope.row)"
+            >调整金额</el-button>
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate') && scope.row.status === 1"
               type="text"
+              style="color: #F56C6C;"
               @click="onVoid(scope.row)"
             >作废</el-button>
           </template>
@@ -145,6 +158,29 @@
       </div>
     </el-dialog>
 
+    <!-- 调整开票金额 -->
+    <el-dialog title="调整开票金额" :visible.sync="adjust.visible" width="480px" append-to-body>
+      <el-form label-width="110px">
+        <el-form-item label="含税合计">
+          <span>¥{{ money(adjust.amountTotal) }}</span>
+        </el-form-item>
+        <el-form-item label="调整金额">
+          <el-input-number v-model="adjust.amount" :precision="2" :step="0.01" style="width: 100%" />
+          <div style="color: #909399; font-size: 12px;">正数加开、负数扣减；调整后应开票金额必须大于 0</div>
+        </el-form-item>
+        <el-form-item label="应开票金额">
+          <b>¥{{ money(Number(adjust.amountTotal) + Number(adjust.amount || 0)) }}</b>
+        </el-form-item>
+        <el-form-item label="调整原因">
+          <el-input v-model="adjust.reason" type="textarea" :rows="2" maxlength="200" placeholder="必填，会记入批次与发票台账" />
+        </el-form-item>
+      </el-form>
+      <span slot="footer">
+        <el-button @click="adjust.visible = false">取消</el-button>
+        <el-button type="primary" :loading="adjust.loading" @click="submitAdjust">确认调整</el-button>
+      </span>
+    </el-dialog>
+
     <!-- 未就绪清单 -->
     <el-dialog title="未就绪清单" :visible.sync="readyDialog.visible" width="720px" append-to-body>
       <el-table v-loading="readyDialog.loading" :data="readyDialog.list" size="mini" max-height="420">
@@ -161,7 +197,7 @@
 </template>
 
 <script>
-import { batchPage, generateBatch, readyList, voidBatch, issueBatches } from '@/api/platformInvoice'
+import { batchPage, generateBatch, readyList, voidBatch, issueBatches, adjustBatch } from '@/api/platformInvoice'
 import { getMerchant } from '@/api/merchant/merchant'
 
 const STATUS_OPTIONS = [
@@ -196,7 +232,8 @@ export default {
       total: 0,
       selectedRows: [],
       resultDialog: { visible: false, dryRun: false, batches: [], blocked: [] },
-      readyDialog: { visible: false, loading: false, list: [] }
+      readyDialog: { visible: false, loading: false, list: [] },
+      adjust: { visible: false, loading: false, batchId: null, amountTotal: 0, amount: 0, reason: '' }
     }
   },
   created() {
@@ -222,7 +259,7 @@ export default {
     },
     feeTypeText(feeTypes) {
       if (!feeTypes) return '—'
-      const map = { 1: '电费', 2: '服务费', 3: '通道费' }
+      const map = { 1: '电费抽成', 2: '服务费抽成', 3: '通道费' }
       return String(feeTypes)
         .split(',')
         .filter(Boolean)
@@ -313,6 +350,36 @@ export default {
         })
         .finally(() => {
           this.readyDialog.loading = false
+        })
+    },
+    openAdjust(row) {
+      this.adjust = {
+        visible: true,
+        loading: false,
+        batchId: row.id,
+        amountTotal: Number(row.amountTotal || 0),
+        amount: Number(row.adjustAmount || 0),
+        reason: row.adjustReason || ''
+      }
+    },
+    submitAdjust() {
+      if (!this.adjust.reason || !this.adjust.reason.trim()) {
+        this.$message.warning('请填写调整原因')
+        return
+      }
+      this.adjust.loading = true
+      adjustBatch(this.adjust.batchId, this.adjust.amount, this.adjust.reason.trim())
+        .then(res => {
+          if (res.code === 200) {
+            this.$message.success(res.msg || '调整成功')
+            this.adjust.visible = false
+            this.getList()
+          } else {
+            this.$message.error(res.msg || '调整失败')
+          }
+        })
+        .finally(() => {
+          this.adjust.loading = false
         })
     },
     onVoid(row) {
