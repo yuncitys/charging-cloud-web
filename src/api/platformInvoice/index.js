@@ -35,14 +35,22 @@ export function generateBatch(month, dryRun, merchantIds) {
   return request({
     url: `${BASE}/batch/generate`,
     method: 'post',
-    params: { month, dryRun: !!dryRun },
-    data: merchantIds && merchantIds.length ? merchantIds : null
+    params: {
+      month,
+      dryRun: !!dryRun,
+      merchantIds: merchantIds && merchantIds.length ? merchantIds.join(',') : undefined
+    }
   })
 }
 
 /** 未就绪清单 */
 export function readyList(month) {
   return request({ url: `${BASE}/ready/list`, method: 'get', params: { month }})
+}
+
+/** 月度概览 */
+export function batchSummary(month) {
+  return request({ url: `${BASE}/batch/summary`, method: 'get', params: { month }})
 }
 
 /** 批次分页 */
