@@ -35,6 +35,15 @@
     </div>
 
     <div class="pi-toolbar">
+      <el-select
+        v-model="status"
+        clearable
+        placeholder="全部状态"
+        class="pi-toolbar__status"
+        @change="reload"
+      >
+        <el-option v-for="s in statusOptions" :key="s.value" :value="s.value" :label="s.label" />
+      </el-select>
       <el-button
         v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')"
         icon="el-icon-view"
@@ -115,26 +124,30 @@
         <template slot-scope="scope">
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:adjust') && scope.row.status === 1"
-            type="text"
-            icon="el-icon-edit-outline"
+            size="mini"
+            type="primary"
+            icon="el-icon-edit"
             @click="openAdjust(scope.row)"
           >核对金额</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue') && (scope.row.status === 1 || scope.row.status === 4)"
-            type="text"
+            size="mini"
+            type="primary"
             icon="el-icon-s-promotion"
             @click="onIssue(scope.row)"
           >{{ scope.row.status === 4 ? '重试开票' : '提交开票' }}</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue') && scope.row.status === 3"
-            type="text"
+            size="mini"
+            type="primary"
             icon="el-icon-download"
             @click="onDownload(scope.row)"
           >下载发票</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate') && scope.row.status === 1"
-            type="text"
-            class="pi-danger"
+            size="mini"
+            type="danger"
+            icon="el-icon-delete"
             @click="onVoid(scope.row)"
           >作废</el-button>
         </template>
@@ -264,6 +277,15 @@ export default {
   data() {
     return {
       loading: false,
+      status: '',
+      statusOptions: [
+        { value: 0, label: '暂不可开票' },
+        { value: 1, label: '待开票' },
+        { value: 2, label: '开票中' },
+        { value: 3, label: '已开票' },
+        { value: 4, label: '开票失败' },
+        { value: 5, label: '已作废' }
+      ],
       list: [],
       page: 1,
       limit: 10,
@@ -342,7 +364,8 @@ export default {
         page: this.page,
         limit: this.limit,
         month: this.month || undefined,
-        merchantId: this.merchantId || undefined
+        merchantId: this.merchantId || undefined,
+        status: this.status === '' ? undefined : this.status
       })
         .then(res => {
           if (res.code === 200) {
@@ -553,6 +576,11 @@ export default {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.pi-toolbar__status {
+  width: 150px;
+  margin-right: 12px;
 }
 
 .pi-toolbar__hint {

@@ -1,5 +1,16 @@
 <template>
   <div class="pi-record">
+    <div class="pi-record__filter">
+      <el-select v-model="invoiceType" clearable placeholder="全部类型" style="width: 140px" @change="reload">
+        <el-option :value="1" label="蓝票" />
+        <el-option :value="2" label="红票" />
+      </el-select>
+      <el-select v-model="state" clearable placeholder="全部状态" style="width: 150px" @change="reload">
+        <el-option v-for="s in stateOptions" :key="s.value" :value="s.value" :label="s.label" />
+      </el-select>
+      <el-button icon="el-icon-refresh" @click="reload">刷新</el-button>
+    </div>
+
     <el-table v-loading="loading" :data="list" fit style="width: 100%">
       <el-table-column label="发票号" width="150" align="center">
         <template slot-scope="scope">
@@ -36,21 +47,24 @@
           <el-tag :type="stateTag(scope.row.invoiceState)" size="small" effect="plain">{{ stateText(scope.row.invoiceState) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="220" align="center" fixed="right">
+      <el-table-column label="操作" width="280" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button type="text" icon="el-icon-view" @click="onDetail(scope.row)">查看</el-button>
-          <el-button v-if="scope.row.pdfUrl" type="text" icon="el-icon-download" @click="openPdf(scope.row)">下载</el-button>
+          <el-button size="mini" type="primary" icon="el-icon-view" style="margin-right: 6px" @click="onDetail(scope.row)">查看</el-button>
+          <el-button v-if="scope.row.pdfUrl" size="mini" type="primary" icon="el-icon-download" style="margin-right: 6px" @click="openPdf(scope.row)">下载</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue') && scope.row.invoiceState === '22'"
-            type="text"
+            size="mini"
+            type="primary"
+            icon="el-icon-refresh-left"
             @click="onRetry(scope.row)"
           >重试</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:red')
               && scope.row.invoiceType === 1 && scope.row.invoiceState === '2'
               && Number(scope.row.amountTotal) !== Number(scope.row.redAmountTotal || 0)"
-            type="text"
-            class="pi-danger"
+            size="mini"
+            type="danger"
+            icon="el-icon-warning-outline"
             @click="openRed(scope.row)"
           >冲红</el-button>
         </template>
@@ -118,7 +132,9 @@
               <el-table-column label="金额" width="100" align="right">
                 <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
               </el-table-column>
-              <el-table-column prop="stationId" label="站点" width="80" align="center" />
+              <el-table-column label="站点" min-width="140" align="center" show-overflow-tooltip>
+                <template slot-scope="scope">{{ scope.row.stationName || ('站点 ' + scope.row.stationId) }}</template>
+              </el-table-column>
               <el-table-column prop="bizOrderCode" label="订单号" min-width="180" show-overflow-tooltip />
             </el-table>
           </el-collapse-item>
@@ -181,6 +197,18 @@ export default {
   data() {
     return {
       loading: false,
+      invoiceType: '',
+      state: '',
+      stateOptions: [
+        { value: '0', label: '未开票' },
+        { value: '20', label: '开票中' },
+        { value: '2', label: '已开票' },
+        { value: '22', label: '开票失败' },
+        { value: '4', label: '待发送' },
+        { value: '30', label: '冲红中' },
+        { value: '32', label: '冲红失败' },
+        { value: '3', label: '已冲红' }
+      ],
       list: [],
       page: 1,
       limit: 10,
@@ -232,7 +260,9 @@ export default {
         page: this.page,
         limit: this.limit,
         month: this.month || undefined,
-        merchantId: this.merchantId || undefined
+        merchantId: this.merchantId || undefined,
+        invoiceType: this.invoiceType === '' ? undefined : this.invoiceType,
+        state: this.state || undefined
       })
         .then(res => {
           if (res.code === 200) {
@@ -243,6 +273,10 @@ export default {
         .finally(() => {
           this.loading = false
         })
+    },
+    reload() {
+      this.page = 1
+      this.getList()
     },
     onSizeChange(size) {
       this.limit = size
@@ -319,6 +353,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.pi-record__filter {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .pi-amount {
   font-size: 14px;
   font-weight: 600;

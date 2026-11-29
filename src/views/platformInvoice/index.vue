@@ -85,12 +85,12 @@
           :merchants="merchantList"
         />
       </el-tab-pane>
-      <el-tab-pane label="设置" name="setting">
+      <el-tab-pane v-if="canSetting" label="设置（平台）" name="setting">
         <el-tabs v-model="settingTab" type="border-card">
-          <el-tab-pane label="开票主体（平台侧）" name="config">
+          <el-tab-pane v-if="canConfig" label="开票主体" name="config">
             <invoice-config-panel v-if="loaded.setting" />
           </el-tab-pane>
-          <el-tab-pane label="商户收票资料" name="merchant">
+          <el-tab-pane v-if="canAudit" label="商户收票资料" name="merchant">
             <merchant-info-panel v-if="loaded.setting && settingTab === 'merchant'" />
           </el-tab-pane>
         </el-tabs>
@@ -129,9 +129,24 @@ export default {
       loaded: { setting: false }
     }
   },
+  computed: {
+    // 「设置」属于平台操作范围，商户/无权限角色不展示
+    canConfig() {
+      return this.btnAuthen.permsVerifAuthention(':platformInvoice:config:save')
+    },
+    canAudit() {
+      return this.btnAuthen.permsVerifAuthention(':platformInvoice:merchantInfo:audit')
+    },
+    canSetting() {
+      return this.canConfig || this.canAudit
+    }
+  },
   created() {
     this.initMerchant()
     this.loadSummary()
+    if (!this.canConfig && this.settingTab === 'config') {
+      this.settingTab = this.canAudit ? 'merchant' : 'config'
+    }
   },
   methods: {
     money(v) {

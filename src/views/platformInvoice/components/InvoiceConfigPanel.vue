@@ -57,24 +57,38 @@
           </el-form-item>
         </el-col>
 
-        <el-col :span="12">
-          <el-form-item label="电费税率(%)" prop="electricityTaxRate">
-            <el-input-number v-model="form.electricityTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="服务费税率(%)" prop="serviceTaxRate">
-            <el-input-number v-model="form.serviceTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-        <el-col v-if="form.taxpayerType === 2" :span="12">
-          <el-form-item label="小规模征收率(%)" prop="smallScaleRate">
-            <el-select v-model="form.smallScaleRate" style="width: 100%">
-              <el-option :value="1" label="1%" />
-              <el-option :value="3" label="3%" />
-            </el-select>
-          </el-form-item>
-        </el-col>
+        <template v-if="form.taxpayerType === 1">
+          <el-col :span="12">
+            <el-form-item label="电费税率(%)" prop="electricityTaxRate">
+              <el-input-number v-model="form.electricityTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="服务费税率(%)" prop="serviceTaxRate">
+              <el-input-number v-model="form.serviceTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label=" ">
+              <span class="pi-form-tip">一般纳税人：电费、服务费均为 13%，开具增值税专用发票。</span>
+            </el-form-item>
+          </el-col>
+        </template>
+        <template v-else>
+          <el-col :span="12">
+            <el-form-item label="征收率(%)" prop="smallScaleRate">
+              <el-select v-model="form.smallScaleRate" style="width: 100%">
+                <el-option :value="3" label="3%（标准征收率）" />
+                <el-option :value="1" label="1%（优惠期减按）" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label=" ">
+              <span class="pi-form-tip">小规模纳税人：电费、服务费统一按该征收率开具（3% 或优惠期 1%），可开普票/专票。</span>
+            </el-form-item>
+          </el-col>
+        </template>
 
         <el-col :span="12">
           <el-form-item label="电费税收编码" prop="electricityTaxCode">
@@ -227,3 +241,11 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.pi-form-tip {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.6;
+}
+</style>
