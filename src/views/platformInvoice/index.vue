@@ -137,8 +137,13 @@ export default {
     canAudit() {
       return this.btnAuthen.permsVerifAuthention(':platformInvoice:merchantInfo:audit')
     },
+    // 商户(3)/站点(4) 角色即使误配权限也不展示「设置（平台）」
+    isPlatformRole() {
+      const user = this.$store.getters.adminUser || {}
+      return user.roleType !== 3 && user.roleType !== 4
+    },
     canSetting() {
-      return this.canConfig || this.canAudit
+      return this.isPlatformRole && (this.canConfig || this.canAudit)
     }
   },
   created() {

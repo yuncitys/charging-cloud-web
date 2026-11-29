@@ -19,7 +19,6 @@
         <el-table-column type="index" width="55" label="序号" align="center">
           <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
         </el-table-column>
-        <el-table-column prop="merchantId" label="商户ID" width="90" align="center" />
         <el-table-column prop="buyerName" label="购方名称" min-width="180" align="center" show-overflow-tooltip />
         <el-table-column prop="buyerTaxNo" label="购方税号" min-width="180" align="center" show-overflow-tooltip />
         <el-table-column prop="buyerAddress" label="地址" min-width="200" align="center" show-overflow-tooltip />
@@ -38,17 +37,20 @@
           <template slot-scope="scope">{{ scope.row.prefillRemark || '—' }}</template>
         </el-table-column>
         <el-table-column prop="receiveEmail" label="收票邮箱" min-width="180" align="center" show-overflow-tooltip />
-        <el-table-column label="操作" width="150" align="center" fixed="right">
+        <el-table-column label="操作" width="210" align="center" fixed="right">
           <template slot-scope="scope">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':platformInvoice:merchantInfo:audit') && scope.row.status === 1"
-              type="text"
+              size="mini"
+              type="primary"
+              icon="el-icon-check"
               @click="onAudit(scope.row, true)"
             >审核通过</el-button>
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':platformInvoice:merchantInfo:audit') && (scope.row.status === 1 || scope.row.status === 2)"
-              type="text"
-              style="color: #F56C6C;"
+              size="mini"
+              type="danger"
+              icon="el-icon-close"
               @click="onAudit(scope.row, false)"
             >驳回</el-button>
           </template>

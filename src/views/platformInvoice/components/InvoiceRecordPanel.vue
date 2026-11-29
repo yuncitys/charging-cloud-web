@@ -47,26 +47,9 @@
           <el-tag :type="stateTag(scope.row.invoiceState)" size="small" effect="plain">{{ stateText(scope.row.invoiceState) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="280" align="center" fixed="right">
+      <el-table-column label="操作" width="110" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="primary" icon="el-icon-view" style="margin-right: 6px" @click="onDetail(scope.row)">查看</el-button>
-          <el-button v-if="scope.row.pdfUrl" size="mini" type="primary" icon="el-icon-download" style="margin-right: 6px" @click="openPdf(scope.row)">下载</el-button>
-          <el-button
-            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue') && scope.row.invoiceState === '22'"
-            size="mini"
-            type="primary"
-            icon="el-icon-refresh-left"
-            @click="onRetry(scope.row)"
-          >重试</el-button>
-          <el-button
-            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:red')
-              && scope.row.invoiceType === 1 && scope.row.invoiceState === '2'
-              && Number(scope.row.amountTotal) !== Number(scope.row.redAmountTotal || 0)"
-            size="mini"
-            type="danger"
-            icon="el-icon-warning-outline"
-            @click="openRed(scope.row)"
-          >冲红</el-button>
+          <el-button size="mini" type="primary" icon="el-icon-view" @click="onDetail(scope.row)">查看</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -139,6 +122,31 @@
             </el-table>
           </el-collapse-item>
         </el-collapse>
+
+        <div class="pi-drawer__footer">
+          <el-button
+            v-if="detail.record.pdfUrl"
+            size="small"
+            type="primary"
+            icon="el-icon-download"
+            @click="openPdf(detail.record)"
+          >下载发票</el-button>
+          <el-button
+            v-if="canRetry"
+            size="small"
+            type="primary"
+            icon="el-icon-refresh-left"
+            @click="onRetry(detail.record)"
+          >重试开票</el-button>
+          <el-button
+            v-if="canRed"
+            size="small"
+            type="danger"
+            icon="el-icon-warning-outline"
+            @click="openRed(detail.record)"
+          >冲红</el-button>
+          <el-button size="small" @click="detail.visible = false">关闭</el-button>
+        </div>
       </div>
     </el-drawer>
 
@@ -215,6 +223,21 @@ export default {
       total: 0,
       detail: { visible: false, record: null, lines: [], details: [] },
       red: { visible: false, loading: false, recordId: null, blueTotal: 0, remaining: 0, amount: 0, reason: '' }
+    }
+  },
+  computed: {
+    canRetry() {
+      return this.detail.record &&
+        this.detail.record.invoiceState === '22' &&
+        this.btnAuthen.permsVerifAuthention(':platformInvoice:record:issue')
+    },
+    canRed() {
+      const r = this.detail.record
+      return !!r &&
+        this.btnAuthen.permsVerifAuthention(':platformInvoice:record:red') &&
+        r.invoiceType === 1 &&
+        r.invoiceState === '2' &&
+        Number(r.amountTotal) !== Number(r.redAmountTotal || 0)
     }
   },
   watch: {
@@ -302,6 +325,7 @@ export default {
       retryRecords([row.id]).then(res => {
         if (res.code === 200) {
           this.$message.success(res.msg || '已重试')
+          this.detail.visible = false
           this.getList()
         } else {
           this.$message.error(res.msg || '重试失败')
@@ -335,6 +359,7 @@ export default {
           if (res.code === 200) {
             this.$message.success(res.msg || '冲红成功')
             this.red.visible = false
+            this.detail.visible = false
             this.getList()
           } else {
             this.$message.error(res.msg || '冲红失败')
@@ -413,6 +438,16 @@ export default {
   font-size: 22px;
   font-weight: 600;
   color: #409eff;
+}
+
+.pi-drawer__footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: #fff;
+  border-top: 1px solid #ebeef5;
+  text-align: right;
 }
 
 .pi-drawer__section {
