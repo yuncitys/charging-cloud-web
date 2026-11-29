@@ -58,12 +58,12 @@ export function batchPage(params) {
   return request({ url: `${BASE}/batch/page`, method: 'get', params })
 }
 
-/** 调整应开票金额（正负） */
-export function adjustBatch(batchId, amount, reason) {
+/** 调整应开票金额（正负）；adjustFeeType: undefined-自动 / 0-按比例 / 1-电费 / 2-服务费 / 3-通道费 */
+export function adjustBatch(batchId, amount, reason, adjustFeeType) {
   return request({
     url: `${BASE}/batch/adjust`,
     method: 'post',
-    params: { batchId, amount, reason }
+    params: { batchId, amount, reason, adjustFeeType }
   })
 }
 

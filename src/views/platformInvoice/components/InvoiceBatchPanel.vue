@@ -100,6 +100,7 @@
           <div class="pi-amount">¥{{ money(scope.row.invoiceAmount) }}</div>
           <div v-if="Number(scope.row.adjustAmount || 0) !== 0" class="pi-adjust">
             已调整 {{ Number(scope.row.adjustAmount) > 0 ? '+' : '' }}{{ money(scope.row.adjustAmount) }}
+            <span v-if="adjustTypeText(scope.row.adjustFeeType)">（{{ adjustTypeText(scope.row.adjustFeeType) }}）</span>
           </div>
         </template>
       </el-table-column>
@@ -239,11 +240,40 @@
 
         <div class="pi-drawer__section">调整开票金额</div>
         <el-input-number v-model="adjust.amount" :precision="2" :step="0.01" style="width: 100%" />
-        <div class="pi-drawer__hint">正数加开、负数扣减；调整后应开票金额必须大于 0。调整只影响开票金额，不改动结算。</div>
+        <div class="pi-drawer__hint">正数加开、负数扣减；调整只影响开票金额，不改动结算台账。</div>
+
+        <div class="pi-drawer__section">扣减/加开项目</div>
+        <el-select v-model="adjust.feeType" style="width: 100%">
+          <el-option value="auto" label="自动（从金额最大的费目开始）" />
+          <el-option value="proportional" label="按比例分摊到各费目" />
+          <el-option
+            v-for="line in adjust.lines"
+            :key="'opt-' + line.feeType"
+            :value="String(line.feeType)"
+            :label="feeLabel(line.feeType) + '（当前 ¥' + money(line.amount) + '）'"
+          />
+        </el-select>
+        <div class="pi-drawer__hint">{{ adjustModeHint }}</div>
+
+        <div class="pi-drawer__section">调整后票面金额</div>
+        <el-table :data="adjustPreview" size="mini" border>
+          <el-table-column label="费目" width="120" align="center">
+            <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
+          </el-table-column>
+          <el-table-column label="原金额" width="110" align="right">
+            <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
+          </el-table-column>
+          <el-table-column label="调整后" align="right">
+            <template slot-scope="scope">
+              <span :class="scope.row.diff ? 'pi-adjust' : ''">¥{{ money(scope.row.next) }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-if="adjustError" class="pi-drawer__error">{{ adjustError }}</div>
 
         <div class="pi-drawer__result">
           <span>调整后应开票金额</span>
-          <b>¥{{ money(Number(adjust.amountTotal) + Number(adjust.amount || 0)) }}</b>
+          <b>¥{{ money(adjustInvoiceTotal) }}</b>
         </div>
 
         <div class="pi-drawer__section">调整原因</div>
@@ -296,10 +326,89 @@ export default {
       limit: 10,
       total: 0,
       preview: { visible: false, dryRun: false, generating: false, batches: [], blocked: [] },
-      adjust: { visible: false, loading: false, batchId: null, invoiceMonth: '', amountTotal: 0, amount: 0, reason: '', lines: [] }
+      adjust: {
+        visible: false, loading: false, batchId: null, invoiceMonth: '',
+        amountTotal: 0, amount: 0, reason: '', feeType: 'auto', lines: []
+      }
     }
   },
   computed: {
+    adjustModeHint() {
+      if (this.adjust.feeType === 'proportional') {
+        return '扣减额按各费目金额比例分摊，每行保留 0.01 元'
+      }
+      if (this.adjust.feeType === 'auto') {
+        return '默认从金额最大的费目开始扣减，扣完再扣下一项'
+      }
+      const line = (this.adjust.lines || []).find(l => String(l.feeType) === String(this.adjust.feeType))
+      if (!line) return ''
+      const room = Math.max(Number(line.amount) - 0.01, 0)
+      return `仅调整「${this.feeLabel(line.feeType)}」，该项最多可扣 ¥${this.money(room)}`
+    },
+    adjustPreview() {
+      const lines = (this.adjust.lines || []).map(l => ({
+        feeType: l.feeType,
+        amount: Number(l.amount),
+        next: Number(l.amount),
+        diff: false
+      }))
+      const delta = Number(this.adjust.amount || 0)
+      if (!delta || !lines.length) return lines
+
+      const mode = this.adjust.feeType
+      if (mode !== 'auto' && mode !== 'proportional') {
+        const target = lines.find(l => String(l.feeType) === String(mode))
+        if (target) {
+          target.next = Number((target.next + delta).toFixed(2))
+          target.diff = true
+        }
+        return lines
+      }
+      if (mode === 'proportional') {
+        const total = lines.reduce((sum, l) => sum + l.amount, 0)
+        if (total <= 0) return lines
+        let allocated = 0
+        lines.forEach((line, index) => {
+          const part = index === lines.length - 1
+            ? Number((delta - allocated).toFixed(2))
+            : Number((delta * line.amount / total).toFixed(2))
+          allocated += part
+          line.next = Number((line.next + part).toFixed(2))
+          line.diff = true
+        })
+        return lines
+      }
+      // auto：从大到小扣
+      const ordered = lines.slice().sort((a, b) => b.amount - a.amount)
+      let remaining = delta
+      ordered.forEach(line => {
+        if (remaining === 0) return
+        if (remaining > 0) {
+          line.next = Number((line.next + remaining).toFixed(2))
+          remaining = 0
+        } else {
+          const room = Math.max(line.next - 0.01, 0)
+          if (room <= 0) return
+          const take = Math.min(-remaining, room)
+          line.next = Number((line.next - take).toFixed(2))
+          remaining = Number((remaining + take).toFixed(2))
+        }
+        line.diff = true
+      })
+      return lines
+    },
+    adjustInvoiceTotal() {
+      return this.adjustPreview.reduce((sum, l) => sum + Number(l.next || 0), 0)
+    },
+    adjustError() {
+      if (this.adjustPreview.some(l => l.next < 0.01)) {
+        return '存在调整后不足 0.01 元的费目，请减小调整金额或更换扣减项目'
+      }
+      if (this.adjustInvoiceTotal <= 0) {
+        return '调整后应开票金额必须大于 0'
+      }
+      return ''
+    },
     readyBatches() {
       return this.list.filter(b => b.status === 1 || b.status === 4)
     },
@@ -332,6 +441,11 @@ export default {
     merchantName(id) {
       const hit = this.merchants.find(m => String(m.id) === String(id))
       return hit ? hit.name : `商户 ${id}`
+    },
+    adjustTypeText(feeType) {
+      if (feeType === null || feeType === undefined) return ''
+      if (Number(feeType) === 0) return '按比例'
+      return this.feeLabel(Number(feeType))
     },
     feeLabel(feeType) {
       const map = { 1: '电费抽成', 2: '服务费抽成', 3: '通道费' }
@@ -503,6 +617,10 @@ export default {
         amountTotal: Number(row.amountTotal || 0),
         amount: Number(row.adjustAmount || 0),
         reason: row.adjustReason || '',
+        feeType: row.adjustFeeType === null || row.adjustFeeType === undefined ||
+          Number(row.adjustFeeType) === -1
+          ? 'auto'
+          : (Number(row.adjustFeeType) === 0 ? 'proportional' : String(row.adjustFeeType)),
         lines: row.lines || []
       }
     },
@@ -511,8 +629,15 @@ export default {
         this.$message.warning('请填写调整原因')
         return
       }
+      if (this.adjustError) {
+        this.$message.warning(this.adjustError)
+        return
+      }
+      const feeType = this.adjust.feeType === 'auto'
+        ? undefined
+        : (this.adjust.feeType === 'proportional' ? 0 : Number(this.adjust.feeType))
       this.adjust.loading = true
-      adjustBatch(this.adjust.batchId, this.adjust.amount, this.adjust.reason.trim())
+      adjustBatch(this.adjust.batchId, this.adjust.amount, this.adjust.reason.trim(), feeType)
         .then(res => {
           if (res.code === 200) {
             this.$message.success(res.msg || '调整成功')
@@ -762,6 +887,12 @@ export default {
   color: #909399;
   margin-top: 6px;
   line-height: 1.6;
+}
+
+.pi-drawer__error {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #e65050;
 }
 
 .pi-drawer__result {
