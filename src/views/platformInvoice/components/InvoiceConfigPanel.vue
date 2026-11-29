@@ -58,6 +58,7 @@
             {{ form.taxpayerType === 1 ? '一般纳税人：电费、服务费均 13%，开专用发票' : '小规模：电费、服务费统一按征收率（3% 或优惠期 1%）' }}
           </span>
         </div>
+        <!-- 第一行：税率 -->
         <el-row :gutter="16">
           <template v-if="form.taxpayerType === 1">
             <el-col :span="8">
@@ -79,7 +80,15 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <el-col :span="8">
+            <el-form-item label="通道费税率(%)">
+              <el-input-number v-model="form.channelFeeTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
 
+        <!-- 第二行：税收分类编码 -->
+        <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="电费税收编码" prop="electricityTaxCode">
               <el-input v-model="form.electricityTaxCode" placeholder="*供电*电费" />
@@ -93,11 +102,6 @@
           <el-col :span="8">
             <el-form-item label="通道费编码">
               <el-input v-model="form.channelFeeTaxCode" placeholder="留空表示不开通道费票" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="通道费税率(%)">
-              <el-input-number v-model="form.channelFeeTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>

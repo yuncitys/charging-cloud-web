@@ -85,7 +85,7 @@
           :merchants="merchantList"
         />
       </el-tab-pane>
-      <el-tab-pane v-if="canSetting" label="设置（平台）" name="setting">
+      <el-tab-pane v-if="canSetting" label="设置" name="setting">
         <el-tabs v-model="settingTab" type="border-card">
           <el-tab-pane v-if="canConfig" label="开票主体" name="config">
             <invoice-config-panel v-if="loaded.setting" />

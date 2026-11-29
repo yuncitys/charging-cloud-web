@@ -67,6 +67,7 @@
 
     <el-table
       v-loading="loading"
+      class="pi-batch-table"
       :data="list"
       element-loading-text="加载中..."
       fit
@@ -120,13 +121,14 @@
           <span v-else class="pi-muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="210" align="center" fixed="right">
+      <el-table-column label="操作" width="320" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:adjust') && scope.row.status === 1"
             size="mini"
             type="primary"
             icon="el-icon-edit"
+            class="pi-op-btn"
             @click="openAdjust(scope.row)"
           >核对金额</el-button>
           <el-button
@@ -134,6 +136,7 @@
             size="mini"
             type="primary"
             icon="el-icon-s-promotion"
+            class="pi-op-btn"
             @click="onIssue(scope.row)"
           >{{ scope.row.status === 4 ? '重试开票' : '提交开票' }}</el-button>
           <el-button
@@ -141,6 +144,7 @@
             size="mini"
             type="primary"
             icon="el-icon-download"
+            class="pi-op-btn"
             @click="onDownload(scope.row)"
           >下载发票</el-button>
           <el-button
@@ -148,6 +152,7 @@
             size="mini"
             type="danger"
             icon="el-icon-delete"
+            class="pi-op-btn"
             @click="onVoid(scope.row)"
           >作废</el-button>
         </template>
@@ -576,6 +581,20 @@ export default {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.pi-batch-table ::v-deep .el-table__fixed-right .cell {
+  white-space: nowrap;
+}
+
+.pi-op-btn {
+  margin-left: 6px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.pi-op-btn:first-child {
+  margin-left: 0;
 }
 
 .pi-toolbar__status {
