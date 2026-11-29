@@ -104,7 +104,7 @@
         <el-table-column label="操作" align="center" width="240" fixed="right">
           <template slot-scope="scope">
             <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
-            <el-button size="mini" @click="onHistory(scope.row)">历史</el-button>
+            <el-button size="mini" type="primary" @click="onHistory(scope.row)">历史</el-button>
             <el-button
               v-if="scope.row.isCurrent === 1"
               size="mini"

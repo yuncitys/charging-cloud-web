@@ -34,7 +34,7 @@
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
           <el-button type="primary" icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
-          <el-button type="primary" icon="el-icon-upload2" @click="importVisible = true">导入 Excel</el-button>
+          <el-button type="primary" icon="el-icon-upload2" @click="onOpenImport">导入 Excel</el-button>
           <el-button
             type="primary"
             icon="el-icon-check"
@@ -127,7 +127,7 @@
               <el-button size="mini" type="danger" @click="onInvalid(scope.row)">作废</el-button>
             </template>
             <el-button v-else size="mini" type="warning" @click="onRestore(scope.row)">恢复</el-button>
-            <el-button v-if="scope.row.attachmentUrl" size="mini" @click="onViewAttachment(scope.row)">凭证</el-button>
+            <el-button v-if="scope.row.attachmentUrl" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -224,11 +224,14 @@
         type="info"
         :closable="false"
         show-icon
-        title="模板列：站点ID | 站点名称 | 电表编号 | 表角色(1/2 或 关口总表/子表) | 计量类型 | 倍率 | 期初读数 | 期末读数 | 抄表日 | 备注。账期取页面顶部所选月份。"
+        title="填好后上传即可，单行出错不影响其它行；账期取下方所选月份。"
         style="margin-bottom: 12px"
       />
-      <div style="margin-bottom: 12px">
-        <el-date-picker v-model="importPeriodKey" type="month" value-format="yyyy-MM" placeholder="账期" style="width: 150px" />
+      <div class="import-toolbar">
+        <span class="import-label">导入账期</span>
+        <el-date-picker v-model="importPeriodKey" type="month" value-format="yyyy-MM" placeholder="账期" style="width: 160px" />
+        <el-button type="primary" icon="el-icon-download" @click="onDownloadTemplate">下载导入模板</el-button>
+        <span class="import-hint">模板含表头与一行示例，按列填写后上传</span>
       </div>
       <el-upload
         v-loading.fullscreen.lock="uploading"
@@ -260,6 +263,7 @@
 </template>
 
 <script>
+import XLSX from 'xlsx'
 import { getChargingStationList } from '@/api/netWorkDot/netWorkDotList'
 import {
   meterPage, meterSave, meterValidate, meterInvalid, meterRestore, meterAggregate, meterImport
@@ -472,6 +476,31 @@ export default {
         }
       })
     },
+    onOpenImport() {
+      this.importPeriodKey = this.searchForm.periodKey || this.importPeriodKey
+      this.importResult = null
+      this.importVisible = true
+    },
+    onDownloadTemplate() {
+      const headers = ['站点ID', '站点名称', '电表编号', '表角色', '计量类型', '倍率', '期初读数', '期末读数', '抄表日', '备注']
+      const example = {
+        '站点ID': '1403',
+        '站点名称': '宝安机场测试汽车充电站',
+        '电表编号': '1#关口表',
+        '表角色': '关口总表',
+        '计量类型': '高压关口',
+        '倍率': '40',
+        '期初读数': '3000',
+        '期末读数': '3500',
+        '抄表日': `${this.importPeriodKey || ''}-28`,
+        '备注': '示例行，可删除'
+      }
+      const sheet = XLSX.utils.json_to_sheet([example], { header: headers })
+      sheet['!cols'] = headers.map(h => ({ wch: h === '站点名称' ? 28 : 14 }))
+      const book = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(book, sheet, '抄表导入')
+      XLSX.writeFile(book, `关口表抄表导入模板_${this.importPeriodKey || 'yyyy-MM'}.xlsx`)
+    },
     onUpload(file) {
       if (!this.importPeriodKey) {
         this.$message.error('请先选择账期')
@@ -550,6 +579,20 @@ export default {
   font-weight: 700;
 }
 .tip {
+  color: #909399;
+  font-size: 12px;
+}
+.import-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.import-label {
+  color: #606266;
+  font-size: 13px;
+}
+.import-hint {
   color: #909399;
   font-size: 12px;
 }

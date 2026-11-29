@@ -253,67 +253,77 @@
     </el-dialog>
 
     <!-- 详情 -->
-    <el-drawer :title="detailTitle" :visible.sync="detailVisible" direction="rtl" size="640px" append-to-body>
-      <div v-if="detail" style="padding: 0 20px 40px">
-        <el-descriptions :column="2" size="small" border>
-          <el-descriptions-item label="账期">{{ detail.periodKey }}</el-descriptions-item>
-          <el-descriptions-item label="站点">{{ detail.stationName }}</el-descriptions-item>
-          <el-descriptions-item label="商户">{{ detail.merchantName }}</el-descriptions-item>
-          <el-descriptions-item label="状态">{{ detail.billStatusText }}</el-descriptions-item>
-          <el-descriptions-item label="计算方式">{{ detail.lossMode === 1 ? '折算单价' : '单列科目' }}</el-descriptions-item>
-          <el-descriptions-item label="出账电量口径">{{ degreeSourceText(detail.degreeSource) }}</el-descriptions-item>
-          <el-descriptions-item label="抄见电量 M">{{ formatDegree(detail.meterDegree) }} 度</el-descriptions-item>
-          <el-descriptions-item label="出账电量 B">{{ formatDegree(detail.billedDegree) }} 度</el-descriptions-item>
-          <el-descriptions-item label="损耗电量">{{ formatDegree(detail.lossDegree) }} 度</el-descriptions-item>
-          <el-descriptions-item label="损耗率（采用/实际）">{{ formatBp(detail.lossRateUsed) }} / {{ formatBp(detail.lossRateActual) }}</el-descriptions-item>
-          <el-descriptions-item label="电网成本价 Pgrid">{{ detail.gridPrice }} 元/度</el-descriptions-item>
-          <el-descriptions-item label="折算单价 Pset">{{ detail.settlePrice }} 元/度</el-descriptions-item>
-          <el-descriptions-item label="电网侧电费 B×Pgrid">{{ formatMoney(detail.gridAmount) }} 元</el-descriptions-item>
-          <el-descriptions-item label="折算后电费 B×Pset">{{ formatMoney(detail.settleAmount) }} 元</el-descriptions-item>
-          <el-descriptions-item label="电损金额 Aloss">
-            <span style="font-weight: 700">{{ formatMoney(detail.lossAmount) }} 元</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="②③ 一致性尾差">{{ detail.roundDiff }} 元</el-descriptions-item>
-          <el-descriptions-item label="计算版本">v{{ detail.calcVersion }}</el-descriptions-item>
-          <el-descriptions-item label="确认人">{{ detail.confirmUser || '—' }}</el-descriptions-item>
-        </el-descriptions>
+    <el-drawer
+      :title="detailTitle"
+      :visible.sync="detailVisible"
+      direction="rtl"
+      size="640px"
+      append-to-body
+      custom-class="loss-bill-detail"
+    >
+      <div v-if="detail" class="detail-drawer">
+        <div class="detail-drawer__body">
+          <el-descriptions :column="2" size="small" border>
+            <el-descriptions-item label="账期">{{ detail.periodKey }}</el-descriptions-item>
+            <el-descriptions-item label="站点">{{ detail.stationName }}</el-descriptions-item>
+            <el-descriptions-item label="商户">{{ detail.merchantName }}</el-descriptions-item>
+            <el-descriptions-item label="状态">{{ detail.billStatusText }}</el-descriptions-item>
+            <el-descriptions-item label="计算方式">{{ detail.lossMode === 1 ? '折算单价' : '单列科目' }}</el-descriptions-item>
+            <el-descriptions-item label="出账电量口径">{{ degreeSourceText(detail.degreeSource) }}</el-descriptions-item>
+            <el-descriptions-item label="抄见电量 M">{{ formatDegree(detail.meterDegree) }} 度</el-descriptions-item>
+            <el-descriptions-item label="出账电量 B">{{ formatDegree(detail.billedDegree) }} 度</el-descriptions-item>
+            <el-descriptions-item label="损耗电量">{{ formatDegree(detail.lossDegree) }} 度</el-descriptions-item>
+            <el-descriptions-item label="损耗率（采用/实际）">{{ formatBp(detail.lossRateUsed) }} / {{ formatBp(detail.lossRateActual) }}</el-descriptions-item>
+            <el-descriptions-item label="电网成本价 Pgrid">{{ detail.gridPrice }} 元/度</el-descriptions-item>
+            <el-descriptions-item label="折算单价 Pset">{{ detail.settlePrice }} 元/度</el-descriptions-item>
+            <el-descriptions-item label="电网侧电费 B×Pgrid">{{ formatMoney(detail.gridAmount) }} 元</el-descriptions-item>
+            <el-descriptions-item label="折算后电费 B×Pset">{{ formatMoney(detail.settleAmount) }} 元</el-descriptions-item>
+            <el-descriptions-item label="电损金额 Aloss">
+              <span style="font-weight: 700">{{ formatMoney(detail.lossAmount) }} 元</span>
+            </el-descriptions-item>
+            <el-descriptions-item label="②③ 一致性尾差">{{ detail.roundDiff }} 元</el-descriptions-item>
+            <el-descriptions-item label="计算版本">v{{ detail.calcVersion }}</el-descriptions-item>
+            <el-descriptions-item label="确认人">{{ detail.confirmUser || '—' }}</el-descriptions-item>
+          </el-descriptions>
 
-        <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-          style="margin: 12px 0"
-          title="本单电损为电网计量点与充电枪计量点之间的损耗（变压器、线路、充电桩效率等），属于站点运营成本口径，不影响车主充电账单；车主按枪侧计量电量计费。"
-        />
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            style="margin: 12px 0"
+            title="本单电损为电网计量点与充电枪计量点之间的损耗（变压器、线路、充电桩效率等），属于站点运营成本口径，不影响车主充电账单；车主按枪侧计量电量计费。"
+          />
 
-        <div class="section-title">承担方明细</div>
-        <el-table :data="detail.lines || []" size="mini">
-          <el-table-column label="承担方" align="center" width="100">
-            <template slot-scope="scope">{{ scope.row.bearerTypeText }}</template>
-          </el-table-column>
-          <el-table-column prop="merchantId" label="商户ID" align="center" width="90" />
-          <el-table-column label="比例" align="center" width="90">
-            <template slot-scope="scope">{{ (Number(scope.row.shareRate) / 100).toFixed(2) }}%</template>
-          </el-table-column>
-          <el-table-column label="承担电量" align="center" width="130">
-            <template slot-scope="scope">{{ formatDegree(scope.row.lossDegree) }}</template>
-          </el-table-column>
-          <el-table-column label="承担金额" align="center" width="130">
-            <template slot-scope="scope">{{ formatMoney(scope.row.lossAmount) }}</template>
-          </el-table-column>
-          <el-table-column label="尾差行" align="center" width="80">
-            <template slot-scope="scope">{{ scope.row.isTail ? '是' : '否' }}</template>
-          </el-table-column>
-        </el-table>
+          <div class="section-title">承担方明细</div>
+          <el-table :data="detail.lines || []" size="mini">
+            <el-table-column label="承担方" align="center" width="100">
+              <template slot-scope="scope">{{ scope.row.bearerTypeText }}</template>
+            </el-table-column>
+            <el-table-column prop="merchantId" label="商户ID" align="center" width="90" />
+            <el-table-column label="比例" align="center" width="90">
+              <template slot-scope="scope">{{ (Number(scope.row.shareRate) / 100).toFixed(2) }}%</template>
+            </el-table-column>
+            <el-table-column label="承担电量" align="center" width="130">
+              <template slot-scope="scope">{{ formatDegree(scope.row.lossDegree) }}</template>
+            </el-table-column>
+            <el-table-column label="承担金额" align="center" width="130">
+              <template slot-scope="scope">{{ formatMoney(scope.row.lossAmount) }}</template>
+            </el-table-column>
+            <el-table-column label="尾差行" align="center" width="80">
+              <template slot-scope="scope">{{ scope.row.isTail ? '是' : '否' }}</template>
+            </el-table-column>
+          </el-table>
 
-        <div class="section-title">操作</div>
-        <el-button type="success" size="small" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
-        <el-button type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
-        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
-        <el-button type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
-        <el-button type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
-        <el-button size="small" @click="onRemark(detail)">备注</el-button>
-        <el-button size="small" @click="onPreviewById(detail)">重新试算</el-button>
+        </div>
+        <div class="detail-drawer__footer">
+          <el-button type="success" size="small" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
+          <el-button type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
+          <el-button type="primary" size="small" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
+          <el-button type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
+          <el-button type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
+          <el-button type="primary" size="small" @click="onRemark(detail)">备注</el-button>
+          <el-button type="primary" size="small" @click="onPreviewById(detail)">重新试算</el-button>
+        </div>
       </div>
     </el-drawer>
   </div>
@@ -625,6 +635,28 @@ export default {
 .section-title {
   margin: 16px 0 8px;
   font-weight: 600;
+}
+.detail-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.detail-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 16px;
+}
+.detail-drawer__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid #ebeef5;
+  background: #fff;
+}
+::v-deep .loss-bill-detail .el-drawer__body {
+  padding: 0;
+  overflow: hidden;
 }
 .tip-icon {
   color: #909399;

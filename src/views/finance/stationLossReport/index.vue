@@ -70,7 +70,7 @@
           <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
             <el-table-column prop="periodKey" label="账期" align="center" width="90" />
             <el-table-column prop="stationName" label="站点" align="center" min-width="170" show-overflow-tooltip />
-            <el-table-column prop="merchantName" label="商户" align="center" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="merchantName" label="商户" align="center" min-width="120" show-overflow-tooltip />
             <el-table-column label="抄见电量" align="center" width="120">
               <template slot-scope="scope">{{ formatDegree(scope.row.meterDegree) }}</template>
             </el-table-column>
@@ -108,9 +108,9 @@
                 <el-tag :type="statusTag(scope.row.billStatus)">{{ scope.row.billStatusText }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center" width="110" fixed="right">
+            <el-table-column label="操作" align="center" width="170" fixed="right">
               <template slot-scope="scope">
-                <el-button size="mini" type="primary" icon="el-icon-data-line" @click="onDrill(scope.row)">枪级下钻</el-button>
+                <el-button size="mini" type="primary" icon="el-icon-data-line" @click="onDrill(scope.row)">充电枪电量明细</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -182,7 +182,7 @@
         type="info"
         :closable="false"
         show-icon
-        title="枪级下钻只读展示枪侧计量电量，用于定位是否为个别枪计量异常导致的站级损耗偏高。"
+        title="充电枪电量明细只读展示枪侧计量电量，用于定位是否为个别枪计量异常导致的站级损耗偏高。"
         style="margin-bottom: 12px"
       />
       <el-table :data="drillGuns" size="mini" max-height="420">
@@ -241,7 +241,7 @@ export default {
         {
           title: '下钻与导出',
           lines: [
-            '点「枪级下钻」看该站每把枪出了多少电，排查是不是个别枪计量异常；需要审计就点「导出」拉 Excel。'
+            '点「充电枪电量明细」看该站每把枪出了多少电，排查是不是个别枪计量异常；需要审计就点「导出」拉 Excel。'
           ]
         }
       ],
@@ -265,7 +265,7 @@ export default {
       topList: [],
       activeTab: 'detail',
       drillVisible: false,
-      drillTitle: '枪级电量下钻',
+      drillTitle: '充电枪电量明细',
       drillGuns: []
     }
   },
@@ -370,7 +370,7 @@ export default {
         if (res.code === 200) {
           const data = res.data || {}
           this.drillGuns = data.guns || []
-          this.drillTitle = `枪级下钻 · ${data.stationName || ''} · ${data.periodKey || ''}`
+          this.drillTitle = `充电枪电量明细 · ${data.stationName || ''} · ${data.periodKey || ''}`
           this.drillVisible = true
         } else {
           this.$message.error(res.msg || '加载失败')
