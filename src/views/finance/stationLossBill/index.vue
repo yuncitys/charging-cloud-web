@@ -24,7 +24,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button type="primary" plain icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
+          <el-button type="primary" icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
         </el-form-item>
         <el-form-item>
           <el-checkbox v-model="searchForm.onlyAbnormal" @change="search">只看异常</el-checkbox>
@@ -32,20 +32,38 @@
             <el-radio-button :label="2">单列科目视图</el-radio-button>
             <el-radio-button :label="1">折算单价视图</el-radio-button>
           </el-radio-group>
+          <el-popover placement="bottom" width="440" trigger="click" style="margin-left: 8px">
+            <div class="glossary">
+              <p><b>抄见电量 M</b>：你从电网实际买了多少电（关口总表 − 便利店/照明等子表）。</p>
+              <p><b>出账电量 B</b>：平台按充电枪计量、跟车主结算的电。</p>
+              <p><b>损耗电量</b> = M − B，就是中间损耗掉的部分。</p>
+              <p><b>损耗率</b> = 损耗电量 ÷ 抄见电量。行业常见 8%~13%，长期超 15% 一般说明有私接/电表故障/子表漏扣。</p>
+              <p><b>两种视图</b>：单列科目＝电损单独列一行金额；折算单价＝把电损摊进每度电价。金额完全一样，只是给商户看的方式不同。</p>
+              <p><b>红冲</b>：把已确认的单据冲掉，生成一张金额相反的调整单，原单不动。</p>
+              <p><b>跨期调整</b>：原账期已经分账结算，新发现的差额只能放到下个月的单子里调。</p>
+            </div>
+            <el-button slot="reference" size="mini" type="primary" icon="el-icon-question">名词解释</el-button>
+          </el-popover>
         </el-form-item>
       </el-form>
 
       <div class="kpi-row">
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">损耗电量合计</div>
+          <div class="kpi-label">损耗电量合计
+            <el-tooltip content="所有单据的（抄见电量 − 出账电量）合计" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value">{{ formatDegree(summary.lossDegree) }} 度</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">加权损耗率（抄见口径）</div>
+          <div class="kpi-label">加权损耗率（抄见口径）
+            <el-tooltip content="Σ损耗电量 ÷ Σ抄见电量，比逐单平均更准" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value kpi-strong">{{ formatBp(summary.lossRate) }}</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">电损金额合计</div>
+          <div class="kpi-label">电损金额合计
+            <el-tooltip content="损耗电量 × 电网度电成本价，合计" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value kpi-strong">{{ formatMoney(summary.lossAmount) }} 元</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
@@ -61,39 +79,66 @@
         </el-card>
       </div>
 
-      <el-table :key="tableKey" v-loading="listLoading" :data="list" fit border highlight-current-row style="width: 100%">
+      <el-table :key="tableKey" v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%">
         <el-table-column prop="periodKey" label="账期" align="center" width="90" />
-        <el-table-column prop="stationName" label="站点" align="center" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="merchantName" label="商户" align="center" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="meterDegree" label="抄见电量 M" align="center" width="130">
+        <el-table-column prop="stationName" label="站点" align="center" min-width="150" show-overflow-tooltip />
+        <el-table-column align="center" width="120">
+          <template slot="header">
+            抄见电量 M
+            <el-tooltip content="你从电网实际买了多少电（关口总表 − 子表）" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">{{ formatDegree(scope.row.meterDegree) }}</template>
         </el-table-column>
-        <el-table-column prop="billedDegree" label="出账电量 B" align="center" width="130">
+        <el-table-column align="center" width="120">
+          <template slot="header">
+            出账电量 B
+            <el-tooltip content="平台按充电枪计量、跟车主结算的电量" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">{{ formatDegree(scope.row.billedDegree) }}</template>
         </el-table-column>
-        <el-table-column prop="lossDegree" label="损耗电量" align="center" width="120">
+        <el-table-column align="center" width="110">
+          <template slot="header">
+            损耗电量
+            <el-tooltip content="抄见电量 − 出账电量；为负说明抄表或统计有问题，需人工核对" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">{{ formatDegree(scope.row.lossDegree) }}</template>
         </el-table-column>
-        <el-table-column label="损耗率（采用/实际）" align="center" width="160">
+        <el-table-column align="center" width="160">
+          <template slot="header">
+            损耗率 采用/实际
+            <el-tooltip content="采用＝本次落单用的比例；实际＝按抄表算出来的比例。取小模式下两者会不同。" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">
             {{ formatBp(scope.row.lossRateUsed) }} / {{ formatBp(scope.row.lossRateActual) }}
           </template>
         </el-table-column>
-        <el-table-column v-if="viewMode === 1" label="折算结算单价" align="center" width="130">
+        <el-table-column v-if="viewMode === 1" align="center" width="130">
+          <template slot="header">
+            折算结算单价
+            <el-tooltip content="把电损摊进电价后的单价＝电网价 ÷ (1 − 损耗率)" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">{{ scope.row.settlePrice }} 元/度</template>
         </el-table-column>
-        <el-table-column v-if="viewMode === 1" label="折算后电费" align="center" width="130">
+        <el-table-column v-if="viewMode === 1" label="折算后电费" align="center" width="120">
           <template slot-scope="scope">{{ formatMoney(scope.row.settleAmount) }}</template>
         </el-table-column>
-        <el-table-column v-if="viewMode === 2" label="电网侧电费" align="center" width="130">
+        <el-table-column v-if="viewMode === 2" label="电网侧电费" align="center" width="120">
           <template slot-scope="scope">{{ formatMoney(scope.row.gridAmount) }}</template>
         </el-table-column>
-        <el-table-column label="电损金额" align="center" width="130">
+        <el-table-column align="center" width="120">
+          <template slot="header">
+            电损金额
+            <el-tooltip content="损耗电量 × 电网度电成本价；这张单真正要结算的钱" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">
             <span style="font-weight: 600">{{ formatMoney(scope.row.lossAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" align="center" width="110">
+        <el-table-column align="center" width="140">
+          <template slot="header">
+            状态
+            <el-tooltip content="待确认→已确认→已锁定；异常/待抄表/负数必须先处理才能确认，估算单不能锁定。" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
           <template slot-scope="scope">
             <el-tag :type="statusTag(scope.row.billStatus)">{{ scope.row.billStatusText }}</el-tag>
             <el-tag
@@ -104,36 +149,31 @@
             >{{ scope.row.resultFlagText }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="230" fixed="right">
+        <el-table-column label="操作" align="center" width="300" fixed="right">
           <template slot-scope="scope">
-            <el-button size="mini" type="text" icon="el-icon-view" @click="onDetail(scope.row)">详情</el-button>
+            <el-button size="mini" type="primary" @click="onDetail(scope.row)">详情</el-button>
             <el-button
               v-if="scope.row.billStatus === 0 || scope.row.billStatus === 7"
               size="mini"
-              type="text"
-              icon="el-icon-check"
+              type="primary"
               @click="onConfirm(scope.row)"
             >确认</el-button>
             <el-button
               v-if="scope.row.billStatus === 1"
               size="mini"
-              type="text"
-              icon="el-icon-back"
+              type="primary"
               @click="onWithdraw(scope.row)"
             >撤回</el-button>
             <el-button
               v-if="scope.row.billStatus === 1"
               size="mini"
-              type="text"
-              icon="el-icon-lock"
+              type="primary"
               @click="onLock(scope.row)"
             >锁定</el-button>
             <el-button
               v-if="scope.row.billStatus === 1 || scope.row.billStatus === 2"
               size="mini"
-              type="text"
-              style="color: #f56c6c"
-              icon="el-icon-refresh-left"
+              type="primary"
               @click="onReversal(scope.row)"
             >红冲</el-button>
           </template>
@@ -213,7 +253,7 @@
           show-icon
           :title="`站点 ${generateResult.stationTotal} 个：新建 ${generateResult.createdCount}，重算 ${generateResult.updatedCount}，调整 ${generateResult.adjustCount}，跳过 ${generateResult.skippedCount}，失败 ${generateResult.failedCount}`"
         />
-        <el-table :data="generateResult.items" size="mini" border max-height="240" style="margin-top: 8px">
+        <el-table :data="generateResult.items" size="mini" max-height="240" style="margin-top: 8px">
           <el-table-column prop="stationId" label="站点ID" width="100" align="center" />
           <el-table-column prop="action" label="动作" width="110" align="center" />
           <el-table-column prop="message" label="说明" align="center" show-overflow-tooltip />
@@ -261,7 +301,7 @@
         />
 
         <div class="section-title">承担方明细</div>
-        <el-table :data="detail.lines || []" size="mini" border>
+        <el-table :data="detail.lines || []" size="mini">
           <el-table-column label="承担方" align="center" width="100">
             <template slot-scope="scope">{{ scope.row.bearerTypeText }}</template>
           </el-table-column>
@@ -282,12 +322,12 @@
 
         <div class="section-title">操作</div>
         <el-button size="small" type="primary" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
-        <el-button size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
-        <el-button size="small" type="success" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
-        <el-button size="small" type="warning" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
-        <el-button size="small" type="danger" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
-        <el-button size="small" @click="onRemark(detail)">备注</el-button>
-        <el-button size="small" plain @click="onPreviewById(detail)">重新试算</el-button>
+        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
+        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
+        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
+        <el-button size="small" type="primary" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
+        <el-button size="small" type="primary" @click="onRemark(detail)">备注</el-button>
+        <el-button size="small" type="primary" @click="onPreviewById(detail)">重新试算</el-button>
       </div>
     </el-drawer>
   </div>
@@ -568,5 +608,15 @@ export default {
 .section-title {
   margin: 16px 0 8px;
   font-weight: 600;
+}
+.tip-icon {
+  color: #909399;
+  margin-left: 2px;
+  cursor: help;
+}
+.glossary p {
+  margin: 0 0 8px;
+  line-height: 20px;
+  font-size: 13px;
 }
 </style>

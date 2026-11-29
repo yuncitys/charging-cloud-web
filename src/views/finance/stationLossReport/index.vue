@@ -27,7 +27,18 @@
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" :loading="loading" @click="search">搜索</el-button>
           <el-checkbox v-model="searchForm.onlyAbnormal" style="margin-left: 8px" @change="search">只看异常</el-checkbox>
-          <el-button plain icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
+          <el-button type="primary" icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
+          <el-popover placement="bottom" width="440" trigger="click" style="margin-left: 8px">
+            <div class="glossary">
+              <p><b>抄见电量</b>：你从电网实际买了多少电（关口总表 − 便利店/照明等子表）。</p>
+              <p><b>出账电量</b>：平台按充电枪计量、跟车主结算的电量。</p>
+              <p><b>损耗电量</b> = 抄见 − 出账；<b>损耗率</b> = 损耗电量 ÷ 抄见电量。</p>
+              <p><b>加权损耗率</b>：Σ损耗 ÷ Σ抄见，站点多、电量差很大时比「逐单平均」更准。</p>
+              <p><b>折算单价</b>：把电损摊进电价后的单价，只影响展示，不影响这一单的钱。</p>
+              <p><b>枪级下钻</b>：看单个充电枪这个月出了多少电，用来排查是不是个别枪计量异常把站级损耗拉高。</p>
+            </div>
+            <el-button slot="reference" type="primary" icon="el-icon-question">名词解释</el-button>
+          </el-popover>
         </el-form-item>
       </el-form>
 
@@ -45,22 +56,28 @@
           <div class="kpi-value kpi-strong">{{ formatDegree(summary.lossDegree) }} 度</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">加权损耗率</div>
+          <div class="kpi-label">加权损耗率
+            <el-tooltip content="Σ损耗电量 ÷ Σ抄见电量，比逐单平均更能反映真实水平" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value kpi-strong">{{ formatBp(summary.lossRate) }}</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">电损金额合计</div>
+          <div class="kpi-label">电损金额合计
+            <el-tooltip content="所有单据的（损耗电量 × 电网度电成本价）合计" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value kpi-strong">{{ formatMoney(summary.lossAmount) }} 元</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">异常单</div>
+          <div class="kpi-label">异常单
+            <el-tooltip content="缺抄表/抄见小于出账/损耗率超阈值/空载损耗的单据，需人工处理" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value" style="color: #f56c6c">{{ summary.abnormalCount || 0 }}</div>
         </el-card>
       </div>
 
       <el-tabs v-model="activeTab" type="card">
         <el-tab-pane label="站点×账期明细" name="detail">
-          <el-table v-loading="loading" :data="list" fit border highlight-current-row style="width: 100%">
+          <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
             <el-table-column prop="periodKey" label="账期" align="center" width="90" />
             <el-table-column prop="stationName" label="站点" align="center" min-width="170" show-overflow-tooltip />
             <el-table-column prop="merchantName" label="商户" align="center" min-width="140" show-overflow-tooltip />
@@ -73,15 +90,27 @@
             <el-table-column label="损耗电量" align="center" width="120">
               <template slot-scope="scope">{{ formatDegree(scope.row.lossDegree) }}</template>
             </el-table-column>
-            <el-table-column label="损耗率（采用/实际）" align="center" width="160">
+            <el-table-column align="center" width="160">
+              <template slot="header">
+                损耗率（采用/实际）
+                <el-tooltip content="采用＝落单时用的比例；实际＝按抄表算出来的比例" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+              </template>
               <template slot-scope="scope">
                 {{ formatBp(scope.row.lossRateUsed) }} / {{ formatBp(scope.row.lossRateActual) }}
               </template>
             </el-table-column>
-            <el-table-column label="折算单价" align="center" width="110">
+            <el-table-column align="center" width="110">
+              <template slot="header">
+                折算单价
+                <el-tooltip content="电网价 ÷ (1 − 损耗率)，把电损摊进每度电后的价格" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+              </template>
               <template slot-scope="scope">{{ scope.row.settlePrice }}</template>
             </el-table-column>
-            <el-table-column label="电损金额" align="center" width="120">
+            <el-table-column align="center" width="120">
+              <template slot="header">
+                电损金额
+                <el-tooltip content="损耗电量 × 电网度电成本价" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+              </template>
               <template slot-scope="scope">{{ formatMoney(scope.row.lossAmount) }}</template>
             </el-table-column>
             <el-table-column label="状态" align="center" width="110">
@@ -91,7 +120,7 @@
             </el-table-column>
             <el-table-column label="操作" align="center" width="110" fixed="right">
               <template slot-scope="scope">
-                <el-button size="mini" type="text" icon="el-icon-data-line" @click="onDrill(scope.row)">枪级下钻</el-button>
+                <el-button size="mini" type="primary" icon="el-icon-data-line" @click="onDrill(scope.row)">枪级下钻</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -110,7 +139,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="月度趋势" name="trend">
-          <el-table :data="trendList" fit border size="small">
+          <el-table :data="trendList" fit size="small">
             <el-table-column prop="periodKey" label="账期" align="center" width="100" />
             <el-table-column prop="stationCount" label="站点数" align="center" width="90" />
             <el-table-column label="抄见电量" align="center">
@@ -132,7 +161,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="异常排行" name="top">
-          <el-table :data="topList" fit border size="small">
+          <el-table :data="topList" fit size="small">
             <el-table-column prop="periodKey" label="账期" align="center" width="100" />
             <el-table-column prop="stationName" label="站点" align="center" min-width="180" show-overflow-tooltip />
             <el-table-column label="抄见 / 出账" align="center" width="220">
@@ -166,7 +195,7 @@
         title="枪级下钻只读展示枪侧计量电量，用于定位是否为个别枪计量异常导致的站级损耗偏高。"
         style="margin-bottom: 12px"
       />
-      <el-table :data="drillGuns" size="mini" border max-height="420">
+      <el-table :data="drillGuns" size="mini" max-height="420">
         <el-table-column prop="gunCode" label="枪编码" align="center" width="150" />
         <el-table-column prop="gunId" label="枪ID" align="center" width="90" />
         <el-table-column prop="deviceId" label="设备ID" align="center" width="90" />
@@ -377,5 +406,15 @@ export default {
 .kpi-strong {
   color: #303133;
   font-weight: 700;
+}
+.tip-icon {
+  color: #909399;
+  margin-left: 2px;
+  cursor: help;
+}
+.glossary p {
+  margin: 0 0 8px;
+  line-height: 20px;
+  font-size: 13px;
 }
 </style>

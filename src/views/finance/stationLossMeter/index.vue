@@ -32,29 +32,44 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button type="primary" plain icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
-          <el-button type="success" plain icon="el-icon-upload2" @click="importVisible = true">导入 Excel</el-button>
+          <el-button type="primary" icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
+          <el-button type="primary" icon="el-icon-upload2" @click="importVisible = true">导入 Excel</el-button>
           <el-button
-            type="warning"
-            plain
+            type="primary"
             icon="el-icon-check"
             :disabled="!searchForm.stationId"
             @click="onValidate"
           >批量校验</el-button>
+          <el-popover placement="bottom" width="430" trigger="click">
+            <div class="glossary">
+              <p><b>关口总表</b>：电网接进站里的那块总电表，交电费看的就是它。</p>
+              <p><b>子表</b>：站内非充电用电（便利店、照明、其他商户）的表，要从总表里扣掉，不扣电损会虚高。</p>
+              <p><b>倍率</b>：电表读数要乘的倍数（互感器变比），电量大的站用得到；抄见电量 = 走字 × 倍率。</p>
+              <p><b>走字</b>：期末读数 − 期初读数，就是这块表这一个月实际走了多少。</p>
+              <p><b>抄见电量 M</b>：Σ关口总表 − Σ子表，代表「你从电网实际买了多少电」。</p>
+            </div>
+            <el-button slot="reference" type="primary" icon="el-icon-question">名词解释</el-button>
+          </el-popover>
         </el-form-item>
       </el-form>
 
       <div v-if="searchForm.stationId" class="kpi-row">
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">关口总表电量</div>
+          <div class="kpi-label">关口总表电量
+            <el-tooltip content="站内所有关口总表的本月抄见电量合计" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value">{{ formatDegree(aggregate.mainDegree) }} 度</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">子表电量（扣减）</div>
+          <div class="kpi-label">子表电量（扣减）
+            <el-tooltip content="便利店/照明等非充电用电，会把从总表里扣掉" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value">{{ formatDegree(aggregate.subDegree) }} 度</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
-          <div class="kpi-label">抄见电量 M = 总表 − 子表</div>
+          <div class="kpi-label">抄见电量 M = 总表 − 子表
+            <el-tooltip content="也就是你从电网实际买了多少电，电损计算的分母" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </div>
           <div class="kpi-value kpi-strong">{{ formatDegree(aggregate.meterDegree) }} 度</div>
         </el-card>
         <el-card shadow="never" class="kpi-card">
@@ -63,33 +78,51 @@
         </el-card>
       </div>
 
-      <el-table :key="tableKey" v-loading="listLoading" :data="list" fit border highlight-current-row style="width: 100%">
+      <el-table :key="tableKey" v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%">
         <el-table-column type="index" width="55" label="序号" align="center">
           <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }}</span></template>
         </el-table-column>
         <el-table-column prop="periodKey" label="账期" align="center" width="90" />
-        <el-table-column prop="stationName" label="站点" align="center" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="meterNo" label="电表编号" align="center" min-width="140" show-overflow-tooltip />
-        <el-table-column label="表角色" align="center" width="100">
+        <el-table-column prop="stationName" label="站点" align="center" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="meterNo" label="电表编号" align="center" min-width="120" show-overflow-tooltip />
+        <el-table-column align="center" width="100">
+          <template slot="header">
+            表角色
+            <el-tooltip content="关口总表＝电网进来的总表；子表＝站内非充电用电，计算时要扣掉。" placement="top">
+              <i class="el-icon-question tip-icon" />
+            </el-tooltip>
+          </template>
           <template slot-scope="scope">
             <el-tag :type="scope.row.meterRole === 2 ? 'warning' : ''">
               {{ scope.row.meterRole === 2 ? '子表' : '关口总表' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="计量类型" align="center" width="110">
-          <template slot-scope="scope">{{ meterTypeText(scope.row.meterType) }}</template>
+        <el-table-column align="center" width="90">
+          <template slot="header">
+            倍率
+            <el-tooltip content="抄见电量 = 走字 × 倍率" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
+          <template slot-scope="scope">{{ scope.row.ratio }}</template>
         </el-table-column>
-        <el-table-column prop="ratio" label="倍率" align="center" width="90" />
-        <el-table-column prop="startReading" label="期初读数" align="center" width="120" />
-        <el-table-column prop="endReading" label="期末读数" align="center" width="120" />
-        <el-table-column prop="diffReading" label="走字" align="center" width="110" />
-        <el-table-column prop="meterDegree" label="抄见电量(度)" align="center" width="130" />
+        <el-table-column prop="startReading" label="期初读数" align="center" width="100" />
+        <el-table-column prop="endReading" label="期末读数" align="center" width="100" />
+        <el-table-column align="center" width="90">
+          <template slot="header">
+            走字
+            <el-tooltip content="期末读数 − 期初读数" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
+          <template slot-scope="scope">{{ scope.row.diffReading }}</template>
+        </el-table-column>
+        <el-table-column align="center" width="120">
+          <template slot="header">
+            抄见电量(度)
+            <el-tooltip content="走字 × 倍率，即这块表本期实际用电量" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+          </template>
+          <template slot-scope="scope">{{ scope.row.meterDegree }}</template>
+        </el-table-column>
         <el-table-column label="抄表日" align="center" width="120">
           <template slot-scope="scope">{{ formatDay(scope.row.readingDate) }}</template>
-        </el-table-column>
-        <el-table-column label="来源" align="center" width="90">
-          <template slot-scope="scope">{{ sourceText(scope.row.source) }}</template>
         </el-table-column>
         <el-table-column label="状态" align="center" width="100">
           <template slot-scope="scope">
@@ -99,11 +132,11 @@
         <el-table-column label="操作" align="center" width="190" fixed="right">
           <template slot-scope="scope">
             <template v-if="scope.row.status !== 2">
-              <el-button size="mini" type="text" icon="el-icon-edit" @click="onEdit(scope.row)">编辑</el-button>
-              <el-button size="mini" type="text" style="color: #f56c6c" icon="el-icon-delete" @click="onInvalid(scope.row)">作废</el-button>
+              <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
+              <el-button size="mini" type="primary" @click="onInvalid(scope.row)">作废</el-button>
             </template>
-            <el-button v-else size="mini" type="text" icon="el-icon-refresh-left" @click="onRestore(scope.row)">恢复</el-button>
-            <el-button v-if="scope.row.attachmentUrl" size="mini" type="text" icon="el-icon-picture" @click="onViewAttachment(scope.row)">凭证</el-button>
+            <el-button v-else size="mini" type="primary" @click="onRestore(scope.row)">恢复</el-button>
+            <el-button v-if="scope.row.attachmentUrl" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -137,7 +170,12 @@
           <el-form-item label="电表编号" prop="meterNo">
             <el-input v-model="form.meterNo" maxlength="64" placeholder="如 1#关口表" />
           </el-form-item>
-          <el-form-item label="表角色" prop="meterRole">
+          <el-form-item prop="meterRole">
+            <span slot="label">表角色
+              <el-tooltip content="关口总表＝电网总表（交电费按它）；子表＝站内便利店/照明等非充电用电（要扣掉）。" placement="top">
+                <i class="el-icon-question tip-icon" />
+              </el-tooltip>
+            </span>
             <el-radio-group v-model="form.meterRole">
               <el-radio :label="1">关口总表</el-radio>
               <el-radio :label="2">子表（扣减）</el-radio>
@@ -150,7 +188,12 @@
               <el-option :value="3" label="台变低压侧" />
             </el-select>
           </el-form-item>
-          <el-form-item label="倍率">
+          <el-form-item>
+            <span slot="label">倍率
+              <el-tooltip content="电表带互感器时的变比，没有就填 1。抄见电量 = 走字 × 倍率。" placement="top">
+                <i class="el-icon-question tip-icon" />
+              </el-tooltip>
+            </span>
             <el-input-number v-model="form.ratio" :min="0.0001" :precision="4" :step="1" style="width: 160px" />
             <span class="tip" style="margin-left: 8px">抄见电量 = 走字 × 倍率</span>
           </el-form-item>
@@ -160,7 +203,12 @@
           <el-form-item label="期末读数" prop="endReading">
             <el-input-number v-model="form.endReading" :min="0" :precision="4" :step="1" style="width: 160px" />
           </el-form-item>
-          <el-form-item label="预估电量">
+          <el-form-item>
+            <span slot="label">预估电量
+              <el-tooltip content="按你填的读数实时算出来的抄见电量，保存前后都可以对一下。" placement="top">
+                <i class="el-icon-question tip-icon" />
+              </el-tooltip>
+            </span>
             <span class="kpi-strong">{{ previewDegree }} 度</span>
           </el-form-item>
           <el-form-item label="抄表日">
@@ -211,7 +259,7 @@
           show-icon
           :title="`共 ${importResult.totalRows} 行，成功 ${importResult.successCount} 行，失败 ${importResult.failCount} 行`"
         />
-        <el-table v-if="importResult.errors && importResult.errors.length" :data="importResult.errors" size="mini" border style="margin-top: 8px" max-height="260">
+        <el-table v-if="importResult.errors && importResult.errors.length" :data="importResult.errors" size="mini" style="margin-top: 8px" max-height="260">
           <el-table-column prop="rowNo" label="行号" width="80" align="center" />
           <el-table-column prop="meterNo" label="电表编号" width="160" align="center" />
           <el-table-column prop="message" label="失败原因" align="center" show-overflow-tooltip />
@@ -492,5 +540,15 @@ export default {
 .tip {
   color: #909399;
   font-size: 12px;
+}
+.tip-icon {
+  color: #909399;
+  margin-left: 2px;
+  cursor: help;
+}
+.glossary p {
+  margin: 0 0 8px;
+  line-height: 20px;
+  font-size: 13px;
 }
 </style>
