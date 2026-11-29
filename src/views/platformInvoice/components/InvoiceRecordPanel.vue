@@ -68,60 +68,69 @@
     </div>
 
     <!-- 发票详情 -->
-    <el-drawer title="发票详情" :visible.sync="detail.visible" direction="rtl" size="640px" append-to-body>
-      <div v-if="detail.record" class="pi-drawer">
-        <div class="pi-invoice-head">
-          <div>
-            <div class="pi-invoice-head__no">{{ detail.record.invoiceNo || '开票中' }}</div>
-            <div class="pi-invoice-head__month">{{ detail.record.invoiceMonth }} · {{ detail.record.invoiceType === 2 ? '红票' : '蓝票' }}</div>
+    <el-drawer
+      title="发票详情"
+      :visible.sync="detail.visible"
+      direction="rtl"
+      size="640px"
+      append-to-body
+      custom-class="pi-record-drawer"
+    >
+      <div v-if="detail.record" class="pi-drawer-wrap">
+        <div class="pi-drawer-scroll">
+          <div class="pi-invoice-head">
+            <div>
+              <div class="pi-invoice-head__no">{{ detail.record.invoiceNo || '开票中' }}</div>
+              <div class="pi-invoice-head__month">{{ detail.record.invoiceMonth }} · {{ detail.record.invoiceType === 2 ? '红票' : '蓝票' }}</div>
+            </div>
+            <div class="pi-invoice-head__amount">¥{{ money(detail.record.amountTotal) }}</div>
           </div>
-          <div class="pi-invoice-head__amount">¥{{ money(detail.record.amountTotal) }}</div>
+
+          <el-descriptions :column="2" border size="small">
+            <el-descriptions-item label="购方">{{ detail.record.buyerName }}</el-descriptions-item>
+            <el-descriptions-item label="购方税号">{{ detail.record.buyerTaxNo }}</el-descriptions-item>
+            <el-descriptions-item label="销方">{{ detail.record.sellerName }}</el-descriptions-item>
+            <el-descriptions-item label="销方税号">{{ detail.record.sellerTaxNo }}</el-descriptions-item>
+            <el-descriptions-item label="不含税金额">¥{{ money(detail.record.amountExTax) }}</el-descriptions-item>
+            <el-descriptions-item label="税额">¥{{ money(detail.record.amountTax) }}</el-descriptions-item>
+            <el-descriptions-item label="票面内容" :span="2">{{ detail.record.invoiceContext || '—' }}</el-descriptions-item>
+            <el-descriptions-item v-if="detail.record.failReason" label="失败原因" :span="2">
+              <span class="pi-red">{{ detail.record.failReason }}</span>
+            </el-descriptions-item>
+          </el-descriptions>
+
+          <div class="pi-drawer__section">票面明细（按费目分行，每行独立税率）</div>
+          <el-table :data="detail.lines" size="mini">
+            <el-table-column prop="seq" label="序" width="50" align="center" />
+            <el-table-column label="费目" width="110" align="center">
+              <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
+            </el-table-column>
+            <el-table-column prop="taxCode" label="税收分类编码" min-width="170" />
+            <el-table-column label="税率" width="80" align="center">
+              <template slot-scope="scope">{{ scope.row.taxRate == null ? '—' : scope.row.taxRate + '%' }}</template>
+            </el-table-column>
+            <el-table-column label="含税金额" width="110" align="right">
+              <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
+            </el-table-column>
+          </el-table>
+
+          <el-collapse style="margin-top: 16px">
+            <el-collapse-item title="展开订单级明细（对账用）" name="details">
+              <el-table :data="detail.details" size="mini" max-height="360">
+                <el-table-column label="费目" width="100" align="center">
+                  <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
+                </el-table-column>
+                <el-table-column label="金额" width="100" align="right">
+                  <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
+                </el-table-column>
+                <el-table-column label="站点" min-width="140" align="center" show-overflow-tooltip>
+                  <template slot-scope="scope">{{ scope.row.stationName || ('站点 ' + scope.row.stationId) }}</template>
+                </el-table-column>
+                <el-table-column prop="bizOrderCode" label="订单号" min-width="180" show-overflow-tooltip />
+              </el-table>
+            </el-collapse-item>
+          </el-collapse>
         </div>
-
-        <el-descriptions :column="2" border size="small">
-          <el-descriptions-item label="购方">{{ detail.record.buyerName }}</el-descriptions-item>
-          <el-descriptions-item label="购方税号">{{ detail.record.buyerTaxNo }}</el-descriptions-item>
-          <el-descriptions-item label="销方">{{ detail.record.sellerName }}</el-descriptions-item>
-          <el-descriptions-item label="销方税号">{{ detail.record.sellerTaxNo }}</el-descriptions-item>
-          <el-descriptions-item label="不含税金额">¥{{ money(detail.record.amountExTax) }}</el-descriptions-item>
-          <el-descriptions-item label="税额">¥{{ money(detail.record.amountTax) }}</el-descriptions-item>
-          <el-descriptions-item label="票面内容" :span="2">{{ detail.record.invoiceContext || '—' }}</el-descriptions-item>
-          <el-descriptions-item v-if="detail.record.failReason" label="失败原因" :span="2">
-            <span class="pi-red">{{ detail.record.failReason }}</span>
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <div class="pi-drawer__section">票面明细（按费目分行，每行独立税率）</div>
-        <el-table :data="detail.lines" size="mini">
-          <el-table-column prop="seq" label="序" width="50" align="center" />
-          <el-table-column label="费目" width="110" align="center">
-            <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
-          </el-table-column>
-          <el-table-column prop="taxCode" label="税收分类编码" min-width="170" />
-          <el-table-column label="税率" width="80" align="center">
-            <template slot-scope="scope">{{ scope.row.taxRate == null ? '—' : scope.row.taxRate + '%' }}</template>
-          </el-table-column>
-          <el-table-column label="含税金额" width="110" align="right">
-            <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
-          </el-table-column>
-        </el-table>
-
-        <el-collapse style="margin-top: 16px">
-          <el-collapse-item title="展开订单级明细（对账用）" name="details">
-            <el-table :data="detail.details" size="mini" max-height="360">
-              <el-table-column label="费目" width="100" align="center">
-                <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
-              </el-table-column>
-              <el-table-column label="金额" width="100" align="right">
-                <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
-              </el-table-column>
-              <el-table-column label="站点" min-width="140" align="center" show-overflow-tooltip>
-                <template slot-scope="scope">{{ scope.row.stationName || ('站点 ' + scope.row.stationId) }}</template>
-              </el-table-column>
-              <el-table-column prop="bizOrderCode" label="订单号" min-width="180" show-overflow-tooltip />
-            </el-table>
-          </el-collapse-item>
-        </el-collapse>
 
         <div class="pi-drawer__footer">
           <el-button
@@ -408,8 +417,25 @@ export default {
   font-size: 12px;
 }
 
-.pi-drawer {
-  padding: 0 20px 24px;
+.pi-record-drawer ::v-deep .el-drawer__body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pi-drawer-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pi-drawer-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 16px;
 }
 
 .pi-invoice-head {
@@ -441,10 +467,8 @@ export default {
 }
 
 .pi-drawer__footer {
-  position: sticky;
-  bottom: 0;
-  margin-top: 20px;
-  padding: 12px 16px;
+  flex-shrink: 0;
+  padding: 12px 20px;
   background: #fff;
   border-top: 1px solid #ebeef5;
   text-align: right;
