@@ -67,6 +67,16 @@ export function adjustBatch(batchId, amount, reason, adjustFeeType) {
   })
 }
 
+/** 批次全量操作审计（ADJUST/ISSUE/RETRY/RED） */
+export function auditLogs(batchId) {
+  return request({ url: `${BASE}/batch/auditLogs`, method: 'get', params: { batchId }})
+}
+
+/** 发票操作审计 */
+export function recordAuditLogs(recordId) {
+  return request({ url: `${BASE}/record/auditLogs`, method: 'get', params: { recordId }})
+}
+
 /** 批次调整金额审计记录 */
 export function adjustLogs(batchId) {
   return request({ url: `${BASE}/batch/adjustLogs`, method: 'get', params: { batchId }})

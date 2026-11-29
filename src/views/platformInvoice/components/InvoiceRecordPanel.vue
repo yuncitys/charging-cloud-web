@@ -114,6 +114,23 @@
             </el-table-column>
           </el-table>
 
+          <div class="pi-drawer__section">操作记录（审计）</div>
+          <el-table v-if="detail.auditLogs && detail.auditLogs.length" :data="detail.auditLogs" size="mini" border max-height="220">
+            <el-table-column label="时间" width="140" align="center">
+              <template slot-scope="scope">{{ formatTime(scope.row.createTime) }}</template>
+            </el-table-column>
+            <el-table-column label="动作" width="80" align="center">
+              <template slot-scope="scope">{{ actionText(scope.row.actionType) }}</template>
+            </el-table-column>
+            <el-table-column prop="operator" label="操作人" width="90" align="center" />
+            <el-table-column label="说明" min-width="220" show-overflow-tooltip>
+              <template slot-scope="scope">
+                {{ [scope.row.detail, scope.row.reason].filter(Boolean).join(' · ') || '—' }}
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-else class="pi-muted" style="font-size: 12px">暂无操作记录</div>
+
           <el-collapse style="margin-top: 16px">
             <el-collapse-item title="展开订单级明细（对账用）" name="details">
               <el-table :data="detail.details" size="mini" max-height="360">
@@ -191,7 +208,7 @@
 </template>
 
 <script>
-import { recordPage, recordDetail, retryRecords, redFlush } from '@/api/platformInvoice'
+import { recordPage, recordDetail, retryRecords, redFlush, recordAuditLogs } from '@/api/platformInvoice'
 
 const STATE_TEXT = {
   '0': '未开票',
@@ -230,7 +247,7 @@ export default {
       page: 1,
       limit: 10,
       total: 0,
-      detail: { visible: false, record: null, lines: [], details: [] },
+      detail: { visible: false, record: null, lines: [], details: [], auditLogs: [] },
       red: { visible: false, loading: false, recordId: null, blueTotal: 0, remaining: 0, amount: 0, reason: '' }
     }
   },
@@ -271,6 +288,17 @@ export default {
     merchantName(id) {
       const hit = this.merchants.find(m => String(m.id) === String(id))
       return hit ? hit.name : `商户 ${id}`
+    },
+    formatTime(value) {
+      if (!value) return '—'
+      const d = new Date(value)
+      if (Number.isNaN(d.getTime())) return String(value)
+      const p = n => (n < 10 ? '0' + n : '' + n)
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    },
+    actionText(action) {
+      const map = { ADJUST: '调整', ISSUE: '开票', RETRY: '重试', RED: '冲红' }
+      return map[action] || action || '—'
     },
     feeLabel(feeType) {
       const map = { 1: '电费抽成', 2: '服务费抽成', 3: '通道费' }
@@ -324,7 +352,13 @@ export default {
           this.detail.record = (res.data && res.data.record) || null
           this.detail.lines = (res.data && res.data.lines) || []
           this.detail.details = (res.data && res.data.details) || []
+          this.detail.auditLogs = []
           this.detail.visible = true
+          recordAuditLogs(row.id).then(logRes => {
+            if (logRes.code === 200) {
+              this.detail.auditLogs = logRes.data || []
+            }
+          })
         } else {
           this.$message.error(res.msg || '查询失败')
         }
