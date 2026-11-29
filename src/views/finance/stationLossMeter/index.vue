@@ -1,0 +1,496 @@
+<template>
+  <div class="app-container">
+    <div class="filter-container">
+      <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
+        <el-form-item label="账期">
+          <el-date-picker
+            v-model="searchForm.periodKey"
+            type="month"
+            value-format="yyyy-MM"
+            placeholder="选择月份"
+            style="width: 150px"
+            @change="onPeriodChange"
+          />
+        </el-form-item>
+        <el-form-item label="站点">
+          <el-select v-model="searchForm.stationId" clearable filterable placeholder="全部" style="width: 220px" @change="onStationChange">
+            <el-option v-for="s in stationList" :key="s.id" :label="s.networkName" :value="s.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="表角色">
+          <el-select v-model="searchForm.meterRole" clearable placeholder="全部" style="width: 140px">
+            <el-option :value="1" label="关口总表" />
+            <el-option :value="2" label="子表" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="searchForm.status" clearable placeholder="全部" style="width: 120px">
+            <el-option :value="0" label="草稿" />
+            <el-option :value="1" label="已校验" />
+            <el-option :value="2" label="已作废" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+          <el-button type="primary" plain icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
+          <el-button type="success" plain icon="el-icon-upload2" @click="importVisible = true">导入 Excel</el-button>
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-check"
+            :disabled="!searchForm.stationId"
+            @click="onValidate"
+          >批量校验</el-button>
+        </el-form-item>
+      </el-form>
+
+      <div v-if="searchForm.stationId" class="kpi-row">
+        <el-card shadow="never" class="kpi-card">
+          <div class="kpi-label">关口总表电量</div>
+          <div class="kpi-value">{{ formatDegree(aggregate.mainDegree) }} 度</div>
+        </el-card>
+        <el-card shadow="never" class="kpi-card">
+          <div class="kpi-label">子表电量（扣减）</div>
+          <div class="kpi-value">{{ formatDegree(aggregate.subDegree) }} 度</div>
+        </el-card>
+        <el-card shadow="never" class="kpi-card">
+          <div class="kpi-label">抄见电量 M = 总表 − 子表</div>
+          <div class="kpi-value kpi-strong">{{ formatDegree(aggregate.meterDegree) }} 度</div>
+        </el-card>
+        <el-card shadow="never" class="kpi-card">
+          <div class="kpi-label">记录 / 未校验</div>
+          <div class="kpi-value">{{ aggregate.readingCount || 0 }} / {{ aggregate.draftCount || 0 }}</div>
+        </el-card>
+      </div>
+
+      <el-table :key="tableKey" v-loading="listLoading" :data="list" fit border highlight-current-row style="width: 100%">
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }}</span></template>
+        </el-table-column>
+        <el-table-column prop="periodKey" label="账期" align="center" width="90" />
+        <el-table-column prop="stationName" label="站点" align="center" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="meterNo" label="电表编号" align="center" min-width="140" show-overflow-tooltip />
+        <el-table-column label="表角色" align="center" width="100">
+          <template slot-scope="scope">
+            <el-tag :type="scope.row.meterRole === 2 ? 'warning' : ''">
+              {{ scope.row.meterRole === 2 ? '子表' : '关口总表' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="计量类型" align="center" width="110">
+          <template slot-scope="scope">{{ meterTypeText(scope.row.meterType) }}</template>
+        </el-table-column>
+        <el-table-column prop="ratio" label="倍率" align="center" width="90" />
+        <el-table-column prop="startReading" label="期初读数" align="center" width="120" />
+        <el-table-column prop="endReading" label="期末读数" align="center" width="120" />
+        <el-table-column prop="diffReading" label="走字" align="center" width="110" />
+        <el-table-column prop="meterDegree" label="抄见电量(度)" align="center" width="130" />
+        <el-table-column label="抄表日" align="center" width="120">
+          <template slot-scope="scope">{{ formatDay(scope.row.readingDate) }}</template>
+        </el-table-column>
+        <el-table-column label="来源" align="center" width="90">
+          <template slot-scope="scope">{{ sourceText(scope.row.source) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" align="center" width="100">
+          <template slot-scope="scope">
+            <el-tag :type="statusTag(scope.row.status)">{{ scope.row.statusText || statusText(scope.row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="190" fixed="right">
+          <template slot-scope="scope">
+            <template v-if="scope.row.status !== 2">
+              <el-button size="mini" type="text" icon="el-icon-edit" @click="onEdit(scope.row)">编辑</el-button>
+              <el-button size="mini" type="text" style="color: #f56c6c" icon="el-icon-delete" @click="onInvalid(scope.row)">作废</el-button>
+            </template>
+            <el-button v-else size="mini" type="text" icon="el-icon-refresh-left" @click="onRestore(scope.row)">恢复</el-button>
+            <el-button v-if="scope.row.attachmentUrl" size="mini" type="text" icon="el-icon-picture" @click="onViewAttachment(scope.row)">凭证</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination-container">
+        <el-pagination
+          :current-page="searchForm.page"
+          :page-sizes="[10, 20, 50]"
+          :page-size="searchForm.limit"
+          :total="total"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="onSizeChange"
+          @current-change="onCurrentChange"
+        />
+      </div>
+    </div>
+
+    <!-- 录入 -->
+    <el-drawer title="录入关口表抄表" :visible.sync="drawerVisible" direction="rtl" size="480px" append-to-body>
+      <div style="padding: 0 20px 40px">
+        <el-form ref="form" :model="form" :rules="rules" label-width="110px" size="small">
+          <el-form-item label="站点" prop="stationId">
+            <el-select v-model="form.stationId" filterable placeholder="请选择站点" style="width: 100%">
+              <el-option v-for="s in stationList" :key="s.id" :label="s.networkName" :value="s.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="账期" prop="periodKey">
+            <el-date-picker v-model="form.periodKey" type="month" value-format="yyyy-MM" style="width: 160px" />
+          </el-form-item>
+          <el-form-item label="电表编号" prop="meterNo">
+            <el-input v-model="form.meterNo" maxlength="64" placeholder="如 1#关口表" />
+          </el-form-item>
+          <el-form-item label="表角色" prop="meterRole">
+            <el-radio-group v-model="form.meterRole">
+              <el-radio :label="1">关口总表</el-radio>
+              <el-radio :label="2">子表（扣减）</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="计量类型">
+            <el-select v-model="form.meterType" style="width: 100%">
+              <el-option :value="1" label="高压关口" />
+              <el-option :value="2" label="低压总表" />
+              <el-option :value="3" label="台变低压侧" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="倍率">
+            <el-input-number v-model="form.ratio" :min="0.0001" :precision="4" :step="1" style="width: 160px" />
+            <span class="tip" style="margin-left: 8px">抄见电量 = 走字 × 倍率</span>
+          </el-form-item>
+          <el-form-item label="期初读数" prop="startReading">
+            <el-input-number v-model="form.startReading" :min="0" :precision="4" :step="1" style="width: 160px" />
+          </el-form-item>
+          <el-form-item label="期末读数" prop="endReading">
+            <el-input-number v-model="form.endReading" :min="0" :precision="4" :step="1" style="width: 160px" />
+          </el-form-item>
+          <el-form-item label="预估电量">
+            <span class="kpi-strong">{{ previewDegree }} 度</span>
+          </el-form-item>
+          <el-form-item label="抄表日">
+            <el-date-picker v-model="form.readingDate" type="date" value-format="yyyy-MM-dd" style="width: 160px" />
+          </el-form-item>
+          <el-form-item label="凭证地址">
+            <el-input v-model="form.attachmentUrl" maxlength="500" placeholder="抄表单/照片 URL（可选）" />
+          </el-form-item>
+          <el-form-item label="备注">
+            <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="saving" @click="onSave">保存</el-button>
+            <el-button @click="drawerVisible = false">取消</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+    </el-drawer>
+
+    <!-- 导入 -->
+    <el-dialog title="导入关口表抄表" :visible.sync="importVisible" width="760px" append-to-body>
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="模板列：站点ID | 站点名称 | 电表编号 | 表角色(1/2 或 关口总表/子表) | 计量类型 | 倍率 | 期初读数 | 期末读数 | 抄表日 | 备注。账期取页面顶部所选月份。"
+        style="margin-bottom: 12px"
+      />
+      <div style="margin-bottom: 12px">
+        <el-date-picker v-model="importPeriodKey" type="month" value-format="yyyy-MM" placeholder="账期" style="width: 150px" />
+      </div>
+      <el-upload
+        v-loading.fullscreen.lock="uploading"
+        drag
+        :multiple="false"
+        :show-file-list="false"
+        :http-request="onUpload"
+        accept=".xls,.xlsx"
+        action=""
+      >
+        <i class="el-icon-upload" />
+        <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
+      </el-upload>
+      <div v-if="importResult" style="margin-top: 12px">
+        <el-alert
+          :type="importResult.failCount ? 'warning' : 'success'"
+          :closable="false"
+          show-icon
+          :title="`共 ${importResult.totalRows} 行，成功 ${importResult.successCount} 行，失败 ${importResult.failCount} 行`"
+        />
+        <el-table v-if="importResult.errors && importResult.errors.length" :data="importResult.errors" size="mini" border style="margin-top: 8px" max-height="260">
+          <el-table-column prop="rowNo" label="行号" width="80" align="center" />
+          <el-table-column prop="meterNo" label="电表编号" width="160" align="center" />
+          <el-table-column prop="message" label="失败原因" align="center" show-overflow-tooltip />
+        </el-table>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { getChargingStationList } from '@/api/netWorkDot/netWorkDotList'
+import {
+  meterPage, meterSave, meterValidate, meterInvalid, meterRestore, meterAggregate, meterImport
+} from '@/api/finance/stationLoss'
+
+function currentMonth() {
+  const d = new Date()
+  return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`
+}
+
+export default {
+  name: 'StationLossMeter',
+  data() {
+    return {
+      searchForm: {
+        periodKey: currentMonth(),
+        stationId: null,
+        meterRole: null,
+        status: null,
+        page: 1,
+        limit: 10
+      },
+      list: [],
+      total: 0,
+      listLoading: false,
+      tableKey: 'stationLossMeter',
+      stationList: [],
+      aggregate: {},
+      drawerVisible: false,
+      saving: false,
+      form: this.emptyForm(),
+      rules: {
+        stationId: [{ required: true, message: '请选择站点', trigger: 'change' }],
+        periodKey: [{ required: true, message: '请选择账期', trigger: 'change' }],
+        meterNo: [{ required: true, message: '请填写电表编号', trigger: 'blur' }],
+        startReading: [{ required: true, message: '请填写期初读数', trigger: 'blur' }],
+        endReading: [{ required: true, message: '请填写期末读数', trigger: 'blur' }]
+      },
+      importVisible: false,
+      importPeriodKey: currentMonth(),
+      importResult: null,
+      uploading: false
+    }
+  },
+  computed: {
+    previewDegree() {
+      const diff = Number(this.form.endReading || 0) - Number(this.form.startReading || 0)
+      if (!diff || diff <= 0) return '0.0000'
+      return (diff * Number(this.form.ratio || 1)).toFixed(4)
+    }
+  },
+  created() {
+    this.initStationList()
+    this.getLists()
+  },
+  methods: {
+    emptyForm() {
+      return {
+        id: null,
+        stationId: null,
+        periodKey: currentMonth(),
+        meterNo: '',
+        meterRole: 1,
+        meterType: 1,
+        ratio: 1,
+        startReading: 0,
+        endReading: 0,
+        readingDate: '',
+        attachmentUrl: '',
+        remark: ''
+      }
+    },
+    initStationList() {
+      getChargingStationList({}).then(res => {
+        if (res.code === 200) this.stationList = res.data || []
+      }).catch(() => { this.stationList = [] })
+    },
+    onPeriodChange() {
+      this.searchForm.page = 1
+      this.getLists()
+      this.loadAggregate()
+    },
+    onStationChange() {
+      this.searchForm.page = 1
+      this.getLists()
+      this.loadAggregate()
+    },
+    search() {
+      this.searchForm.page = 1
+      this.getLists()
+      this.loadAggregate()
+    },
+    loadAggregate() {
+      if (!this.searchForm.stationId || !this.searchForm.periodKey) {
+        this.aggregate = {}
+        return
+      }
+      meterAggregate({ stationId: this.searchForm.stationId, periodKey: this.searchForm.periodKey }).then(res => {
+        this.aggregate = res.code === 200 ? (res.data || {}) : {}
+      }).catch(() => { this.aggregate = {} })
+    },
+    getLists() {
+      this.listLoading = true
+      meterPage(this.searchForm).then(res => {
+        if (res.code === 200) {
+          this.list = res.data || []
+          this.total = res.count || 0
+        } else {
+          this.$message.error(res.msg || '加载失败')
+        }
+        this.listLoading = false
+      }).catch(() => { this.listLoading = false })
+    },
+    onSizeChange(val) {
+      this.searchForm.limit = val
+      this.getLists()
+    },
+    onCurrentChange(val) {
+      this.searchForm.page = val
+      this.getLists()
+    },
+    onAdd() {
+      const form = this.emptyForm()
+      form.stationId = this.searchForm.stationId
+      form.periodKey = this.searchForm.periodKey || currentMonth()
+      this.form = form
+      this.drawerVisible = true
+    },
+    onEdit(row) {
+      const form = this.emptyForm()
+      Object.keys(form).forEach(k => { if (row[k] !== undefined) form[k] = row[k] })
+      form.stationId = row.stationId
+      form.periodKey = row.periodKey
+      form.readingDate = row.readingDate ? this.formatDay(row.readingDate) : ''
+      this.form = form
+      this.drawerVisible = true
+    },
+    onSave() {
+      this.$refs.form.validate(valid => {
+        if (!valid) return
+        this.saving = true
+        const payload = { ...this.form }
+        delete payload.id
+        meterSave(payload).then(res => {
+          this.saving = false
+          if (res.code === 200) {
+            this.$message.success(res.msg || '保存成功')
+            this.drawerVisible = false
+            this.getLists()
+            this.loadAggregate()
+          } else {
+            this.$message.error(res.msg || '保存失败')
+          }
+        }).catch(() => { this.saving = false })
+      })
+    },
+    onValidate() {
+      meterValidate({ stationId: this.searchForm.stationId, periodKey: this.searchForm.periodKey }).then(res => {
+        if (res.code === 200) {
+          this.$message.success(res.msg || '校验通过')
+          this.getLists()
+          this.loadAggregate()
+        } else {
+          this.$message.error(res.msg || '校验失败')
+        }
+      })
+    },
+    onInvalid(row) {
+      this.$confirm(`确认作废「${row.meterNo}」该账期抄表？作废后可重新录入。`, '提示', { type: 'warning' })
+        .then(() => meterInvalid(row.id))
+        .then(res => {
+          if (res.code === 200) {
+            this.$message.success('已作废')
+            this.getLists()
+            this.loadAggregate()
+          } else {
+            this.$message.error(res.msg || '作废失败')
+          }
+        }).catch(() => {})
+    },
+    onRestore(row) {
+      meterRestore(row.id).then(res => {
+        if (res.code === 200) {
+          this.$message.success('已恢复为草稿')
+          this.getLists()
+        } else {
+          this.$message.error(res.msg || '恢复失败')
+        }
+      })
+    },
+    onUpload(file) {
+      if (!this.importPeriodKey) {
+        this.$message.error('请先选择账期')
+        return
+      }
+      const param = new FormData()
+      param.append('file', file.file)
+      this.uploading = true
+      this.importResult = null
+      meterImport(param, this.importPeriodKey).then(res => {
+        this.uploading = false
+        if (res.code === 200) {
+          this.importResult = res.data || {}
+          this.getLists()
+          this.loadAggregate()
+        } else {
+          this.$message.error(res.msg || '导入失败')
+        }
+      }).catch(() => { this.uploading = false })
+    },
+    onViewAttachment(row) {
+      window.open(row.attachmentUrl)
+    },
+    meterTypeText(v) {
+      const map = { 1: '高压关口', 2: '低压总表', 3: '台变低压侧' }
+      return map[v] || '—'
+    },
+    sourceText(v) {
+      const map = { 1: '手工', 2: 'Excel导入', 3: '采集' }
+      return map[v] || '—'
+    },
+    statusText(v) {
+      const map = { 0: '草稿', 1: '已校验', 2: '已作废' }
+      return map[v] || '未知'
+    },
+    statusTag(v) {
+      if (v === 1) return 'success'
+      if (v === 2) return 'info'
+      return 'warning'
+    },
+    formatDegree(value) {
+      if (value === null || value === undefined) return '0.0000'
+      return Number(value).toFixed(4)
+    },
+    formatDay(value) {
+      if (!value) return ''
+      const d = new Date(value)
+      const m = `${d.getMonth() + 1}`.padStart(2, '0')
+      const day = `${d.getDate()}`.padStart(2, '0')
+      return `${d.getFullYear()}-${m}-${day}`
+    }
+  }
+}
+</script>
+
+<style scoped>
+.kpi-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.kpi-card {
+  flex: 1;
+}
+.kpi-label {
+  color: #909399;
+  font-size: 12px;
+}
+.kpi-value {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.kpi-strong {
+  color: #303133;
+  font-weight: 700;
+}
+.tip {
+  color: #909399;
+  font-size: 12px;
+}
+</style>

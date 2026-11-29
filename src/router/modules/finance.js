@@ -264,6 +264,43 @@ export default [
       icon: 'el-icon-s-data'
     }
   },
+  // 站点电损结算（docs/code-wiki/电损结算/站点电损结算-SPEC.md §8）
+  {
+    path: '/finance/stationLossConfig',
+    component: () => import('@/views/finance/stationLossConfig/index'),
+    name: 'stationLossConfig',
+    meta: {
+      title: '站点电损配置',
+      icon: 'el-icon-setting'
+    }
+  },
+  {
+    path: '/finance/stationLossMeter',
+    component: () => import('@/views/finance/stationLossMeter/index'),
+    name: 'stationLossMeter',
+    meta: {
+      title: '关口表抄表',
+      icon: 'el-icon-edit-outline'
+    }
+  },
+  {
+    path: '/finance/stationLossBill',
+    component: () => import('@/views/finance/stationLossBill/index'),
+    name: 'stationLossBill',
+    meta: {
+      title: '站点电损对账',
+      icon: 'el-icon-s-finance'
+    }
+  },
+  {
+    path: '/finance/stationLossReport',
+    component: () => import('@/views/finance/stationLossReport/index'),
+    name: 'stationLossReport',
+    meta: {
+      title: '电损对账报表',
+      icon: 'el-icon-s-data'
+    }
+  },
   {
     path: '/agent/agentList',
     component: () => import('@/views/agent/agentList'),
