@@ -250,7 +250,8 @@ const REASON_TEXT = {
   SPLIT_UNFINISHED: '平台分账尚未完成，等分账完成后再生成',
   NO_AMOUNT: '本月没有应向该商户收取的费用',
   SELF_INVOICE: '商户与平台为同一开票主体，无需开票',
-  ADJUST_INVALID: '调整后金额需大于 0'
+  ADJUST_INVALID: '调整后金额需大于 0',
+  NEGATIVE_AMOUNT: '本月净额为负（退款多于收入），不能开蓝票；如已开过发票请到「发票记录」冲红'
 }
 
 export default {

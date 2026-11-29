@@ -148,9 +148,12 @@ export default {
     },
     onMonthChange() {
       this.loadSummary()
-      if (this.$refs.batchPanel) {
-        this.$refs.batchPanel.reload()
-      }
+      // 等 month 传到子组件后再刷新，避免用旧月份请求
+      this.$nextTick(() => {
+        if (this.$refs.batchPanel) {
+          this.$refs.batchPanel.reload()
+        }
+      })
     },
     reloadAll() {
       this.loadSummary()
