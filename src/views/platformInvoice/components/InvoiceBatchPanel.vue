@@ -287,22 +287,20 @@
 
           <div class="pi-drawer__section">调整记录（审计）</div>
           <el-table v-if="adjust.history.length" :data="adjust.history" size="mini" border max-height="240">
-            <el-table-column label="时间" width="150" align="center">
+            <el-table-column label="时间" width="130" align="center">
               <template slot-scope="scope">{{ formatTime(scope.row.createTime) }}</template>
             </el-table-column>
-            <el-table-column prop="operator" label="操作人" width="100" align="center" />
-            <el-table-column label="调整额" width="100" align="right">
+            <el-table-column prop="operator" label="操作人" width="80" align="center" />
+            <el-table-column label="调整额" width="130" align="right">
               <template slot-scope="scope">
                 {{ Number(scope.row.afterAdjustAmount) > 0 ? '+' : '' }}{{ money(scope.row.afterAdjustAmount) }}
+                <span class="pi-history-type">{{ adjustTypeText(scope.row.adjustFeeType) || '自动' }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="调整后应开票" width="120" align="right">
+            <el-table-column label="调整后应开票" width="100" align="right">
               <template slot-scope="scope">¥{{ money(scope.row.afterInvoiceAmount) }}</template>
             </el-table-column>
-            <el-table-column label="费目" width="100" align="center">
-              <template slot-scope="scope">{{ adjustTypeText(scope.row.adjustFeeType) || '自动' }}</template>
-            </el-table-column>
-            <el-table-column prop="reason" label="原因" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="reason" label="原因" min-width="140" show-overflow-tooltip />
           </el-table>
           <div v-else class="pi-drawer__hint">暂无调整记录</div>
 
