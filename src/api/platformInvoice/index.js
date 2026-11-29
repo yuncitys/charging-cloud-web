@@ -67,6 +67,11 @@ export function adjustBatch(batchId, amount, reason, adjustFeeType) {
   })
 }
 
+/** 批次调整金额审计记录 */
+export function adjustLogs(batchId) {
+  return request({ url: `${BASE}/batch/adjustLogs`, method: 'get', params: { batchId }})
+}
+
 /** 作废批次 */
 export function voidBatch(batchId) {
   return request({ url: `${BASE}/batch/void`, method: 'post', params: { batchId }})

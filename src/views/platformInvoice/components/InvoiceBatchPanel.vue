@@ -98,7 +98,11 @@
       <el-table-column label="应开票金额" width="150" align="right">
         <template slot-scope="scope">
           <div class="pi-amount">¥{{ money(scope.row.invoiceAmount) }}</div>
-          <div v-if="Number(scope.row.adjustAmount || 0) !== 0" class="pi-adjust">
+          <div
+            v-if="Number(scope.row.adjustAmount || 0) !== 0"
+            class="pi-adjust"
+            :title="adjustTip(scope.row)"
+          >
             已调整 {{ Number(scope.row.adjustAmount) > 0 ? '+' : '' }}{{ money(scope.row.adjustAmount) }}
             <span v-if="adjustTypeText(scope.row.adjustFeeType)">（{{ adjustTypeText(scope.row.adjustFeeType) }}）</span>
           </div>
@@ -219,67 +223,92 @@
       title="核对账单金额"
       :visible.sync="adjust.visible"
       direction="rtl"
-      size="560px"
+      size="640px"
       append-to-body
+      custom-class="pi-adjust-drawer"
     >
-      <div class="pi-drawer">
-        <div class="pi-drawer__head">
-          <div class="pi-drawer__month">{{ adjust.invoiceMonth }} 平台收取费用</div>
-          <div class="pi-drawer__total">¥{{ money(adjust.amountTotal) }}</div>
-        </div>
-
-        <div class="pi-drawer__section">费用明细</div>
-        <div class="pi-fees pi-fees--drawer">
-          <div v-for="line in adjust.lines" :key="line.id" class="pi-fee">
-            <span class="pi-fee__dot" :class="'is-' + line.feeType" />
-            <span class="pi-fee__label">{{ feeLabel(line.feeType) }}</span>
-            <span class="pi-fee__amount">¥{{ money(line.amount) }}</span>
-            <span class="pi-fee__rate">{{ rateText(line.taxRate) }}</span>
+      <div class="pi-adjust-wrap">
+        <div class="pi-adjust-scroll">
+          <div class="pi-drawer__head">
+            <div class="pi-drawer__month">{{ adjust.invoiceMonth }} 平台收取费用</div>
+            <div class="pi-drawer__total">¥{{ money(adjust.amountTotal) }}</div>
           </div>
+
+          <div class="pi-drawer__section">费用明细</div>
+          <div class="pi-fees pi-fees--drawer">
+            <div v-for="line in adjust.lines" :key="line.id" class="pi-fee">
+              <span class="pi-fee__dot" :class="'is-' + line.feeType" />
+              <span class="pi-fee__label">{{ feeLabel(line.feeType) }}</span>
+              <span class="pi-fee__amount">¥{{ money(line.amount) }}</span>
+              <span class="pi-fee__rate">{{ rateText(line.taxRate) }}</span>
+            </div>
+          </div>
+
+          <div class="pi-drawer__section">调整开票金额</div>
+          <el-input-number v-model="adjust.amount" :precision="2" :step="0.01" style="width: 100%" />
+          <div class="pi-drawer__hint">正数加开、负数扣减；调整只影响开票金额，不改动结算台账。</div>
+
+          <div class="pi-drawer__section">扣减/加开项目</div>
+          <el-select v-model="adjust.feeType" style="width: 100%">
+            <el-option value="auto" label="自动（从金额最大的费目开始）" />
+            <el-option value="proportional" label="按比例分摊到各费目" />
+            <el-option
+              v-for="line in adjust.lines"
+              :key="'opt-' + line.feeType"
+              :value="String(line.feeType)"
+              :label="feeLabel(line.feeType) + '（当前 ¥' + money(line.amount) + '）'"
+            />
+          </el-select>
+          <div class="pi-drawer__hint">{{ adjustModeHint }}</div>
+
+          <div class="pi-drawer__section">调整后票面金额</div>
+          <el-table :data="adjustPreview" size="mini" border>
+            <el-table-column label="费目" width="120" align="center">
+              <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
+            </el-table-column>
+            <el-table-column label="原金额" width="110" align="right">
+              <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
+            </el-table-column>
+            <el-table-column label="调整后" align="right">
+              <template slot-scope="scope">
+                <span :class="scope.row.diff ? 'pi-adjust' : ''">¥{{ money(scope.row.next) }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="adjustError" class="pi-drawer__error">{{ adjustError }}</div>
+
+          <div class="pi-drawer__result">
+            <span>调整后应开票金额</span>
+            <b>¥{{ money(adjustInvoiceTotal) }}</b>
+          </div>
+
+          <div class="pi-drawer__section">调整原因</div>
+          <el-input v-model="adjust.reason" type="textarea" :rows="3" maxlength="200" placeholder="必填，例如：3 月某笔订单抽成重复，扣减 0.50 元" />
+
+          <div class="pi-drawer__section">调整记录（审计）</div>
+          <el-table v-if="adjust.history.length" :data="adjust.history" size="mini" border max-height="240">
+            <el-table-column label="时间" width="150" align="center">
+              <template slot-scope="scope">{{ formatTime(scope.row.createTime) }}</template>
+            </el-table-column>
+            <el-table-column prop="operator" label="操作人" width="100" align="center" />
+            <el-table-column label="调整额" width="100" align="right">
+              <template slot-scope="scope">
+                {{ Number(scope.row.afterAdjustAmount) > 0 ? '+' : '' }}{{ money(scope.row.afterAdjustAmount) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="调整后应开票" width="120" align="right">
+              <template slot-scope="scope">¥{{ money(scope.row.afterInvoiceAmount) }}</template>
+            </el-table-column>
+            <el-table-column label="费目" width="100" align="center">
+              <template slot-scope="scope">{{ adjustTypeText(scope.row.adjustFeeType) || '自动' }}</template>
+            </el-table-column>
+            <el-table-column prop="reason" label="原因" min-width="160" show-overflow-tooltip />
+          </el-table>
+          <div v-else class="pi-drawer__hint">暂无调整记录</div>
+
         </div>
 
-        <div class="pi-drawer__section">调整开票金额</div>
-        <el-input-number v-model="adjust.amount" :precision="2" :step="0.01" style="width: 100%" />
-        <div class="pi-drawer__hint">正数加开、负数扣减；调整只影响开票金额，不改动结算台账。</div>
-
-        <div class="pi-drawer__section">扣减/加开项目</div>
-        <el-select v-model="adjust.feeType" style="width: 100%">
-          <el-option value="auto" label="自动（从金额最大的费目开始）" />
-          <el-option value="proportional" label="按比例分摊到各费目" />
-          <el-option
-            v-for="line in adjust.lines"
-            :key="'opt-' + line.feeType"
-            :value="String(line.feeType)"
-            :label="feeLabel(line.feeType) + '（当前 ¥' + money(line.amount) + '）'"
-          />
-        </el-select>
-        <div class="pi-drawer__hint">{{ adjustModeHint }}</div>
-
-        <div class="pi-drawer__section">调整后票面金额</div>
-        <el-table :data="adjustPreview" size="mini" border>
-          <el-table-column label="费目" width="120" align="center">
-            <template slot-scope="scope">{{ feeLabel(scope.row.feeType) }}</template>
-          </el-table-column>
-          <el-table-column label="原金额" width="110" align="right">
-            <template slot-scope="scope">¥{{ money(scope.row.amount) }}</template>
-          </el-table-column>
-          <el-table-column label="调整后" align="right">
-            <template slot-scope="scope">
-              <span :class="scope.row.diff ? 'pi-adjust' : ''">¥{{ money(scope.row.next) }}</span>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div v-if="adjustError" class="pi-drawer__error">{{ adjustError }}</div>
-
-        <div class="pi-drawer__result">
-          <span>调整后应开票金额</span>
-          <b>¥{{ money(adjustInvoiceTotal) }}</b>
-        </div>
-
-        <div class="pi-drawer__section">调整原因</div>
-        <el-input v-model="adjust.reason" type="textarea" :rows="3" maxlength="200" placeholder="必填，例如：3 月某笔订单抽成重复，扣减 0.50 元" />
-
-        <div class="pi-drawer__actions">
+        <div class="pi-adjust-footer">
           <el-button @click="adjust.visible = false">取消</el-button>
           <el-button type="primary" :loading="adjust.loading" @click="submitAdjust">保存调整</el-button>
         </div>
@@ -289,7 +318,7 @@
 </template>
 
 <script>
-import { batchPage, generateBatch, voidBatch, issueBatches, adjustBatch } from '@/api/platformInvoice'
+import { batchPage, generateBatch, voidBatch, issueBatches, adjustBatch, adjustLogs } from '@/api/platformInvoice'
 
 const REASON_TEXT = {
   INFO_NOT_EFFECTIVE: '商户收票资料未生效，请先到「设置 → 商户收票资料」提交并等平台审核',
@@ -328,7 +357,7 @@ export default {
       preview: { visible: false, dryRun: false, generating: false, batches: [], blocked: [] },
       adjust: {
         visible: false, loading: false, batchId: null, invoiceMonth: '',
-        amountTotal: 0, amount: 0, reason: '', feeType: 'auto', lines: []
+        amountTotal: 0, amount: 0, reason: '', feeType: 'auto', lines: [], history: []
       }
     }
   },
@@ -441,6 +470,20 @@ export default {
     merchantName(id) {
       const hit = this.merchants.find(m => String(m.id) === String(id))
       return hit ? hit.name : `商户 ${id}`
+    },
+    formatTime(value) {
+      if (!value) return '—'
+      const d = new Date(value)
+      if (Number.isNaN(d.getTime())) return String(value)
+      const p = n => (n < 10 ? '0' + n : '' + n)
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    },
+    adjustTip(row) {
+      const parts = []
+      if (row.adjustReason) parts.push(`原因：${row.adjustReason}`)
+      if (row.updateUser) parts.push(`操作人：${row.updateUser}`)
+      if (row.updateTime) parts.push(`时间：${this.formatTime(row.updateTime)}`)
+      return parts.join('  ')
     },
     adjustTypeText(feeType) {
       if (feeType === null || feeType === undefined) return ''
@@ -621,8 +664,14 @@ export default {
           Number(row.adjustFeeType) === -1
           ? 'auto'
           : (Number(row.adjustFeeType) === 0 ? 'proportional' : String(row.adjustFeeType)),
-        lines: row.lines || []
+        lines: row.lines || [],
+        history: []
       }
+      adjustLogs(row.id).then(res => {
+        if (res.code === 200) {
+          this.adjust.history = res.data || []
+        }
+      })
     },
     submitAdjust() {
       if (!this.adjust.reason || !this.adjust.reason.trim()) {
@@ -852,8 +901,33 @@ export default {
   margin-right: 6px;
 }
 
-.pi-drawer {
-  padding: 0 20px 24px;
+.pi-adjust-drawer ::v-deep .el-drawer__body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pi-adjust-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pi-adjust-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 20px 16px;
+}
+
+.pi-adjust-footer {
+  flex-shrink: 0;
+  padding: 12px 20px;
+  background: #fff;
+  border-top: 1px solid #ebeef5;
+  text-align: right;
 }
 
 .pi-drawer__head {
@@ -887,6 +961,12 @@ export default {
   color: #909399;
   margin-top: 6px;
   line-height: 1.6;
+}
+
+.pi-history-type {
+  margin-left: 4px;
+  font-size: 11px;
+  color: #909399;
 }
 
 .pi-drawer__error {
