@@ -1,5 +1,6 @@
 <template>
   <div class="app-container">
+    <loss-guide title="抄表操作引导" :steps="guideSteps" />
     <div class="filter-container">
       <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
         <el-form-item label="账期">
@@ -40,16 +41,6 @@
             :disabled="!searchForm.stationId"
             @click="onValidate"
           >批量校验</el-button>
-          <el-popover placement="bottom" width="430" trigger="click">
-            <div class="glossary">
-              <p><b>关口总表</b>：电网接进站里的那块总电表，交电费看的就是它。</p>
-              <p><b>子表</b>：站内非充电用电（便利店、照明、其他商户）的表，要从总表里扣掉，不扣电损会虚高。</p>
-              <p><b>倍率</b>：电表读数要乘的倍数（互感器变比），电量大的站用得到；抄见电量 = 走字 × 倍率。</p>
-              <p><b>走字</b>：期末读数 − 期初读数，就是这块表这一个月实际走了多少。</p>
-              <p><b>抄见电量 M</b>：Σ关口总表 − Σ子表，代表「你从电网实际买了多少电」。</p>
-            </div>
-            <el-button slot="reference" type="primary" icon="el-icon-question">名词解释</el-button>
-          </el-popover>
         </el-form-item>
       </el-form>
 
@@ -133,10 +124,10 @@
           <template slot-scope="scope">
             <template v-if="scope.row.status !== 2">
               <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
-              <el-button size="mini" type="primary" @click="onInvalid(scope.row)">作废</el-button>
+              <el-button size="mini" type="danger" @click="onInvalid(scope.row)">作废</el-button>
             </template>
-            <el-button v-else size="mini" type="primary" @click="onRestore(scope.row)">恢复</el-button>
-            <el-button v-if="scope.row.attachmentUrl" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
+            <el-button v-else size="mini" type="warning" @click="onRestore(scope.row)">恢复</el-button>
+            <el-button v-if="scope.row.attachmentUrl" size="mini" @click="onViewAttachment(scope.row)">凭证</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -165,7 +156,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="账期" prop="periodKey">
-            <el-date-picker v-model="form.periodKey" type="month" value-format="yyyy-MM" style="width: 160px" />
+            <el-date-picker v-model="form.periodKey" type="month" value-format="yyyy-MM" style="width: 100%" />
           </el-form-item>
           <el-form-item label="电表编号" prop="meterNo">
             <el-input v-model="form.meterNo" maxlength="64" placeholder="如 1#关口表" />
@@ -194,14 +185,13 @@
                 <i class="el-icon-question tip-icon" />
               </el-tooltip>
             </span>
-            <el-input-number v-model="form.ratio" :min="0.0001" :precision="4" :step="1" style="width: 160px" />
-            <span class="tip" style="margin-left: 8px">抄见电量 = 走字 × 倍率</span>
+            <el-input-number v-model="form.ratio" :min="0.0001" :precision="4" :step="1" style="width: 100%" />
           </el-form-item>
           <el-form-item label="期初读数" prop="startReading">
-            <el-input-number v-model="form.startReading" :min="0" :precision="4" :step="1" style="width: 160px" />
+            <el-input-number v-model="form.startReading" :min="0" :precision="4" :step="1" style="width: 100%" />
           </el-form-item>
           <el-form-item label="期末读数" prop="endReading">
-            <el-input-number v-model="form.endReading" :min="0" :precision="4" :step="1" style="width: 160px" />
+            <el-input-number v-model="form.endReading" :min="0" :precision="4" :step="1" style="width: 100%" />
           </el-form-item>
           <el-form-item>
             <span slot="label">预估电量
@@ -212,7 +202,7 @@
             <span class="kpi-strong">{{ previewDegree }} 度</span>
           </el-form-item>
           <el-form-item label="抄表日">
-            <el-date-picker v-model="form.readingDate" type="date" value-format="yyyy-MM-dd" style="width: 160px" />
+            <el-date-picker v-model="form.readingDate" type="date" value-format="yyyy-MM-dd" style="width: 100%" />
           </el-form-item>
           <el-form-item label="凭证地址">
             <el-input v-model="form.attachmentUrl" maxlength="500" placeholder="抄表单/照片 URL（可选）" />
@@ -280,10 +270,32 @@ function currentMonth() {
   return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`
 }
 
+import LossGuide from '../components/LossGuide.vue'
+
 export default {
   name: 'StationLossMeter',
+  components: { LossGuide },
   data() {
     return {
+      guideSteps: [
+        {
+          title: '选账期与站点',
+          lines: ['顶部选月份 + 站点，页面会实时算出本站「总表 − 子表」的抄见电量。']
+        },
+        {
+          title: '录关口总表与子表',
+          lines: [
+            '点「录入抄表」，表角色选关口总表或子表，填期初/期末读数和倍率。',
+            '也可以下载模板用「导入 Excel」批量录。'
+          ],
+          note: '子表是便利店、照明等非充电用电，不扣会把电损算高。'
+        },
+        {
+          title: '批量校验',
+          lines: ['录完点「批量校验」，只有已校验的记录才会参与电损单生成。'],
+          note: '期末读数小于期初（换表）请先作废再按新表分两段录。'
+        }
+      ],
       searchForm: {
         periodKey: currentMonth(),
         stationId: null,
@@ -545,10 +557,5 @@ export default {
   color: #909399;
   margin-left: 2px;
   cursor: help;
-}
-.glossary p {
-  margin: 0 0 8px;
-  line-height: 20px;
-  font-size: 13px;
 }
 </style>

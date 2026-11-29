@@ -1,5 +1,6 @@
 <template>
   <div class="app-container">
+    <loss-guide title="电损单处理引导" :steps="guideSteps" />
     <div class="filter-container">
       <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
         <el-form-item label="账期">
@@ -32,18 +33,6 @@
             <el-radio-button :label="2">单列科目视图</el-radio-button>
             <el-radio-button :label="1">折算单价视图</el-radio-button>
           </el-radio-group>
-          <el-popover placement="bottom" width="440" trigger="click" style="margin-left: 8px">
-            <div class="glossary">
-              <p><b>抄见电量 M</b>：你从电网实际买了多少电（关口总表 − 便利店/照明等子表）。</p>
-              <p><b>出账电量 B</b>：平台按充电枪计量、跟车主结算的电。</p>
-              <p><b>损耗电量</b> = M − B，就是中间损耗掉的部分。</p>
-              <p><b>损耗率</b> = 损耗电量 ÷ 抄见电量。行业常见 8%~13%，长期超 15% 一般说明有私接/电表故障/子表漏扣。</p>
-              <p><b>两种视图</b>：单列科目＝电损单独列一行金额；折算单价＝把电损摊进每度电价。金额完全一样，只是给商户看的方式不同。</p>
-              <p><b>红冲</b>：把已确认的单据冲掉，生成一张金额相反的调整单，原单不动。</p>
-              <p><b>跨期调整</b>：原账期已经分账结算，新发现的差额只能放到下个月的单子里调。</p>
-            </div>
-            <el-button slot="reference" size="mini" type="primary" icon="el-icon-question">名词解释</el-button>
-          </el-popover>
         </el-form-item>
       </el-form>
 
@@ -154,14 +143,14 @@
             <el-button size="mini" type="primary" @click="onDetail(scope.row)">详情</el-button>
             <el-button
               v-if="scope.row.billStatus === 0 || scope.row.billStatus === 7"
+              type="success"
               size="mini"
-              type="primary"
               @click="onConfirm(scope.row)"
             >确认</el-button>
             <el-button
               v-if="scope.row.billStatus === 1"
+              type="warning"
               size="mini"
-              type="primary"
               @click="onWithdraw(scope.row)"
             >撤回</el-button>
             <el-button
@@ -172,8 +161,8 @@
             >锁定</el-button>
             <el-button
               v-if="scope.row.billStatus === 1 || scope.row.billStatus === 2"
+              type="danger"
               size="mini"
-              type="primary"
               @click="onReversal(scope.row)"
             >红冲</el-button>
           </template>
@@ -198,8 +187,7 @@
     <el-dialog title="生成 / 重算电损单" :visible.sync="generateVisible" width="720px" append-to-body>
       <el-form :model="generateForm" label-width="120px" size="small">
         <el-form-item label="账期" required>
-          <el-date-picker v-model="generateForm.periodKey" type="month" value-format="yyyy-MM" style="width: 160px" />
-          <span class="tip" style="margin-left: 8px">通常生成上一个自然月</span>
+          <el-date-picker v-model="generateForm.periodKey" type="month" value-format="yyyy-MM" style="width: 100%" />
         </el-form-item>
         <el-form-item label="站点">
           <el-select v-model="generateForm.stationIds" multiple filterable collapse-tags placeholder="不选=全部已配置站点" style="width: 100%">
@@ -207,12 +195,10 @@
           </el-select>
         </el-form-item>
         <el-form-item label="调整单落账月">
-          <el-date-picker v-model="generateForm.adjustPeriodKey" type="month" value-format="yyyy-MM" placeholder="默认账期次月" style="width: 160px" />
-          <span class="tip" style="margin-left: 8px">原账期已分账时，差额落此月</span>
+          <el-date-picker v-model="generateForm.adjustPeriodKey" type="month" value-format="yyyy-MM" placeholder="默认账期次月" style="width: 100%" />
         </el-form-item>
         <el-form-item label="仅试算">
           <el-switch v-model="generateForm.dryRun" />
-          <span class="tip" style="margin-left: 8px">开启后不落库，只返回每个站点的试算金额</span>
         </el-form-item>
         <el-form-item label="单站试算">
           <el-select v-model="previewStationId" filterable clearable placeholder="选择站点试算计算过程" style="width: 240px" />
@@ -321,13 +307,13 @@
         </el-table>
 
         <div class="section-title">操作</div>
-        <el-button size="small" type="primary" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
-        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
+        <el-button type="success" size="small" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
+        <el-button type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
         <el-button size="small" type="primary" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
-        <el-button size="small" type="primary" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
-        <el-button size="small" type="primary" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
-        <el-button size="small" type="primary" @click="onRemark(detail)">备注</el-button>
-        <el-button size="small" type="primary" @click="onPreviewById(detail)">重新试算</el-button>
+        <el-button type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
+        <el-button type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
+        <el-button size="small" @click="onRemark(detail)">备注</el-button>
+        <el-button size="small" @click="onPreviewById(detail)">重新试算</el-button>
       </div>
     </el-drawer>
   </div>
@@ -346,10 +332,41 @@ function prevMonth() {
   return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`
 }
 
+import LossGuide from '../components/LossGuide.vue'
+
 export default {
   name: 'StationLossBill',
+  components: { LossGuide },
   data() {
     return {
+      guideSteps: [
+        {
+          title: '先确认口径',
+          lines: ['站点要先在「站点电损配置」里配好损耗率与电价来源，没配置的站点不会生单。'],
+          note: '损耗率分母是抄见电量，别和「损耗÷出账电量」的合同口径混用。'
+        },
+        {
+          title: '生成与试算',
+          lines: [
+            '点「生成/重算」选账期，先勾「仅试算」看每站金额和提示，确认没问题再正式生成。',
+            '同一账期重复生成只覆盖同一张单，不会重复出账。'
+          ]
+        },
+        {
+          title: '处理异常',
+          lines: [
+            '缺抄表 / 抄见小于出账 / 超阈值 / 空载损耗会标异常，点「详情」看计算过程，补抄表或写备注后重算。'
+          ]
+        },
+        {
+          title: '确认、锁定与红冲',
+          lines: [
+            '商户确认 → 锁定入账；撤回可退回待确认重新算。',
+            '已锁定的错单走「红冲」，生成相反金额的调整单，原单不动。'
+          ],
+          note: '原账期已经分账时，差额只会落到下个月的跨期调整单里。'
+        }
+      ],
       searchForm: {
         periodKey: '',
         stationId: null,
@@ -613,10 +630,5 @@ export default {
   color: #909399;
   margin-left: 2px;
   cursor: help;
-}
-.glossary p {
-  margin: 0 0 8px;
-  line-height: 20px;
-  font-size: 13px;
 }
 </style>

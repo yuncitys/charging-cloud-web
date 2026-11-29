@@ -1,5 +1,6 @@
 <template>
   <div class="app-container">
+    <loss-guide title="对账报表使用引导" :steps="guideSteps" />
     <div class="filter-container">
       <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
         <el-form-item label="账期区间">
@@ -28,17 +29,6 @@
           <el-button type="primary" icon="el-icon-search" :loading="loading" @click="search">搜索</el-button>
           <el-checkbox v-model="searchForm.onlyAbnormal" style="margin-left: 8px" @change="search">只看异常</el-checkbox>
           <el-button type="primary" icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
-          <el-popover placement="bottom" width="440" trigger="click" style="margin-left: 8px">
-            <div class="glossary">
-              <p><b>抄见电量</b>：你从电网实际买了多少电（关口总表 − 便利店/照明等子表）。</p>
-              <p><b>出账电量</b>：平台按充电枪计量、跟车主结算的电量。</p>
-              <p><b>损耗电量</b> = 抄见 − 出账；<b>损耗率</b> = 损耗电量 ÷ 抄见电量。</p>
-              <p><b>加权损耗率</b>：Σ损耗 ÷ Σ抄见，站点多、电量差很大时比「逐单平均」更准。</p>
-              <p><b>折算单价</b>：把电损摊进电价后的单价，只影响展示，不影响这一单的钱。</p>
-              <p><b>枪级下钻</b>：看单个充电枪这个月出了多少电，用来排查是不是个别枪计量异常把站级损耗拉高。</p>
-            </div>
-            <el-button slot="reference" type="primary" icon="el-icon-question">名词解释</el-button>
-          </el-popover>
         </el-form-item>
       </el-form>
 
@@ -229,10 +219,32 @@ function shiftMonth(month, offset) {
   return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`
 }
 
+import LossGuide from '../components/LossGuide.vue'
+
 export default {
   name: 'StationLossReport',
+  components: { LossGuide },
   data() {
     return {
+      guideSteps: [
+        {
+          title: '选账期区间',
+          lines: ['按月份区间 + 站点/商户筛选，KPI 与明细会一起刷新。'],
+          note: '点「只看异常」可以快速定位需要处理的站。'
+        },
+        {
+          title: '看损耗率与金额',
+          lines: [
+            '「站点×账期明细」看每站每月抄见/出账/损耗与金额；「月度趋势」看是否逐月变差；「异常排行」看哪个站最离谱。'
+          ]
+        },
+        {
+          title: '下钻与导出',
+          lines: [
+            '点「枪级下钻」看该站每把枪出了多少电，排查是不是个别枪计量异常；需要审计就点「导出」拉 Excel。'
+          ]
+        }
+      ],
       searchForm: {
         periodFrom: shiftMonth(currentMonth(), -5),
         periodTo: currentMonth(),
@@ -411,10 +423,5 @@ export default {
   color: #909399;
   margin-left: 2px;
   cursor: help;
-}
-.glossary p {
-  margin: 0 0 8px;
-  line-height: 20px;
-  font-size: 13px;
 }
 </style>

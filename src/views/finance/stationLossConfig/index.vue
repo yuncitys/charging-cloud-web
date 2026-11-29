@@ -1,5 +1,6 @@
 <template>
   <div class="app-container">
+    <loss-guide :steps="guideSteps" />
     <div class="filter-container">
       <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
         <el-form-item label="站点">
@@ -20,17 +21,6 @@
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
           <el-button type="primary" icon="el-icon-plus" @click="onAdd">新增电损配置</el-button>
-          <el-popover placement="bottom" width="430" trigger="click">
-            <div class="glossary">
-              <p><b>电损</b>：从电网总表到充电枪之间损耗掉的电（变压器、线路、充电桩发热等）。你按总表交电费、按枪收钱，中间差的那段就是电损。</p>
-              <p><b>抄见电量</b>：实际从电网买来的电＝关口总表 − 便利店/照明等子表。</p>
-              <p><b>出账电量</b>：平台按充电枪计量、跟用户结算的电。</p>
-              <p><b>损耗率（抄见/出账）</b>：电损÷抄见电量；括号里是电损÷出账电量，给合同按另一个口径写的场景对照用。</p>
-              <p><b>折算单价 / 单列科目</b>：把电损摊进每度电价，或单独列一行金额。两种算出来的钱一模一样，只是展示方式不同。</p>
-              <p><b>尾差</b>：四舍五入留下的几分钱。</p>
-            </div>
-            <el-button slot="reference" type="primary" icon="el-icon-question">名词解释</el-button>
-          </el-popover>
           <el-checkbox v-model="searchForm.onlyCurrent" style="margin-left: 12px" @change="search">
             只看当前生效版本
           </el-checkbox>
@@ -50,7 +40,7 @@
           <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }}</span></template>
         </el-table-column>
         <el-table-column prop="stationName" label="站点" align="center" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="merchantName" label="归属商户" align="center" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="merchantName" label="归属商户" align="center" min-width="130" show-overflow-tooltip />
         <el-table-column label="计算方式" align="center" width="120">
           <template slot-scope="scope">
             <el-tag :type="lossModeTag(scope.row.lossMode)">{{ lossModeText(scope.row.lossMode) }}</el-tag>
@@ -58,7 +48,7 @@
         </el-table-column>
         <el-table-column align="center" width="200">
           <template slot="header">
-            损耗率（抄见 / 出账口径）
+            损耗率（抄见/出账）
             <el-tooltip content="电损 ÷ 抄见电量；括号里是电损 ÷ 出账电量。合同写哪个口径就用哪个看，数的是同一笔钱。" placement="top">
               <i class="el-icon-question tip-icon" />
             </el-tooltip>
@@ -67,23 +57,16 @@
             <span>{{ formatPercent(scope.row.lossRatePercent) }}（{{ formatPercent(scope.row.lossRateBilledPercent) }}）</span>
           </template>
         </el-table-column>
-        <el-table-column align="center" width="110">
+        <el-table-column align="center" width="130">
           <template slot="header">
-            损耗率来源
-            <el-tooltip content="固定＝按合同比例估算；据实＝按抄表实算；取小＝两者取小的，防止把损耗算多。" placement="top">
+            来源 / 告警上限
+            <el-tooltip content="来源：固定＝按合同比例估算；据实＝按抄表实算；取小＝两者取小，防止算多。上限：实际损耗率超过它就标异常，需人工确认。" placement="top">
               <i class="el-icon-question tip-icon" />
             </el-tooltip>
           </template>
-          <template slot-scope="scope">{{ rateSourceText(scope.row.lossRateSource) }}</template>
-        </el-table-column>
-        <el-table-column align="center" width="100">
-          <template slot="header">
-            告警上限
-            <el-tooltip content="实际损耗率超过它就标异常，需要人工确认（可能是私接、电表故障或子表漏扣）。" placement="top">
-              <i class="el-icon-question tip-icon" />
-            </el-tooltip>
+          <template slot-scope="scope">
+            {{ rateSourceText(scope.row.lossRateSource) }} / {{ formatBp(scope.row.lossRateMax) }}
           </template>
-          <template slot-scope="scope">{{ formatBp(scope.row.lossRateMax) }}</template>
         </el-table-column>
         <el-table-column align="center" width="130">
           <template slot="header">
@@ -94,46 +77,38 @@
           </template>
           <template slot-scope="scope">{{ degreeSourceText(scope.row.degreeSource) }}</template>
         </el-table-column>
-        <el-table-column align="center" width="140">
+        <el-table-column align="center" width="160">
           <template slot="header">
             电价来源
             <el-tooltip content="电损金额按哪个电价算：站点配置（手填电网价）/ 当期订单加权平均电价 / 计费方案平段电费。" placement="top">
               <i class="el-icon-question tip-icon" />
             </el-tooltip>
           </template>
-          <template slot-scope="scope">{{ priceSourceText(scope.row.priceSource) }}</template>
+          <template slot-scope="scope">
+            {{ priceSourceText(scope.row.priceSource) }}
+            <span v-if="scope.row.gridPrice != null" class="grid-price">（{{ scope.row.gridPrice }}）</span>
+          </template>
         </el-table-column>
-        <el-table-column label="电网成本价" align="center" width="110">
-          <template slot-scope="scope">{{ scope.row.gridPrice == null ? '—' : scope.row.gridPrice }}</template>
-        </el-table-column>
-        <el-table-column align="center" width="90">
+        <el-table-column align="center" width="150">
           <template slot="header">
-            承担方
-            <el-tooltip content="这笔电损钱由谁出：运营商 / 场地方 / 平台，或按分成比例分。" placement="top">
+            生效期
+            <el-tooltip content="当前生效版本的起始月份；历史版本可在「历史」里查看。" placement="top">
               <i class="el-icon-question tip-icon" />
             </el-tooltip>
           </template>
-          <template slot-scope="scope">{{ bearerTypeText(scope.row.bearerType) }}</template>
-        </el-table-column>
-        <el-table-column label="生效期" align="center" width="200">
           <template slot-scope="scope">
-            {{ formatDay(scope.row.effectiveFrom) }} ~ {{ scope.row.effectiveTo ? formatDay(scope.row.effectiveTo) : '长期' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" align="center" width="90">
-          <template slot-scope="scope">
-            <el-tag v-if="scope.row.isCurrent === 1" type="success">生效中</el-tag>
-            <el-tag v-else type="info">历史</el-tag>
+            {{ formatMonth(scope.row.effectiveFrom) }} 起
+            <span v-if="scope.row.effectiveTo" class="grid-price">（至 {{ formatMonth(scope.row.effectiveTo) }}）</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" align="center" width="240" fixed="right">
           <template slot-scope="scope">
             <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
-            <el-button size="mini" type="primary" @click="onHistory(scope.row)">历史</el-button>
+            <el-button size="mini" @click="onHistory(scope.row)">历史</el-button>
             <el-button
               v-if="scope.row.isCurrent === 1"
               size="mini"
-              type="primary"
+              type="warning"
               @click="onClose(scope.row)"
             >停用</el-button>
           </template>
@@ -179,7 +154,6 @@
             <el-select v-model="form.lossMode" style="width: 100%">
               <el-option v-for="o in lossModeOptions" :key="'flm' + o.value" :label="o.label" :value="o.value" />
             </el-select>
-            <div class="tip">②折算单价与③单列科目金额完全等价，只是呈现方式不同。</div>
           </el-form-item>
           <el-form-item prop="lossRatePercent">
             <span slot="label">损耗率(%)
@@ -187,8 +161,7 @@
                 <i class="el-icon-question tip-icon" />
               </el-tooltip>
             </span>
-            <el-input-number v-model="form.lossRatePercent" :min="0" :max="99.99" :precision="2" :step="0.5" style="width: 160px" />
-            <span class="tip" style="margin-left: 8px">分母 = 抄见电量</span>
+            <el-input-number v-model="form.lossRatePercent" :min="0" :max="99.99" :precision="2" :step="0.5" style="width: 100%" />
           </el-form-item>
           <el-form-item prop="lossRateSource">
             <span slot="label">损耗率来源
@@ -201,7 +174,6 @@
               <el-radio :label="2">据实抄表</el-radio>
               <el-radio :label="3">取小</el-radio>
             </el-radio-group>
-            <div class="tip">固定：按配置率估算；据实：按抄表算，无抄表不出金额；取小：min(实测, 配置上限)</div>
           </el-form-item>
           <el-form-item>
             <span slot="label">告警上限(%)
@@ -209,8 +181,7 @@
                 <i class="el-icon-question tip-icon" />
               </el-tooltip>
             </span>
-            <el-input-number v-model="form.lossRateMaxPercent" :min="0" :max="99.99" :precision="2" :step="0.5" style="width: 160px" />
-            <span class="tip" style="margin-left: 8px">超上限单据标记异常，需人工确认</span>
+            <el-input-number v-model="form.lossRateMaxPercent" :min="0" :max="99.99" :precision="2" :step="0.5" style="width: 100%" />
           </el-form-item>
           <el-form-item prop="degreeSource">
             <span slot="label">出账电量口径
@@ -237,8 +208,7 @@
             </el-select>
           </el-form-item>
           <el-form-item v-if="form.priceSource === 1" label="电网成本价" prop="gridPrice">
-            <el-input-number v-model="form.gridPrice" :min="0" :precision="4" :step="0.01" style="width: 160px" />
-            <span class="tip" style="margin-left: 8px">元/度</span>
+            <el-input-number v-model="form.gridPrice" :min="0" :precision="4" :step="0.01" style="width: 100%" />
           </el-form-item>
           <el-form-item>
             <span slot="label">承担方
@@ -260,7 +230,6 @@
               </el-tooltip>
             </span>
             <el-switch v-model="form.meterRequired" :active-value="1" :inactive-value="0" />
-            <span class="tip" style="margin-left: 8px">开启后缺抄表只出占位单，不做估算</span>
           </el-form-item>
           <el-form-item prop="effectiveMonth">
             <span slot="label">生效月份
@@ -268,8 +237,7 @@
                 <i class="el-icon-question tip-icon" />
               </el-tooltip>
             </span>
-            <el-date-picker v-model="form.effectiveMonth" type="month" value-format="yyyy-MM" placeholder="选择月份" style="width: 160px" />
-            <div class="tip">同一生效月再次保存为就地修正；更晚月份会归档旧版本并新增版本。</div>
+            <el-date-picker v-model="form.effectiveMonth" type="month" value-format="yyyy-MM" placeholder="选择月份" style="width: 100%" />
           </el-form-item>
           <el-form-item label="备注">
             <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit />
@@ -314,10 +282,45 @@ import { getMerchant } from '@/api/merchant/merchant'
 import { getChargingStationList } from '@/api/netWorkDot/netWorkDotList'
 import { configPage, configDetail, configSave, configClose } from '@/api/finance/stationLoss'
 
+import LossGuide from '../components/LossGuide.vue'
+
 export default {
   name: 'StationLossConfig',
+  components: { LossGuide },
   data() {
     return {
+      guideSteps: [
+        {
+          title: '配置计算口径',
+          lines: [
+            '选站点 → 定损耗率（分母是抄见电量）→ 选出账电量口径与电价来源。',
+            '合同只给一个比例时用「固定」；想按实算用「据实」；怕被多算用「取小」。'
+          ],
+          note: '同一生效月再保存＝就地修正；选更晚的月份＝归档旧版本并新增一版，旧账期口径不变。'
+        },
+        {
+          title: '每月录抄表',
+          lines: [
+            '「关口表抄表」里录关口总表与子表读数，抄见电量＝走字×倍率。',
+            '录完点「批量校验」，草稿态不能参与生单。'
+          ],
+          note: '站内便利店/照明等非充电用电一定要建成子表，否则电损率会虚高。'
+        },
+        {
+          title: '生成电损单',
+          lines: [
+            '「站点电损对账」选账期 → 先勾「仅试算」看差异和提示，再正式生成。',
+            '缺抄表、抄见小于出账、超阈值会标异常，需先处理。'
+          ]
+        },
+        {
+          title: '确认与结算',
+          lines: [
+            '商户确认 → 锁定入账，金额不再变动；错单走「红冲」生成相反金额的调整单。',
+            '原账期已分账的差异，自动落到下个月的跨期调整单。'
+          ]
+        }
+      ],
       searchForm: { stationId: null, merchantId: null, lossMode: null, onlyCurrent: true, page: 1, limit: 10 },
       list: [],
       total: 0,
@@ -545,14 +548,13 @@ export default {
   font-size: 12px;
   line-height: 18px;
 }
+.grid-price {
+  color: #909399;
+  font-size: 12px;
+}
 .tip-icon {
   color: #909399;
   margin-left: 2px;
   cursor: help;
-}
-.glossary p {
-  margin: 0 0 8px;
-  line-height: 20px;
-  font-size: 13px;
 }
 </style>
