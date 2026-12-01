@@ -1,6 +1,13 @@
 <template>
   <div class="app-container">
     <loss-guide title="抄表操作引导" :steps="guideSteps" />
+    <el-alert
+      type="info"
+      :closable="false"
+      show-icon
+      title="子表为选配：只录关口总表时，抄见电量 = 总表电量，不做扣减。站内有便利店/照明/其他商户用电，请另录一条「子表」，否则损耗率会偏高。"
+      style="margin-bottom: 12px"
+    />
     <div class="filter-container">
       <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
         <el-form-item label="账期">

@@ -126,7 +126,7 @@
         <el-table-column align="center" width="140">
           <template slot="header">
             状态
-            <el-tooltip content="待确认→已确认→已锁定；异常/待抄表/负数必须先处理才能确认，估算单不能锁定。" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
+            <el-tooltip content="待确认→已确认→已锁定；负数/空载/待抄表必须先处理才能确认，估算单不能锁定；超阈值单填写原因后可确认。" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
           </template>
           <template slot-scope="scope">
             <el-tag :type="statusTag(scope.row.billStatus)">{{ scope.row.billStatusText }}</el-tag>
@@ -142,7 +142,7 @@
           <template slot-scope="scope">
             <el-button size="mini" type="primary" @click="onDetail(scope.row)">详情</el-button>
             <el-button
-              v-if="scope.row.billStatus === 0 || scope.row.billStatus === 7"
+              v-if="canConfirm(scope.row)"
               type="success"
               size="mini"
               @click="onConfirm(scope.row)"
@@ -316,7 +316,7 @@
 
         </div>
         <div class="detail-drawer__footer">
-          <el-button type="success" size="small" :disabled="detail.billStatus !== 0 && detail.billStatus !== 7" @click="onConfirm(detail)">确认</el-button>
+          <el-button type="success" size="small" :disabled="!canConfirm(detail)" @click="onConfirm(detail)">确认</el-button>
           <el-button type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
           <el-button type="primary" size="small" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
           <el-button type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
@@ -529,11 +529,36 @@ export default {
         }
       })
     },
-    onConfirm(row) {
-      this.$confirm(`确认电损单（${row.periodKey} / 电损 ${this.formatMoney(row.lossAmount)} 元）？`, '确认', { type: 'warning' })
-        .then(() => billConfirm({ id: row.id, confirmSource: 1 }))
-        .then(res => this.afterAction(res, '已确认'))
-        .catch(() => {})
+    canConfirm(row) {
+      if (!row) return false
+      if (row.billStatus === 0 || row.billStatus === 7) return true
+      // 超阈值（resultFlag=3）仅告警，填原因后可确认
+      return row.billStatus === 4 && row.resultFlag === 3
+    },
+    async onConfirm(row) {
+      const overLimit = row.resultFlag === 3
+      let remark = ''
+      try {
+        if (overLimit) {
+          const { value } = await this.$prompt(
+            '该单实际损耗率超过告警阈值。确认前请填写原因（如：变压器空载、子表未装、抄表偏差、长期低负载）',
+            '超阈值确认',
+            {
+              inputType: 'textarea',
+              inputValidator: v => (v && v.trim().length >= 4) || '请填写至少 4 个字的原因说明',
+              confirmButtonText: '确认',
+              cancelButtonText: '取消'
+            }
+          )
+          remark = (value || '').trim()
+        } else {
+          await this.$confirm(`确认电损单（${row.periodKey} / 电损 ${this.formatMoney(row.lossAmount)} 元）？`, '确认', { type: 'warning' })
+        }
+        const res = await billConfirm({ id: row.id, confirmSource: 1, remark })
+        this.afterAction(res, '已确认')
+      } catch (e) {
+        // 用户取消
+      }
     },
     onWithdraw(row) {
       this.$confirm('撤回后单据回到待确认，可重新生成。确认撤回？', '提示', { type: 'warning' })
