@@ -22,11 +22,13 @@
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="纳税人类型" prop="taxpayerType">
-              <el-radio-group v-model="form.taxpayerType">
-                <el-radio :label="1">一般纳税人</el-radio>
-                <el-radio :label="2">小规模纳税人</el-radio>
-              </el-radio-group>
+            <el-form-item label="主体名称" prop="subjectName">
+              <el-input v-model="form.subjectName" maxlength="128" placeholder="销方名称" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="纳税人识别号" prop="taxNumber">
+              <el-input v-model="form.taxNumber" maxlength="32" placeholder="销方税号" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -37,16 +39,6 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item label="主体名称" prop="subjectName">
-              <el-input v-model="form.subjectName" maxlength="128" placeholder="销方名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="纳税人识别号" prop="taxNumber">
-              <el-input v-model="form.taxNumber" maxlength="32" placeholder="销方税号" />
-            </el-form-item>
-          </el-col>
         </el-row>
       </el-card>
 
@@ -54,30 +46,18 @@
       <el-card shadow="never" class="pi-card">
         <div slot="header" class="pi-card__title">
           税率与税收分类编码
-          <span class="pi-card__tip">
-            {{ form.taxpayerType === 1 ? '一般纳税人：电费、服务费均 13%，开专用发票' : '小规模：电费、服务费统一按征收率（3% 或优惠期 1%）' }}
-          </span>
+          <span class="pi-card__tip">按平台适用税率配置：电费/服务费 13%、通道费 6%；留空表示不开该费目票</span>
         </div>
         <!-- 第一行：税率 -->
         <el-row :gutter="16">
-          <template v-if="form.taxpayerType === 1">
-            <el-col :span="8">
-              <el-form-item label="电费税率(%)" prop="electricityTaxRate">
-                <el-input-number v-model="form.electricityTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="8">
-              <el-form-item label="服务费税率(%)" prop="serviceTaxRate">
-                <el-input-number v-model="form.serviceTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
-              </el-form-item>
-            </el-col>
-          </template>
-          <el-col v-else :span="8">
-            <el-form-item label="征收率(%)" prop="smallScaleRate">
-              <el-select v-model="form.smallScaleRate" style="width: 100%">
-                <el-option :value="3" label="3%（标准征收率）" />
-                <el-option :value="1" label="1%（优惠期减按）" />
-              </el-select>
+          <el-col :span="8">
+            <el-form-item label="电费税率(%)" prop="electricityTaxRate">
+              <el-input-number v-model="form.electricityTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="服务费税率(%)" prop="serviceTaxRate">
+              <el-input-number v-model="form.serviceTaxRate" :min="0" :max="100" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -204,7 +184,6 @@ import { getActiveConfig, saveConfig } from '@/api/platformInvoice'
 const emptyForm = () => ({
   id: null,
   providerType: 4,
-  taxpayerType: 1,
   subjectName: '',
   taxNumber: '',
   address: '',
@@ -213,7 +192,6 @@ const emptyForm = () => ({
   bankAccount: '',
   electricityTaxRate: 13,
   serviceTaxRate: 13,
-  smallScaleRate: 3,
   electricityTaxCode: '*供电*电费',
   serviceTaxCode: '*供电*充电服务费',
   channelFeeTaxCode: '',
@@ -236,7 +214,6 @@ export default {
       form: emptyForm(),
       rules: {
         providerType: [{ required: true, message: '请选择开票渠道', trigger: 'change' }],
-        taxpayerType: [{ required: true, message: '请选择纳税人类型', trigger: 'change' }],
         subjectName: [{ required: true, message: '请填写主体名称', trigger: 'blur' }],
         taxNumber: [{ required: true, message: '请填写纳税人识别号', trigger: 'blur' }],
         electricityTaxRate: [{ required: true, message: '请填写电费税率', trigger: 'blur' }],
