@@ -156,25 +156,11 @@
                 </el-form-item>
               </el-col>
             </el-row>
-            <el-row :gutter="16">
-              <el-col :span="12">
-                <el-form-item label="通道费税率">
-                  <el-select v-model="form.channelFeeTaxRate" :disabled="readonly" clearable placeholder="为空=不单独开通道费" style="width: 100%">
-                    <el-option v-for="r in channelRateOptions" :key="'cf-' + r" :label="r + '%'" :value="r" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="通道费税收编码">
-                  <el-input v-model="form.channelFeeTaxCode" :disabled="readonly" placeholder="如 *经纪代理服务*充电通道服务费" />
-                </el-form-item>
-              </el-col>
-            </el-row>
             <el-alert
               type="warning"
               :closable="false"
               show-icon
-              title="电费与服务费税率变更后需重新审核，审核通过前该商户无法开票；已开出的历史票按开票时点快照，不受影响。"
+              title="电费与服务费税率变更后需重新审核，审核通过前该商户无法开票；已开出的历史票按开票时点快照，不受影响。通道费只存在于平台向商户开票，不在此维护。"
             />
           </el-form>
         </el-tab-pane>
@@ -212,13 +198,13 @@ import { parseTime } from '@/utils/index'
 
 export default {
   name: 'InvoiceProfileDialog',
-  mixins: [invoiceProfileTaxMixin],
   filters: {
     formatDate: function(time) {
       if (!time) return ''
       return parseTime(time)
     }
   },
+  mixins: [invoiceProfileTaxMixin],
   data() {
     return {
       dialogVisible: false,
@@ -281,14 +267,13 @@ export default {
         invoiceType: 1,
         channelId: this.channels.length ? this.channels[0].id : null,
         elecTaxRate: 13,
-        svcTaxRate: 13,
-        channelFeeTaxRate: null
+        svcTaxRate: 13
       }, data || {})
       // 数值化，字典返回的是 BigDecimal 序列化后的数字/字符串
       ;['taxpayerType', 'invoiceType', 'channelId', 'status', 'version'].forEach(k => {
         if (form[k] !== null && form[k] !== undefined) form[k] = Number(form[k])
       })
-      ;['elecTaxRate', 'svcTaxRate', 'channelFeeTaxRate', 'levyRate'].forEach(k => {
+      ;['elecTaxRate', 'svcTaxRate', 'levyRate'].forEach(k => {
         if (form[k] !== null && form[k] !== undefined && form[k] !== '') form[k] = Number(form[k])
       })
       this.form = form

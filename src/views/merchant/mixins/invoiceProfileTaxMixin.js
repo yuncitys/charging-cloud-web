@@ -6,6 +6,7 @@
  *
  * 口径（SPEC §3.1，D2 已拍板）：
  * - 一般纳税人：电费固定 13%；服务费可选 13%（供电口径）或 6%（现代服务口径）
+ * - 无通道费：C 端开票票面只有电费/服务费两行，通道费属平台→商户开票
  * - 小规模纳税人：电费与服务费只能 1% 或 3%，且联动同值
  * - 税率与税收编码成对：切换税率时同步切换字典里的编码
  */
@@ -29,9 +30,6 @@ export default {
     },
     svcRateOptions() {
       return this.invoiceFormIsSmallScale ? this.smallScaleRates : [13, 6]
-    },
-    channelRateOptions() {
-      return this.invoiceFormIsSmallScale ? [] : [6]
     }
   },
   methods: {
@@ -52,7 +50,7 @@ export default {
       }
       return taxPolicyList(form.taxpayerType).then(res => {
         this.invoicePolicies = (res && res.data) || []
-        // 税率未填时按字典默认行带出（一般 13/13，小规模 3/3；通道费不默认开）
+        // 税率未填时按字典默认行带出（一般 13/13，小规模 3/3）
         this.fillInvoiceTaxDefaults()
         // 税率已定时按字典对齐编码
         this.onRateChange(1)
@@ -73,7 +71,7 @@ export default {
       const marked = rows.find(p => Number(p.isDefault) === 1)
       if (marked) return marked
       const general = Number(this.invoiceFormModel.taxpayerType) === 2
-      const preferred = !general ? 3 : (feeType === 3 ? 6 : 13)
+      const preferred = general ? 13 : 3
       return rows.find(p => Number(p.taxRate) === preferred) || rows[0]
     },
     fillInvoiceTaxDefaults() {
@@ -100,10 +98,6 @@ export default {
       form.svcTaxRate = null
       form.elecTaxCode = ''
       form.svcTaxCode = ''
-      if (Number(type) === 1) {
-        form.channelFeeTaxRate = null
-        form.channelFeeTaxCode = null
-      }
       // 税率与编码统一由字典（含租户级覆盖）带出，不在此硬编码 13/3
       return this.loadInvoicePolicies()
     },
