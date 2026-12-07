@@ -202,15 +202,6 @@ export default [
     }
   },
   {
-    path: '/finance/invoiceConfig',
-    component: () => import('@/views/invoiceConf/index'),
-    name: 'invoiceConfig',
-    meta: {
-      title: '发票配置',
-      icon: 'el-icon-document'
-    }
-  },
-  {
     path: '/finance/invoiceRecord',
     component: () => import('@/views/invoiceRecord/index'),
     name: 'invoiceRecord',
@@ -226,6 +217,15 @@ export default [
     meta: {
       title: '商户开票档案',
       icon: 'el-icon-document'
+    }
+  },
+  {
+    path: '/finance/invoiceLoginConfig',
+    component: () => import('@/views/merchant/invoiceLoginConfig'),
+    name: 'invoiceLoginConfig',
+    meta: {
+      title: '渠道登录授权',
+      icon: 'el-icon-key'
     }
   },
   {

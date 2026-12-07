@@ -1,0 +1,229 @@
+<template>
+  <div class="app-container">
+    <div class="filter-container">
+      <el-input
+        v-model="query.taxNumber"
+        style="width: 260px; margin-right: 20px;"
+        placeholder="企业税号（必填，对应商户开票档案税号）"
+        clearable
+        @keyup.enter.native="handleFilter"
+        @clear="handleFilter"
+      />
+      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+      <el-button type="primary" plain icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
+      <el-button plain icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
+      <el-button plain icon="el-icon-camera" @click="handleFace">人脸验证</el-button>
+      <span style="margin-left: 12px; color: #909399;">
+        账号用于票通/数电渠道的企业授权与开票员登录，按销方税号归属；登录状态 1 小时有效。
+      </span>
+    </div>
+
+    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
+      <el-table-column type="index" width="55" label="序号" align="center" />
+      <el-table-column prop="taxNumber" label="税号" width="200" show-overflow-tooltip />
+      <el-table-column prop="account" label="登录账号" width="150" show-overflow-tooltip />
+      <el-table-column prop="telephoneNumber" label="手机号" width="140" />
+      <el-table-column prop="name" label="姓名" width="120" />
+      <el-table-column prop="roleType" label="身份" width="120">
+        <template slot-scope="scope">{{ roleText(scope.row.roleType) }}</template>
+      </el-table-column>
+      <el-table-column prop="channelFlag" label="线路" width="90" />
+      <el-table-column prop="regionCode" label="地区编码" width="120" />
+      <el-table-column label="状态" width="90" align="center">
+        <template slot-scope="scope">
+          <el-tag :type="scope.row.status === '0' ? 'success' : 'info'" size="mini">
+            {{ scope.row.status === '0' ? '启用' : '停用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="260" align="center" fixed="right">
+        <template slot-scope="scope">
+          <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button type="warning" size="mini" plain @click="handleLogin(scope.row)">短信登录</el-button>
+          <el-button type="danger" size="mini" plain @click="handleDelete(scope.row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="query.page"
+        :page-sizes="[10,20,30,50]"
+        :page-size="query.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <el-drawer :title="form.id ? '编辑开票员账号' : '新增开票员账号'" :visible.sync="drawerVisible" direction="rtl" size="46%" append-to-body>
+      <div style="padding: 0 24px;">
+        <el-form ref="form" :model="form" :rules="rules" label-width="120px" size="small">
+          <el-form-item label="企业税号" prop="taxNumber">
+            <el-input v-model="form.taxNumber" placeholder="须与商户开票档案的销方税号一致" />
+          </el-form-item>
+          <el-form-item label="登录账号" prop="account">
+            <el-input v-model="form.account" placeholder="渠道侧登录账号（手机号或账号）" />
+          </el-form-item>
+          <el-form-item label="手机号">
+            <el-input v-model="form.telephoneNumber" />
+          </el-form-item>
+          <el-form-item label="姓名">
+            <el-input v-model="form.name" />
+          </el-form-item>
+          <el-form-item label="登录密码">
+            <el-input v-model="form.password" placeholder="渠道侧密码（3DES 加密后提交）" />
+          </el-form-item>
+          <el-form-item label="身份">
+            <el-select v-model="form.roleType" style="width: 100%" placeholder="开票员 / 财务负责人等">
+              <el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="线路标识">
+            <el-input v-model="form.channelFlag" placeholder="1/2/3" />
+          </el-form-item>
+          <el-form-item label="地区编码">
+            <el-input v-model="form.regionCode" placeholder="省份全拼，如 fujian" />
+          </el-form-item>
+          <el-form-item label="状态">
+            <el-radio-group v-model="form.status">
+              <el-radio label="0">启用</el-radio>
+              <el-radio label="1">停用</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </el-form>
+        <div style="text-align: right; margin-top: 20px;">
+          <el-button @click="drawerVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleSave">保存</el-button>
+        </div>
+      </div>
+    </el-drawer>
+  </div>
+</template>
+
+<script>
+import { page as getPage, save, update, del, getVerificationCode, validateLogin, refresh, faceCode, faceResult } from '@/api/merchant/invoiceLoginConfig'
+
+export default {
+  name: 'InvoiceLoginConfig',
+  data() {
+    return {
+      listLoading: false,
+      list: [],
+      total: 0,
+      query: { page: 1, limit: 10, taxNumber: '' },
+      drawerVisible: false,
+      form: {},
+      rules: {
+        taxNumber: [{ required: true, message: '请输入企业税号', trigger: 'blur' }],
+        account: [{ required: true, message: '请输入登录账号', trigger: 'blur' }]
+      },
+      roleOptions: [
+        { label: '财务负责人', value: '1' },
+        { label: '法定代表人', value: '2' },
+        { label: '办税人', value: '3' },
+        { label: '购票员', value: '4' },
+        { label: '普通管理员', value: '5' },
+        { label: '开票员', value: '7' }
+      ]
+    }
+  },
+  created() {
+    // 支持从商户开票档案页带税号跳转
+    if (this.$route && this.$route.query && this.$route.query.taxNumber) {
+      this.query.taxNumber = this.$route.query.taxNumber
+      this.getList()
+    }
+  },
+  methods: {
+    getList() {
+      if (!this.query.taxNumber) {
+        this.$message.warning('请先输入企业税号')
+        return
+      }
+      this.listLoading = true
+      getPage(this.query).then(res => {
+        this.list = (res && res.data) || []
+        this.total = (res && res.count) || 0
+      }).finally(() => { this.listLoading = false })
+    },
+    handleFilter() {
+      this.query.page = 1
+      this.getList()
+    },
+    handleSizeChange(size) {
+      this.query.limit = size
+      this.getList()
+    },
+    handleCurrentChange(page) {
+      this.query.page = page
+      this.getList()
+    },
+    openForm(row) {
+      if (row) {
+        this.form = Object.assign({}, row)
+      } else {
+        this.form = { taxNumber: this.query.taxNumber, status: '0', roleType: '7' }
+      }
+      this.drawerVisible = true
+    },
+    handleSave() {
+      this.$refs.form.validate(valid => {
+        if (!valid) return
+        const action = this.form.id ? update : save
+        action(this.form).then(res => {
+          this.$message.success(res.msg || '保存成功')
+          this.drawerVisible = false
+          this.getList()
+        })
+      })
+    },
+    handleDelete(row) {
+      this.$confirm('确认删除该开票员账号？删除后渠道登录需重新配置', '提示', { type: 'warning' }).then(() => {
+        del(row.id).then(res => {
+          this.$message.success(res.msg || '删除成功')
+          this.getList()
+        })
+      }).catch(() => {})
+    },
+    /** 短信登录：获取验证码 → 输入验证码 → 登录 */
+    handleLogin(row) {
+      getVerificationCode(row.account).then(() => {
+        this.$prompt('请输入收到的短信验证码', '短信登录 · ' + row.account, {
+          inputPlaceholder: '6 位验证码',
+          inputValidator: value => (value ? true : '验证码不能为空')
+        }).then(({ value }) => {
+          validateLogin(row.account, value).then(res => {
+            this.$message.success(res.msg || '登录成功')
+          })
+        }).catch(() => {})
+      })
+    },
+    handleRefresh() {
+      refresh().then(() => this.$message.success('已刷新渠道登录状态'))
+    },
+    /** 人脸验证：获取二维码 → 轮询结果 */
+    handleFace() {
+      faceCode(1).then(res => {
+        const code = res && res.data
+        if (!code) {
+          this.$message.error('获取人脸识别二维码失败')
+          return
+        }
+        this.$alert(`<div style="text-align:center"><img src="${code}" style="width:220px"/></div>`, '请使用渠道 App 扫码完成人脸验证', {
+          dangerouslyUseHTMLString: true,
+          confirmButtonText: '我已完成，刷新结果'
+        }).then(() => {
+          faceResult().then(r => this.$message.success(r.data ? '人脸验证通过' : '尚未通过，请重试'))
+        }).catch(() => {})
+      })
+    },
+    roleText(value) {
+      const hit = this.roleOptions.find(r => String(r.value) === String(value))
+      return hit ? hit.label : (value || '-')
+    }
+  }
+}
+</script>
