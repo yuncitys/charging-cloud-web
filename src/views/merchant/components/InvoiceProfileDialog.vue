@@ -206,11 +206,13 @@
 </template>
 
 <script>
-import { getByMerchant, save, submit, audit, toggle, logList, channelList, taxPolicyList } from '@/api/merchant/invoiceProfile'
+import { getByMerchant, save, submit, audit, toggle, logList } from '@/api/merchant/invoiceProfile'
+import invoiceProfileTaxMixin from '@/views/merchant/mixins/invoiceProfileTaxMixin'
 import { parseTime } from '@/utils/index'
 
 export default {
   name: 'InvoiceProfileDialog',
+  mixins: [invoiceProfileTaxMixin],
   filters: {
     formatDate: function(time) {
       if (!time) return ''
@@ -223,10 +225,7 @@ export default {
       activeTab: 'form',
       readonly: false,
       merchant: null,
-      channels: [],
-      policies: [],
       logs: [],
-      smallScaleRates: [1, 3],
       form: {},
       rules: {
         taxpayerType: [{ required: true, message: '请选择纳税人性质', trigger: 'change' }],
@@ -241,17 +240,15 @@ export default {
       const name = this.merchant ? this.merchant.name : ''
       return '开票设置' + (name ? ' · ' + name : '')
     },
+    invoiceFormModel() {
+      return this.form
+    },
+    // 模板沿用旧变量名，行为统一由 mixin 提供
     isSmallScale() {
-      return this.form.taxpayerType === 1
+      return this.invoiceFormIsSmallScale
     },
-    elecRateOptions() {
-      return this.isSmallScale ? this.smallScaleRates : [13]
-    },
-    svcRateOptions() {
-      return this.isSmallScale ? this.smallScaleRates : [13, 6]
-    },
-    channelRateOptions() {
-      return this.isSmallScale ? [] : [6]
+    channels() {
+      return this.invoiceChannels
     },
     statusHint() {
       const map = {
@@ -269,12 +266,7 @@ export default {
       this.activeTab = 'form'
       this.logs = []
       this.dialogVisible = true
-      this.loadChannels().then(() => this.loadProfile())
-    },
-    loadChannels() {
-      return channelList().then(res => {
-        this.channels = (res && res.data) || []
-      }).catch(() => { this.channels = [] })
+      this.loadInvoiceChannels().then(() => this.loadProfile())
     },
     loadProfile() {
       return getByMerchant(this.merchant.id).then(res => {
@@ -300,57 +292,13 @@ export default {
         if (form[k] !== null && form[k] !== undefined && form[k] !== '') form[k] = Number(form[k])
       })
       this.form = form
-      this.loadPolicies()
+      this.loadInvoicePolicies()
       if (form.id) this.loadLogs(form.id)
-    },
-    loadPolicies() {
-      if (!this.form.taxpayerType) return
-      taxPolicyList(this.form.taxpayerType).then(res => {
-        this.policies = (res && res.data) || []
-        // 税率已定时按字典对齐税收编码（《A2》编码与税率成对）
-        this.onRateChange(1)
-        this.onRateChange(2)
-      }).catch(() => { this.policies = [] })
     },
     loadLogs(profileId) {
       logList(profileId).then(res => {
         this.logs = (res && res.data) || []
       }).catch(() => { this.logs = [] })
-    },
-    onTaxpayerTypeChange(type) {
-      if (type === 1) {
-        this.form.levyRate = 3
-        this.form.elecTaxRate = 3
-        this.form.svcTaxRate = 3
-        this.form.channelFeeTaxRate = null
-        this.form.channelFeeTaxCode = null
-      } else {
-        this.form.levyRate = null
-        this.form.elecTaxRate = 13
-        this.form.svcTaxRate = 13
-      }
-      this.loadPolicies()
-    },
-    onSmallScaleRateChange(rate) {
-      this.form.elecTaxRate = rate
-      this.form.svcTaxRate = rate
-      this.loadPolicies()
-    },
-    onRateChange(feeType) {
-      const rate = feeType === 1 ? this.form.elecTaxRate : this.form.svcTaxRate
-      if (rate === null || rate === undefined) return
-      const hit = this.policies.find(p => Number(p.feeType) === feeType && Number(p.taxRate) === Number(rate))
-      if (!hit) return
-      if (feeType === 1) {
-        this.form.elecTaxCode = hit.taxCode
-      } else {
-        this.form.svcTaxCode = hit.taxCode
-      }
-    },
-    rateHint(rate) {
-      if (rate === 13) return '供电口径'
-      if (rate === 6) return '现代服务口径'
-      return '征收率'
     },
     handleSave() {
       this.$refs.form.validate(valid => {
