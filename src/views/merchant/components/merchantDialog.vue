@@ -78,6 +78,8 @@
 
           <!-- 第 ③ 步：开票设置（SPEC 平台商户开票档案 §7.3）；票种只在这里维护 -->
           <el-form v-show="currentStep === 3" :model="invoiceProfileForm" label-width="120px" label-position="left" style="width: 680px; margin-left:80px;">
+            <el-alert v-if="invoiceProfileLoaded === false" type="warning" :closable="false" show-icon style="margin-bottom: 12px;"
+              title="该商户的开票档案读取失败，本次保存只会更新商户信息；请稍后到「发票管理 → 商户开票档案」维护。" />
             <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
               title="可按商户维护开票信息（纳税人性质与税率），审核通过后生效；渠道为平台级配置，无需在此重复维护。" />
             <el-form-item label="纳税人性质">
@@ -272,11 +274,6 @@
             },
 						trigger: 'change'
 					}],
-          invoiceType: [{
-						required: true,
-						message: '请选择开票类型',
-						trigger: 'blur'
-					}],
           businessLicence: [{
             required: false,
             trigger: 'change'
@@ -390,7 +387,13 @@
         }
         return getByMerchant(this.form.id).then(res => {
           const data = (res && res.data) || {}
-          const merged = Object.assign(this.defaultInvoiceProfile(), data)
+          const merged = this.defaultInvoiceProfile()
+          // prefill 返回的 null 字段不覆盖默认值（如 taxpayerType 为空时仍保留默认一般纳税人）
+          Object.keys(data || {}).forEach(k => {
+            if (data[k] !== null && data[k] !== undefined) {
+              merged[k] = data[k]
+            }
+          })
           ;['taxpayerType', 'invoiceType', 'channelId', 'status', 'id'].forEach(k => {
             if (merged[k] !== null && merged[k] !== undefined) merged[k] = Number(merged[k])
           })
@@ -534,6 +537,7 @@
           this.title = '新增'
           this.currentStep = 1
           this.form = { ...defaultForm }
+          this.invoiceProfileLoaded = true
           this.invoiceProfileForm = this.defaultInvoiceProfile()
           this.loadInvoiceChannels()
           this.getProvinceList().then(() => {
