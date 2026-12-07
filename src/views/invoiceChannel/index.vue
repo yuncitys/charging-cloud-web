@@ -1,0 +1,208 @@
+<template>
+  <div class="app-container">
+    <div class="filter-container">
+      <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
+      <span style="margin-left: 12px;color: #909399;">
+        渠道为平台级接入配置，多个商户共用；新增入驻商户时无需重复维护渠道凭据。
+      </span>
+    </div>
+
+    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
+      <el-table-column prop="channelName" label="渠道名称" min-width="160" show-overflow-tooltip />
+      <el-table-column label="渠道类型" width="120" align="center">
+        <template slot-scope="scope">{{ providerText(scope.row.providerType) }}</template>
+      </el-table-column>
+      <el-table-column label="授权模式" width="140" align="center">
+        <template slot-scope="scope">{{ scope.row.authMode === 2 ? '需企业授权' : '凭据直连' }}</template>
+      </el-table-column>
+      <el-table-column prop="platformCode" label="平台编码" width="140" show-overflow-tooltip />
+      <el-table-column prop="credentialMask" label="凭据" width="160" show-overflow-tooltip />
+      <el-table-column label="支持纳税人" width="140" align="center">
+        <template slot-scope="scope">{{ scope.row.supportTaxpayerTypes || '不限' }}</template>
+      </el-table-column>
+      <el-table-column label="默认" width="80" align="center">
+        <template slot-scope="scope">
+          <el-tag v-if="scope.row.isDefault === 1" type="success" size="mini">默认</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100" align="center">
+        <template slot-scope="scope">
+          <el-tag :type="scope.row.status === 0 ? 'success' : 'info'" size="mini">
+            {{ scope.row.status === 0 ? '启用' : '停用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="180" align="center" fixed="right">
+        <template slot-scope="scope">
+          <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button
+            :type="scope.row.status === 0 ? 'danger' : 'success'"
+            size="mini"
+            plain
+            @click="handleToggle(scope.row)"
+          >{{ scope.row.status === 0 ? '停用' : '启用' }}</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10,20,30,50]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <el-drawer :title="form.id ? '编辑渠道' : '新增渠道'" :visible.sync="drawerVisible" direction="rtl" size="46%" append-to-body>
+      <div style="padding: 0 24px;">
+        <el-form ref="form" :model="form" :rules="rules" label-width="130px" size="small">
+          <el-form-item label="渠道名称" prop="channelName">
+            <el-input v-model="form.channelName" placeholder="如：票通-平台主账号" />
+          </el-form-item>
+          <el-form-item label="渠道类型" prop="providerType">
+            <el-select v-model="form.providerType" style="width: 100%">
+              <el-option :value="4" label="票通" />
+              <el-option :value="3" label="旺企数电" />
+              <el-option :value="1" label="诺诺（未接入）" :disabled="true" />
+              <el-option :value="2" label="旺企税控（未接入）" :disabled="true" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="授权模式">
+            <el-radio-group v-model="form.authMode">
+              <el-radio :label="1">凭据直连</el-radio>
+              <el-radio :label="2">需企业授权（数电）</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="平台编码">
+            <el-input v-model="form.platformCode" placeholder="票通 OpenApi platformCode" />
+          </el-form-item>
+          <el-form-item label="平台简称">
+            <el-input v-model="form.platformAlias" placeholder="用于发票流水号前缀" />
+          </el-form-item>
+          <el-form-item label="API 地址">
+            <el-input v-model="form.apiUrl" placeholder="留空取 Nacos invoice.pt.url.*" />
+          </el-form-item>
+          <el-form-item label="回调地址">
+            <el-input v-model="form.callbackUrl" />
+          </el-form-item>
+          <el-form-item label="渠道凭据">
+            <el-input
+              v-model="credential"
+              type="textarea"
+              :rows="4"
+              :placeholder="credentialPlaceholder"
+            />
+          </el-form-item>
+          <el-form-item label="支持纳税人">
+            <el-checkbox-group v-model="taxpayerSelected">
+              <el-checkbox :label="1">小规模纳税人</el-checkbox>
+              <el-checkbox :label="2">一般纳税人</el-checkbox>
+            </el-checkbox-group>
+          </el-form-item>
+          <el-form-item label="设为默认">
+            <el-switch v-model="form.isDefault" :active-value="1" :inactive-value="0" />
+          </el-form-item>
+        </el-form>
+        <div style="text-align: right;margin-top: 20px;">
+          <el-button @click="drawerVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleSave">保存</el-button>
+        </div>
+      </div>
+    </el-drawer>
+  </div>
+</template>
+
+<script>
+import { channelPage, channelSave, channelToggle } from '@/api/merchant/invoiceProfile'
+
+export default {
+  name: 'InvoiceChannel',
+  data() {
+    return {
+      listLoading: false,
+      list: [],
+      total: 0,
+      listQuery: { page: 1, limit: 10 },
+      drawerVisible: false,
+      credential: '',
+      taxpayerSelected: [],
+      form: {},
+      rules: {
+        channelName: [{ required: true, message: '请输入渠道名称', trigger: 'blur' }],
+        providerType: [{ required: true, message: '请选择渠道类型', trigger: 'change' }]
+      }
+    }
+  },
+  computed: {
+    credentialPlaceholder() {
+      if (this.form.id) {
+        return '留空表示不修改（已保存：' + (this.form.credentialMask || '已加密') + '）'
+      }
+      return 'JSON：{"password":"3DES密钥","privateKey":"RSA私钥"}'
+    }
+  },
+  created() {
+    this.getList()
+  },
+  methods: {
+    getList() {
+      this.listLoading = true
+      channelPage(this.listQuery).then(res => {
+        this.list = (res && res.data) || []
+        this.total = (res && res.count) || 0
+      }).finally(() => { this.listLoading = false })
+    },
+    handleSizeChange(size) {
+      this.listQuery.limit = size
+      this.getList()
+    },
+    handleCurrentChange(page) {
+      this.listQuery.page = page
+      this.getList()
+    },
+    openForm(row) {
+      this.credential = ''
+      if (row) {
+        this.form = Object.assign({}, row, { isDefault: row.isDefault || 0, authMode: row.authMode || 1 })
+        this.taxpayerSelected = row.supportTaxpayerTypes
+          ? String(row.supportTaxpayerTypes).split(',').map(v => Number(v)).filter(v => v)
+          : []
+      } else {
+        this.form = { providerType: 4, authMode: 1, isDefault: 0, status: 0 }
+        this.taxpayerSelected = []
+      }
+      this.drawerVisible = true
+    },
+    handleSave() {
+      this.$refs.form.validate(valid => {
+        if (!valid) return
+        const payload = Object.assign({}, this.form)
+        payload.supportTaxpayerTypes = this.taxpayerSelected.length ? this.taxpayerSelected.join(',') : null
+        channelSave(payload, this.credential || null, null).then(res => {
+          this.$message.success(res.msg || '保存成功')
+          this.drawerVisible = false
+          this.getList()
+        })
+      })
+    },
+    handleToggle(row) {
+      const enable = row.status !== 0
+      this.$confirm('确认' + (enable ? '启用' : '停用') + '该渠道？', '提示', { type: 'warning' }).then(() => {
+        channelToggle(row.id, enable).then(res => {
+          this.$message.success(res.msg || '操作成功')
+          this.getList()
+        })
+      }).catch(() => {})
+    },
+    providerText(type) {
+      const map = { 1: '诺诺', 2: '旺企税控', 3: '旺企数电', 4: '票通' }
+      return map[type] || '-'
+    }
+  }
+}
+</script>

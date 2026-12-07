@@ -220,6 +220,24 @@ export default [
     }
   },
   {
+    path: '/finance/merchantInvoiceProfile',
+    component: () => import('@/views/merchant/invoiceProfileList'),
+    name: 'merchantInvoiceProfile',
+    meta: {
+      title: '商户开票档案',
+      icon: 'el-icon-document'
+    }
+  },
+  {
+    path: '/finance/invoiceChannel',
+    component: () => import('@/views/invoiceChannel/index'),
+    name: 'invoiceChannel',
+    meta: {
+      title: '开票渠道配置',
+      icon: 'el-icon-document'
+    }
+  },
+  {
     path: '/finance/commissionStrategy',
     component: () => import('@/views/finance/commissionStrategy/index'),
     name: 'commissionStrategy',

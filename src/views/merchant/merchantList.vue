@@ -96,7 +96,7 @@
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="280">
+        <el-table-column label="操作" align="center" width="340">
           <template slot-scope="scope">
             <div style="display: flex;justify-content: center;align-items: center;">
               <el-button
@@ -112,6 +112,12 @@
                 @click="toTradeEntryAdd(scope.row)"
               >进件</el-button>
               <el-button type="primary" size="mini" @click="toTradeEntryDetail(scope.row)">详情</el-button>
+              <el-button
+                type="warning"
+                size="mini"
+                plain
+                @click="openInvoiceProfile(scope.row)"
+              >开票</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
                 type="danger"
@@ -136,6 +142,7 @@
       </div>
     </div>
     <merchantDialog ref="merchantFrom" @getLists="getLists" />
+    <InvoiceProfileDialog ref="invoiceProfileDialog" @saved="getLists" />
   </div>
 </template>
 
@@ -148,10 +155,12 @@ import {
   parseTime
 } from '@/utils/index'
 import merchantDialog from './components/merchantDialog.vue'
+import InvoiceProfileDialog from './components/InvoiceProfileDialog.vue'
 export default {
   name: 'AgentMerchantList',
   components: {
-    merchantDialog
+    merchantDialog,
+    InvoiceProfileDialog
   },
   filters: {
     formatDate: function(time) {
@@ -205,6 +214,10 @@ export default {
           merchantId
         }
       })
+    },
+    openInvoiceProfile(row) {
+      if (!row || !row.id) return
+      this.$refs.invoiceProfileDialog.open({ id: row.id, name: row.name })
     },
     toTradeEntryDetail(row) {
       const merchantId = row && row.id ? row.id : ''
