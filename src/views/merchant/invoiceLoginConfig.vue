@@ -222,13 +222,6 @@ export default {
       ]
     }
   },
-  created() {
-    // 支持从商户开票档案页带税号跳转
-    if (this.$route && this.$route.query && this.$route.query.taxNumber) {
-      this.query.taxNumber = this.$route.query.taxNumber
-      this.getList()
-    }
-  },
   computed: {
     /** 7 天内到期或已过期的授权数量 */
     expiringCount() {
@@ -239,6 +232,13 @@ export default {
         const t = new Date(String(row.authExpireTime).replace(/-/g, '/')).getTime()
         return !isNaN(t) && t <= week
       }).length
+    }
+  },
+  created() {
+    // 支持从商户开票档案页带税号跳转
+    if (this.$route && this.$route.query && this.$route.query.taxNumber) {
+      this.query.taxNumber = this.$route.query.taxNumber
+      this.getList()
     }
   },
   methods: {
@@ -347,7 +347,12 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid) return
         const action = this.form.id ? update : save
-        action(this.form).then(res => {
+        const payload = Object.assign({}, this.form)
+        if (payload.id && !payload.authExpireTime) {
+          // 清空日期后显式告诉后端清空（后端 updateById 会忽略 null）
+          payload.clearAuthExpire = true
+        }
+        action(payload).then(res => {
           this.$message.success(res.msg || '保存成功')
           this.drawerVisible = false
           this.getList()

@@ -26,7 +26,7 @@
         <el-button :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
           批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
         </el-button>
-        <el-button icon="el-icon-download" @click="handleExport">导出</el-button>
+        <el-button icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
         <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
       </div>
     </div>
