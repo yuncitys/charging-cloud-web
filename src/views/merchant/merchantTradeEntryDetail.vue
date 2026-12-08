@@ -102,6 +102,46 @@
             </el-col> -->
           </el-row>
 
+          <el-divider content-position="left">经营与财务</el-divider>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">合作模式</div>
+                <div class="kv__value">{{ partnerTypeText(merchantInfo.partnerType) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">电费结算方式</div>
+                <div class="kv__value">{{ settleModeText(merchantInfo.settleMode) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">平台展示名</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.displayName) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">营业执照有效期至</div>
+                <div class="kv__value">{{ formatDateOnly(merchantInfo.businessLicenceExpire) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">财务联系人</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.financeContactName) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">财务电话 / 邮箱</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.financeContactPhone) }} {{ formatValue(merchantInfo.financeContactEmail) }}</div>
+              </div>
+            </el-col>
+          </el-row>
+
           <el-divider content-position="left">开票信息</el-divider>
           <div v-if="!invoiceProfile || !invoiceProfile.id" style="text-align: center; color: #909399; padding: 24px 0;">
             <i class="el-icon-document" style="font-size: 32px; margin-bottom: 8px;" />
@@ -272,6 +312,7 @@
 
 <script>
 import { detailTradeEntryByMerchantId } from '@/api/pay/tradeEntry'
+import { getMerchantInfo } from '@/api/merchant/merchantInfo'
 import { getByMerchant, channelList } from '@/api/merchant/invoiceProfile'
 import InvoiceProfileDialog from '@/views/merchant/components/InvoiceProfileDialog'
 import { parseTime } from '@/utils/index'
@@ -321,8 +362,17 @@ export default {
         this.detail = null
         return
       }
+      this.fetchMerchantInfo()
       this.fetchDetail()
       this.fetchInvoiceProfile()
+    },
+    /** 基本信息接口兜底：直接打开详情链接（没有列表缓存）时也能展示完整资料 */
+    fetchMerchantInfo() {
+      if (!this.merchantId) return
+      getMerchantInfo(this.merchantId).then(res => {
+        const data = (res && res.data) || {}
+        this.merchantInfo = Object.assign({}, this.merchantInfo || {}, data)
+      }).catch(() => {})
     },
     /** 开票档案（没有档案时后端返回预填对象，id 为空） */
     fetchInvoiceProfile() {
@@ -346,6 +396,15 @@ export default {
         id: this.merchantId,
         name: (this.merchantInfo && this.merchantInfo.name) || ''
       })
+    },
+    partnerTypeText(type) {
+      return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'
+    },
+    settleModeText(mode) {
+      return { 1: '电网直供', 2: '转供电' }[Number(mode)] || '-'
+    },
+    formatDateOnly(value) {
+      return value ? String(value).slice(0, 10) : '-'
     },
     invoiceStatusText(status) {
       return { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }[Number(status)] || '待补全'

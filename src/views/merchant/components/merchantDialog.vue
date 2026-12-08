@@ -57,6 +57,7 @@
             </el-form-item>
           </el-form>
           <el-form v-show="currentStep === 2" :model="form" :rules="rules" label-width="120px" label-position="left" style="width: 680px; margin-left:80px;">
+            <el-divider content-position="left">证照信息</el-divider>
             <el-form-item label="营业执照" prop="businessLicence">
               <div style="display:flex;align-items:center;gap:20px;">
                 <el-upload
@@ -71,6 +72,68 @@
                 </el-image>
               </div>
             </el-form-item>
+            <el-form-item label="执照有效期至">
+              <el-date-picker v-model="form.businessLicenceExpire" type="date" value-format="yyyy-MM-dd" placeholder="可不填，长期有效可不填" :disabled="isDetail" style="width: 100%;" />
+            </el-form-item>
+
+            <el-divider content-position="left">经营与财务</el-divider>
+            <el-row :gutter="16">
+              <el-col :span="12">
+                <el-form-item label="合作模式">
+                  <el-select v-model="form.partnerType" clearable placeholder="请选择" :disabled="isDetail" style="width: 100%;">
+                    <el-option :value="1" label="直营" />
+                    <el-option :value="2" label="代理" />
+                    <el-option :value="3" label="渠道商" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="电费结算方式">
+                  <el-select v-model="form.settleMode" clearable placeholder="请选择" :disabled="isDetail" style="width: 100%;">
+                    <el-option :value="1" label="电网直供" />
+                    <el-option :value="2" label="转供电" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-row :gutter="16">
+              <el-col :span="12">
+                <el-form-item label="平台展示名">
+                  <el-input v-model="form.displayName" maxlength="50" placeholder="小程序/充电页展示名，空则用商户名称" :disabled="isDetail" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="平台LOGO">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <el-upload action="" :show-file-list="false" :http-request="handlePlatformLogoUpload" accept=".jpg,.jpeg,.png">
+                      <el-button size="small" :disabled="isDetail">上传</el-button>
+                    </el-upload>
+                    <el-image v-if="form.platformLogo" :src="form.platformLogo" style="width:48px;height:48px;" fit="contain">
+                      <div slot="error" style="width:48px;height:48px;background:#f5f7fa;" />
+                    </el-image>
+                  </div>
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-row :gutter="16">
+              <el-col :span="8">
+                <el-form-item label="财务联系人">
+                  <el-input v-model="form.financeContactName" placeholder="对接开票/对账的人" :disabled="isDetail" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="财务电话">
+                  <el-input v-model="form.financeContactPhone" placeholder="手机号" :disabled="isDetail" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="财务邮箱">
+                  <el-input v-model="form.financeContactEmail" placeholder="收票/对账邮箱" :disabled="isDetail" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
+              title="合作模式与电费结算方式影响后续开票口径与结算，请与商务确认后填写；财务联系人用于平台开销项票和对账通知。" />
             <el-form-item label="备注" prop="remark">
               <el-input v-model="form.remark" placeholder="请输入备注" type="textarea" :disabled="isDetail"></el-input>
             </el-form-item>
@@ -343,6 +406,13 @@
           contactInfo: '',
           roleType: [],
           invoiceType: 0,
+          displayName: '',
+          partnerType: null,
+          settleMode: null,
+          businessLicenceExpire: '',
+          financeContactName: '',
+          financeContactPhone: '',
+          financeContactEmail: '',
           businessLicence: '',
           remark: ''
         },
@@ -441,6 +511,18 @@
       loadDictOptions() {
         this.$dict.getSelectorOptions('merchant_role_type').then(list => {
           this.roleTypeOptions = list || []
+        })
+      },
+      handlePlatformLogoUpload(params) {
+        const file = params.file
+        const formData = new FormData()
+        formData.append('file', file)
+        upload('WebAnnexFile', formData).then(res => {
+          const url = res && res.data && (res.data.url || res.data)
+          this.form.platformLogo = url || res.data
+          this.$message.success('上传成功')
+        }).catch(() => {
+          this.$message.error('上传失败')
         })
       },
       handleBusinessUpload(params) {
