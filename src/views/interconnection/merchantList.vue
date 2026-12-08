@@ -14,7 +14,7 @@
         v-model="listQuery.administratorName"
         style="width: 200px;margin-right: 20px ;"
         class="filter-item"
-        placeholder="请输入管理员名称"
+        placeholder="请输入商户管理员"
         clearable
         @keyup.enter.native="handleFilter"
         @clear="handleFilter()"
@@ -32,7 +32,7 @@
         v-model="listQuery.companyName"
         style="width: 200px;margin-right: 20px ;"
         class="filter-item"
-        placeholder="请输入公司名称名称"
+        placeholder="请输入公司名称"
         clearable
         @keyup.enter.native="handleFilter"
         @clear="handleFilter()"
@@ -138,6 +138,7 @@ import {
   getMerchantList,
   deleteMerchant
 } from '@/api/interconnection/merchant.js'
+import { getMerchantDetail } from '@/api/interconnection/merchantInfo'
 import {
   parseTime
 } from '@/utils/index'
@@ -220,13 +221,22 @@ export default {
         query: { merchantId: row.id }
       })
     },
+    /** 编辑：列表不再返回密钥，先按 id 取完整详情再打开抽屉 */
+    openEditDrawer(row) {
+      getMerchantDetail(row.id).then(res => {
+        const data = (res && res.data) || row
+        this.$refs.merchantForm.openDialog(data, false)
+      }).catch(() => {
+        this.$message.error('获取商户详情失败')
+      })
+    },
     handleMoreCommand(command, row) {
       if (command === 'tradeEntry') {
         this.toTradeEntryAdd(row)
         return
       }
       if (command === 'edit') {
-        this.addOrUpdateHandle(row, false)
+        this.openEditDrawer(row)
         return
       }
       if (command === 'invoice') {

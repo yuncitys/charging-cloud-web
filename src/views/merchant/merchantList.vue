@@ -248,8 +248,25 @@ export default {
     toTradeEntryDetail(row) {
       const merchantId = row && row.id ? row.id : ''
       if (!merchantId) return
+      // 只缓存详情页需要的展示字段，避免把互联密钥等写进 sessionStorage
+      const brief = {
+        id: row.id,
+        name: row.name,
+        companyName: row.companyName,
+        socialCreditCode: row.socialCreditCode,
+        manageName: row.manageName,
+        contactInfo: row.contactInfo,
+        type: row.type,
+        partnerType: row.partnerType,
+        settleMode: row.settleMode,
+        displayName: row.displayName,
+        businessLicenceExpire: row.businessLicenceExpire,
+        financeContactName: row.financeContactName,
+        financeContactPhone: row.financeContactPhone,
+        financeContactEmail: row.financeContactEmail
+      }
       try {
-        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(row || {}))
+        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(brief))
       } catch (e) {
         // ignore quota / private mode
       }
