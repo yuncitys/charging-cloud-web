@@ -60,9 +60,10 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="180" align="center" fixed="right">
+      <el-table-column label="操作" width="250" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button size="mini" @click="handleCheck(scope.row)">自检</el-button>
           <el-button
             :type="scope.row.status === 0 ? 'danger' : 'success'"
             size="mini"
@@ -152,7 +153,7 @@
 </template>
 
 <script>
-import { channelPage, channelSave, channelToggle } from '@/api/merchant/invoiceProfile'
+import { channelPage, channelSave, channelToggle, channelCheck } from '@/api/merchant/invoiceProfile'
 
 export default {
   name: 'InvoiceChannel',
@@ -222,6 +223,21 @@ export default {
           this.drawerVisible = false
           this.getList()
         })
+      })
+    },
+    /** 渠道配置自检：凭据能否解密、必填项是否齐全 */
+    handleCheck(row) {
+      channelCheck(row.id).then(res => {
+        const data = (res && res.data) || {}
+        if (data.passed) {
+          this.$alert(res.msg || '自检通过', '自检结果', { type: 'success' })
+          return
+        }
+        this.$alert(
+          '<div>' + (res.msg || '') + '</div><div style="color:#909399;margin-top:8px;">修复后建议重新保存一次渠道配置。</div>',
+          '自检结果',
+          { type: 'warning', dangerouslyUseHTMLString: true }
+        )
       })
     },
     handleToggle(row) {

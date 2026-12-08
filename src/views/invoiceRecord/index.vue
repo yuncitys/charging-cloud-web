@@ -135,6 +135,12 @@
                 >下载
                 </el-button>
               </el-dropdown-item>
+              <el-dropdown-item>
+                <el-button size="mini" type="text" icon="el-icon-document"
+                  @click="openTicketDetail(scope.row)"
+                >票面明细
+                </el-button>
+              </el-dropdown-item>
               <el-dropdown-item v-if="(scope.row.invoiceState === '2' || scope.row.invoiceState === '32') && scope.row.invoiceType === 1">
                 <el-button size="mini" type="text" icon="el-icon-video-pause"
                   @click="redApply(scope.row.invoiceSerialNo)" v-if="btnAuthen.permsVerifAuthention(':invoice:applyRedInvoice')"
@@ -151,6 +157,32 @@
         :total="total" background layout="total, sizes, prev, pager, next, jumper"
         @size-change="handleSizeChange" @current-change="handleCurrentChange" />
     </div>
+
+    <el-dialog title="票面明细" :visible.sync="ticketDialogVisible" width="780px">
+      <div v-if="ticketRow" style="margin-bottom: 12px; color: #606266; line-height: 1.8;">
+        <div>发票号：{{ ticketRow.invoiceNo || '-' }}　｜　抬头：{{ ticketRow.buyerTaxName || '-' }}</div>
+        <div>票面金额：{{ fenToYuan(ticketRow.invoicePrice) }} 元　｜　开票状态：{{ invoiceStateText(ticketRow.invoiceState) }}</div>
+      </div>
+      <el-table v-loading="ticketLoading" :data="ticketLines" size="mini" border>
+        <el-table-column label="费目" width="90" align="center">
+          <template slot-scope="scope">{{ scope.row.feeType === 1 ? '电费' : (scope.row.feeType === 2 ? '服务费' : '-') }}</template>
+        </el-table-column>
+        <el-table-column prop="goodsName" label="票面名称" width="110" />
+        <el-table-column label="税率" width="80" align="center">
+          <template slot-scope="scope">{{ scope.row.taxRate != null ? scope.row.taxRate + '%' : '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="taxCode" label="发票项目（税收分类编码）" min-width="210" show-overflow-tooltip />
+        <el-table-column prop="amount" label="含税金额(元)" width="120" align="right" />
+        <el-table-column prop="amountExTax" label="不含税(元)" width="110" align="right" />
+        <el-table-column prop="amountTax" label="税额(元)" width="100" align="right" />
+      </el-table>
+      <div v-if="!ticketLoading && ticketLoadFailed" style="color: #f56c6c; padding: 10px 0;">
+        票面明细加载失败，请稍后重试或刷新页面。
+      </div>
+      <div v-else-if="!ticketLoading && !ticketLines.length" style="color: #909399; padding: 10px 0;">
+        这张票没有票面明细记录（可能是升级前开出的票，或还没有提交开票）。
+      </div>
+    </el-dialog>
 
     <redApplyInvoice ref="redApplyInvoice"></redApplyInvoice>
 
@@ -211,6 +243,7 @@ import {
   updateElectron,
   updateRedApplyElectron,
   page as getList,
+  invoiceRecordLines,
 } from '@/api/invoice'
 import redApplyInvoice from './components/redApplyInvoice'
 
@@ -236,6 +269,11 @@ export default {
         account: null,
         sms: null
       },
+      ticketDialogVisible: false,
+      ticketLoading: false,
+      ticketRow: null,
+      ticketLines: [],
+      ticketLoadFailed: false,
       searchForm: {
         page: 1,
         limit: 10,
@@ -274,6 +312,33 @@ export default {
     })
   },
   methods: {
+    /** 票面明细：开票时点固化的税率/税收编码/金额 */
+    openTicketDetail(row) {
+      this.ticketRow = row
+      this.ticketLines = []
+      this.ticketLoadFailed = false
+      this.ticketDialogVisible = true
+      this.ticketLoading = true
+      invoiceRecordLines(row.id).then(res => {
+        this.ticketLines = (res && res.data) || []
+      }).catch(() => {
+        this.ticketLines = []
+        this.ticketLoadFailed = true
+      }).finally(() => {
+        this.ticketLoading = false
+      })
+    },
+    invoiceStateText(state) {
+      return {
+        0: '未开票', 20: '开票中', 2: '已完成', 22: '开票失败', 4: '待发送',
+        30: '冲红中', 32: '冲红失败', 3: '已冲红'
+      }[String(state)] || (state || '-')
+    },
+    fenToYuan(fen) {
+      if (fen === null || fen === undefined || fen === '') return '-'
+      const value = Number(fen)
+      return isNaN(value) ? fen : (value / 100).toFixed(2)
+    },
     handleSizeChange(val) {
       this.searchForm.limit = val
       this.getLists()

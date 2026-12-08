@@ -220,6 +220,15 @@ export default [
     }
   },
   {
+    path: '/finance/invoiceTaxPolicy',
+    component: () => import('@/views/merchant/invoiceTaxPolicy'),
+    name: 'invoiceTaxPolicy',
+    meta: {
+      title: '开票税率字典',
+      icon: 'el-icon-s-order'
+    }
+  },
+  {
     path: '/finance/invoiceLoginConfig',
     component: () => import('@/views/merchant/invoiceLoginConfig'),
     name: 'invoiceLoginConfig',

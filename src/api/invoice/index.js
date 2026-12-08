@@ -58,9 +58,6 @@ export function resendPush(data) {
   })
 }
 
-
-
-
 export function isLogin() {
   return request({
     url: `/api/web/invoiceLoginConfig/isLogin`,
@@ -104,15 +101,12 @@ export function queryFaceRecognitionCode(type) {
   })
 }
 
-
-
-
 export function page(data) {
   return request({
     url: '/api/web/invoiceRecord/page',
     headers: {
-		  "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-	  },
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
     method: 'post',
     transformRequest: [
       function(data) {
@@ -125,5 +119,13 @@ export function page(data) {
       }
     ],
     data
+  })
+}
+
+/** 票面行快照（开票时点的税率/税收编码/金额） */
+export function invoiceRecordLines(id) {
+  return request({
+    url: '/api/web/invoiceRecord/' + id + '/lines',
+    method: 'get'
   })
 }

@@ -33,7 +33,7 @@
       :closable="false"
       show-icon
       :title="channelHint.title"
-      :description="channelHint.description"
+      :description="channelHint.description + loginStateText()"
     />
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
@@ -161,7 +161,7 @@
 </template>
 
 <script>
-import { page as getPage, save, update, del, getVerificationCode, validateLogin, refresh, faceCode, faceResult, channelByTaxNumber } from '@/api/merchant/invoiceLoginConfig'
+import { page as getPage, save, update, del, getVerificationCode, validateLogin, refresh, faceCode, faceResult, channelByTaxNumber, isLogin } from '@/api/merchant/invoiceLoginConfig'
 
 export default {
   name: 'InvoiceLoginConfig',
@@ -173,6 +173,7 @@ export default {
       query: { page: 1, limit: 10, taxNumber: '' },
       drawerVisible: false,
       channelHint: null,
+      loginState: null,
       form: {},
       rules: {
         taxNumber: [{ required: true, message: '请输入企业税号', trigger: 'blur' }],
@@ -203,6 +204,7 @@ export default {
         return
       }
       this.loadChannelHint()
+      this.refreshLoginState()
       this.listLoading = true
       getPage(this.query).then(res => {
         this.list = (res && res.data) || []
@@ -212,6 +214,18 @@ export default {
     handleFilter() {
       this.query.page = 1
       this.getList()
+    },
+    /** 渠道登录状态（当前登录商户是否已用渠道账号登录，1 小时有效） */
+    refreshLoginState() {
+      isLogin().then(res => {
+        this.loginState = !!(res && res.data)
+      }).catch(() => {
+        this.loginState = null
+      })
+    },
+    loginStateText() {
+      if (this.loginState === null) return ''
+      return this.loginState ? ' 当前渠道登录状态：已登录。' : ' 当前渠道登录状态：未登录，开票前需要先登录。'
     },
     /** 展示该税号对应的开票渠道，避免运营加错账号 */
     loadChannelHint() {
@@ -302,6 +316,7 @@ export default {
         }).then(({ value }) => {
           validateLogin(row.account, value).then(res => {
             this.$message.success(res.msg || '登录成功')
+            this.refreshLoginState()
           })
         }).catch(() => {})
       })

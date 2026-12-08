@@ -124,6 +124,13 @@ export function channelSave(data, credential, credentialMask) {
   })
 }
 
+export function channelCheck(id) {
+  return request({
+    url: '/api/web/invoiceChannel/check/' + id,
+    method: 'post'
+  })
+}
+
 export function channelToggle(id, enable) {
   return request({
     url: '/api/web/invoiceChannel/toggle',
