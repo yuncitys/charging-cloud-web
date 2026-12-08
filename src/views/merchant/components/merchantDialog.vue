@@ -146,7 +146,7 @@
               </el-col>
             </el-row>
             <el-row :gutter="16">
-              <el-col :span="8">
+              <el-col :span="12">
                 <el-form-item label="财务联系人">
                   <template slot="label">
                     财务联系人
@@ -157,17 +157,15 @@
                   <el-input v-model="form.financeContactName" placeholder="对接开票/对账的人" :disabled="isDetail" />
                 </el-form-item>
               </el-col>
-              <el-col :span="8">
+              <el-col :span="12">
                 <el-form-item label="财务电话">
                   <el-input v-model="form.financeContactPhone" placeholder="手机号" :disabled="isDetail" />
                 </el-form-item>
               </el-col>
-              <el-col :span="8">
-                <el-form-item label="财务邮箱">
-                  <el-input v-model="form.financeContactEmail" placeholder="收票/对账邮箱" :disabled="isDetail" />
-                </el-form-item>
-              </el-col>
             </el-row>
+            <el-form-item label="财务邮箱">
+              <el-input v-model="form.financeContactEmail" placeholder="收票/对账邮箱，如 finance@example.com" :disabled="isDetail" />
+            </el-form-item>
             <el-form-item label="备注" prop="remark">
               <el-input v-model="form.remark" placeholder="请输入备注" type="textarea" :disabled="isDetail"></el-input>
             </el-form-item>
