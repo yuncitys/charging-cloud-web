@@ -89,7 +89,7 @@
         <el-table-column label="操作" align="center" width="180">
           <template slot-scope="scope">
             <div style="display: flex; justify-content: center; align-items: center;">
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row, true)">详情</el-button>
+              <el-button type="primary" size="mini" @click="toMerchantDetail(scope.row)">详情</el-button>
               <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
                 <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
                 <el-dropdown-menu slot="dropdown">
@@ -97,6 +97,10 @@
                     v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
                     command="edit"
                   >编辑商户</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+                    command="tradeEntry"
+                  >进件</el-dropdown-item>
                   <el-dropdown-item
                     v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')"
                     command="invoice"
@@ -185,7 +189,32 @@ export default {
     invoiceProfileTag(status) {
       return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[Number(status)] || 'info'
     },
+    /** 详情：与平台商户共用同一个详情页（平台商户信息 / 经营与财务 / 开票信息 / 进件信息） */
+    toMerchantDetail(row) {
+      if (!row || !row.id) return
+      try {
+        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(row || {}))
+      } catch (e) {
+        // ignore quota / private mode
+      }
+      this.$router.push({
+        name: 'merchantTradeEntryDetail',
+        query: { merchantId: row.id }
+      })
+    },
+    /** 进件：复用支付进件页面 */
+    toTradeEntryAdd(row) {
+      if (!row || !row.id) return
+      this.$router.push({
+        path: '/tradeEntry/add',
+        query: { merchantId: row.id }
+      })
+    },
     handleMoreCommand(command, row) {
+      if (command === 'tradeEntry') {
+        this.toTradeEntryAdd(row)
+        return
+      }
       if (command === 'edit') {
         this.addOrUpdateHandle(row, false)
         return

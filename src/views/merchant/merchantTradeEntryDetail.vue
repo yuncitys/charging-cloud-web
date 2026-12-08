@@ -19,6 +19,12 @@
           <el-row :gutter="20">
             <el-col :span="12">
               <div class="kv">
+                <div class="kv__label">商户类型</div>
+                <div class="kv__value">{{ Number(merchantInfo.type) === 2 ? '互联商户' : '平台商户' }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
                 <div class="kv__label">商户名称</div>
                 <div class="kv__value">{{ formatValue(merchantInfo.name) }}</div>
               </div>
@@ -105,6 +111,24 @@
               </div>
             </el-col> -->
           </el-row>
+
+          <template v-if="Number(merchantInfo.type) === 2">
+            <el-divider content-position="left">互联信息</el-divider>
+            <el-row :gutter="20">
+              <el-col :span="12">
+                <div class="kv">
+                  <div class="kv__label">接口URL</div>
+                  <div class="kv__value">{{ formatValue(merchantInfo.interconnectionUrl) }}</div>
+                </div>
+              </el-col>
+              <el-col :span="12">
+                <div class="kv">
+                  <div class="kv__label">互联密钥</div>
+                  <div class="kv__value">{{ merchantInfo.secretKeyConfigured ? '已配置（不在页面展示明文）' : '未配置' }}</div>
+                </div>
+              </el-col>
+            </el-row>
+          </template>
 
           <el-divider content-position="left">经营与财务</el-divider>
           <el-row :gutter="20">

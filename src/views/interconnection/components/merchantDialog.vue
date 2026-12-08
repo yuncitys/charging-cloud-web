@@ -1,20 +1,22 @@
 <template>
-  <el-dialog
+  <el-drawer
+    custom-class="merchant-form-drawer"
     :title="title"
     :visible.sync="dialogVisible"
-    @close="dialogVisible = false"
-    :append-to-body="true"
+    direction="rtl"
+    size="50%"
+    append-to-body
     :destroy-on-close="true"
-    width="62%"
+    @close="dialogVisible = false"
   >
-    <div style="width: 100%; margin-bottom: 16px;">
-      <el-steps :active="currentStep - 1" align-center>
-        <el-step title="商户属性" />
-        <el-step title="经营属性" />
-        <el-step title="开票设置" />
-        <el-step title="密钥信息" />
-      </el-steps>
-    </div>
+    <div class="merchant-drawer-inner">
+      <div class="merchant-drawer-main">
+        <el-steps :active="currentStep - 1" align-center style="margin: 0 80px 20px;">
+          <el-step title="商户属性" />
+          <el-step title="经营属性" />
+          <el-step title="开票设置" />
+          <el-step title="密钥信息" />
+        </el-steps>
 
     <el-form
       ref="form"
@@ -23,7 +25,7 @@
       :rules="rules"
       label-width="120px"
       label-position="left"
-      style="width: 680px; margin-left: 60px;"
+      style="width: calc(100% - 120px); margin-left: 60px;"
     >
       <el-form-item label="商户名称" prop="name">
         <el-input v-model="form.name" placeholder="中文,英文,数字(长度1-30字数),不可重复" :disabled="isDetail" />
@@ -47,7 +49,7 @@
       :model="form"
       label-width="120px"
       label-position="left"
-      style="width: 680px; margin-left: 60px;"
+      style="width: calc(100% - 120px); margin-left: 60px;"
     >
       <el-divider content-position="left">证照信息</el-divider>
       <el-form-item label="营业执照">
@@ -139,7 +141,7 @@
       :model="invoiceProfileForm"
       label-width="120px"
       label-position="left"
-      style="width: 680px; margin-left: 60px;"
+      style="width: calc(100% - 120px); margin-left: 60px;"
     >
       <el-alert
         v-if="invoiceProfileLoaded === false"
@@ -253,7 +255,7 @@
       :rules="keyRules"
       label-width="120px"
       label-position="left"
-      style="width: 680px; margin-left: 60px;"
+      style="width: calc(100% - 120px); margin-left: 60px;"
     >
       <el-form-item label="接口URL" prop="interconnectionUrl">
         <el-input v-model="form.interconnectionUrl" placeholder="请输入接口URL" :disabled="isDetail" />
@@ -272,13 +274,15 @@
       </el-form-item>
     </el-form>
 
-    <span slot="footer" class="dialog-footer">
-      <el-button @click="dialogVisible = false">取消</el-button>
-      <el-button v-if="currentStep > 1" @click="prevStep">上一步</el-button>
-      <el-button v-if="currentStep < 4" type="primary" @click="nextStep">下一步</el-button>
-      <el-button v-if="currentStep === 4 && !isDetail" type="primary" @click="saveOrUpdate">保存</el-button>
-    </span>
-  </el-dialog>
+      </div>
+      <div class="merchant-drawer-footer">
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button v-if="currentStep > 1" @click="prevStep">上一步</el-button>
+        <el-button v-if="currentStep < 4" type="primary" @click="nextStep">下一步</el-button>
+        <el-button v-if="currentStep === 4 && !isDetail" type="primary" @click="saveOrUpdate">保存</el-button>
+      </div>
+    </div>
+  </el-drawer>
 </template>
 
 <script>
@@ -517,6 +521,25 @@ export default {
 </script>
 
 <style scoped>
+.merchant-drawer-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.merchant-drawer-main {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+.merchant-drawer-footer {
+  border-top: 1px solid #ebeef5;
+  padding: 12px 24px;
+  text-align: right;
+  background: #fff;
+}
+
 .hint-icon {
   color: #909399;
   font-size: 14px;
