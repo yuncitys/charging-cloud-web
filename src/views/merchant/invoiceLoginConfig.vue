@@ -1,5 +1,14 @@
 <template>
   <div class="app-container">
+    <el-alert
+      class="page-alert"
+      type="info"
+      :closable="false"
+      show-icon
+      title="渠道登录授权"
+      description="开票前要先在这里登记开票账号，并用短信验证码登录一次（部分渠道还需要人脸验证）。登录一次 1 小时内有效，过期需要重新登录。"
+    />
+
     <div class="filter-container">
       <div class="filter-row">
         <el-input
@@ -14,11 +23,18 @@
         <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
         <el-button icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
         <el-button icon="el-icon-camera" @click="handleFace">人脸验证</el-button>
-        <el-tooltip effect="dark" placement="top" content="账号用于票通/数电渠道的企业授权与开票员登录，按销方税号归属；短信登录成功后登录状态保留 1 小时，期间才能提交开票。">
-          <i class="el-icon-warning-outline hint-icon" />
-        </el-tooltip>
       </div>
     </div>
+
+    <el-alert
+      v-if="channelHint"
+      class="page-alert"
+      :type="channelHint.type"
+      :closable="false"
+      show-icon
+      :title="channelHint.title"
+      :description="channelHint.description"
+    />
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
       <el-table-column type="index" width="55" label="序号" align="center" />
@@ -145,7 +161,7 @@
 </template>
 
 <script>
-import { page as getPage, save, update, del, getVerificationCode, validateLogin, refresh, faceCode, faceResult } from '@/api/merchant/invoiceLoginConfig'
+import { page as getPage, save, update, del, getVerificationCode, validateLogin, refresh, faceCode, faceResult, channelByTaxNumber } from '@/api/merchant/invoiceLoginConfig'
 
 export default {
   name: 'InvoiceLoginConfig',
@@ -156,6 +172,7 @@ export default {
       total: 0,
       query: { page: 1, limit: 10, taxNumber: '' },
       drawerVisible: false,
+      channelHint: null,
       form: {},
       rules: {
         taxNumber: [{ required: true, message: '请输入企业税号', trigger: 'blur' }],
@@ -181,9 +198,11 @@ export default {
   methods: {
     getList() {
       if (!this.query.taxNumber) {
+        this.channelHint = null
         this.$message.warning('请先输入企业税号')
         return
       }
+      this.loadChannelHint()
       this.listLoading = true
       getPage(this.query).then(res => {
         this.list = (res && res.data) || []
@@ -194,6 +213,46 @@ export default {
       this.query.page = 1
       this.getList()
     },
+    /** 展示该税号对应的开票渠道，避免运营加错账号 */
+    loadChannelHint() {
+      const taxNumber = (this.query.taxNumber || '').trim().toUpperCase()
+      if (!taxNumber) {
+        this.channelHint = null
+        return
+      }
+      channelByTaxNumber(taxNumber).then(res => {
+        if (!res || res.code !== 200) {
+          // 接口异常时不要误导成「没有档案」
+          this.channelHint = null
+          return
+        }
+        if ((this.query.taxNumber || '').trim().toUpperCase() !== taxNumber) {
+          // 连续输入/连续查询时丢弃过期响应
+          return
+        }
+        const d = res.data || {}
+        if (!d.found) {
+          this.channelHint = {
+            type: 'warning',
+            title: '该税号还没有开票档案',
+            description: '请先到「发票管理 → 商户开票档案」为这个商户建档并审核通过，再来登记开票账号。'
+          }
+          return
+        }
+        const provider = { 1: '诺诺', 2: '旺企税控', 3: '旺企数电', 4: '票通' }[d.providerType] || '未知渠道'
+        const authMode = Number(d.authMode) === 2 ? '需要企业授权（登录/人脸）' : '凭据直连（直接用平台凭据开票）'
+        const channelDisabled = Number(d.channelStatus) !== 0
+        const profileInactive = Number(d.profileStatus) !== 2
+        this.channelHint = {
+          type: channelDisabled || profileInactive ? 'warning' : 'success',
+          title: '该税号对应渠道：' + (d.channelName || '未绑定渠道') + ' · ' + provider,
+          description: '授权方式：' + authMode +
+            '。新增的账号会自动使用该渠道登录，不需要单独选渠道。' +
+            (profileInactive ? ' 注意：该商户开票档案当前未生效，即使登录成功也不能开票。' : '') +
+            (channelDisabled ? ' 注意：该渠道已停用，登录会失败，请先到「开票渠道配置」启用。' : '')
+        }
+      }).catch(() => { this.channelHint = null })
+    },
     handleSizeChange(size) {
       this.query.limit = size
       this.getList()
@@ -203,10 +262,15 @@ export default {
       this.getList()
     },
     openForm(row) {
+      this.channelHint = null
       if (row) {
         this.form = Object.assign({}, row)
       } else {
         this.form = { taxNumber: this.query.taxNumber, status: '0', roleType: '7' }
+      }
+      if (this.form.taxNumber) {
+        this.query.taxNumber = this.form.taxNumber
+        this.loadChannelHint()
       }
       this.drawerVisible = true
     },
@@ -275,6 +339,10 @@ export default {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.page-alert {
+  margin-bottom: 16px;
 }
 
 .filter-row > .el-button + .el-button {

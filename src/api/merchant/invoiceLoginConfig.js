@@ -50,6 +50,14 @@ export function del(id) {
   return request({ url: '/api/web/invoiceLoginConfig/' + id, method: 'delete' })
 }
 
+export function channelByTaxNumber(taxNumber) {
+  return request({
+    url: '/api/web/invoiceLoginConfig/channel',
+    method: 'get',
+    params: { taxNumber: taxNumber }
+  })
+}
+
 export function getMobilePhone() {
   return request({ url: '/api/web/invoiceLoginConfig/getMobilePhone', method: 'get' })
 }

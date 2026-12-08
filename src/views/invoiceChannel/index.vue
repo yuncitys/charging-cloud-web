@@ -1,12 +1,18 @@
 <template>
   <div class="app-container">
+    <el-alert
+      class="page-alert"
+      type="info"
+      :closable="false"
+      show-icon
+      title="开票渠道配置"
+      description="这里是平台对接开票服务商的配置（服务地址、平台编码、密钥）。每个渠道配一套凭据，多个商户可以共用同一个渠道；新增入驻商户时不用再配渠道，只要给商户选好渠道、填好税率即可。"
+    />
+
     <div class="filter-container">
       <div class="filter-row">
         <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
         <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
-        <el-tooltip effect="dark" placement="top" content="渠道是平台级接入配置（域名/平台编码/凭据），所有商户共用一套；新增入驻商户时无需重复维护渠道凭据，只需为商户选渠道并维护其销方税率。">
-          <i class="el-icon-warning-outline hint-icon" />
-        </el-tooltip>
       </div>
     </div>
 
@@ -33,14 +39,14 @@
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="支持纳税人" width="160" align="center">
+      <el-table-column label="支持纳税人" width="200" align="center">
         <template slot="header">
           支持纳税人
           <el-tooltip effect="dark" placement="top" content="该渠道可服务的纳税人性质；商户档案的纳税人性质必须在范围内，否则建档时会被拒绝。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
-        <template slot-scope="scope">{{ scope.row.supportTaxpayerTypes || '不限' }}</template>
+        <template slot-scope="scope">{{ taxpayerText(scope.row.supportTaxpayerTypes) }}</template>
       </el-table-column>
       <el-table-column label="默认" width="80" align="center">
         <template slot-scope="scope">
@@ -227,6 +233,16 @@ export default {
         })
       }).catch(() => {})
     },
+    /** 支持纳税人：1 小规模、2 一般纳税人；空=不限 */
+    taxpayerText(value) {
+      if (!value) return '不限'
+      const label = { 1: '小规模纳税人', 2: '一般纳税人' }
+      return String(value).split(',')
+        .map(v => v.trim())
+        .filter(v => v)
+        .map(v => label[v] || ('未知(' + v + ')'))
+        .join('、')
+    },
     providerText(type) {
       const map = { 1: '诺诺', 2: '旺企税控', 3: '旺企数电', 4: '票通' }
       return map[type] || '-'
@@ -241,6 +257,10 @@ export default {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.page-alert {
+  margin-bottom: 16px;
 }
 
 .filter-row > .el-button + .el-button {

@@ -1,5 +1,14 @@
 <template>
   <div class="app-container">
+    <el-alert
+      class="page-alert"
+      type="info"
+      :closable="false"
+      show-icon
+      title="商户开票档案"
+      description="这里维护商户给司机开票时用的抬头、税号和税率。资料填全后提交审核，审核通过该商户才能给司机开票；开票渠道是平台统一配置的，不用在这里重复填。"
+    />
+
     <div class="filter-container">
       <div class="filter-row">
         <el-input
@@ -15,9 +24,6 @@
         </el-select>
         <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
         <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
-        <el-tooltip effect="dark" placement="top" content="这里维护商户给 C 端用户开票的销方信息与税率。档案需审核通过（已生效）后该商户才能开票；渠道为平台级共用配置，不在此维护。">
-          <i class="el-icon-warning-outline hint-icon" />
-        </el-tooltip>
       </div>
     </div>
 
@@ -157,6 +163,10 @@ export default {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.page-alert {
+  margin-bottom: 16px;
 }
 
 .filter-row > .el-button + .el-button {
