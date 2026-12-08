@@ -36,6 +36,16 @@
       :description="channelHint.description + loginStateText()"
     />
 
+    <el-alert
+      v-if="expiringCount > 0"
+      class="page-alert"
+      type="warning"
+      :closable="false"
+      show-icon
+      :title="'有 ' + expiringCount + ' 个渠道授权将在 7 天内到期或已过期'"
+      description="到期后开票会失败，请尽快在该账号上重新登录渠道，或在「授权有效期」里更新到期时间。"
+    />
+
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
       <el-table-column type="index" width="55" label="序号" align="center" />
       <el-table-column prop="taxNumber" label="税号" width="200" show-overflow-tooltip>
@@ -72,6 +82,20 @@
           <el-tooltip effect="dark" placement="top" content="省份全拼（如 fujian），用于渠道侧按地区路由开票服务。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
+        </template>
+      </el-table-column>
+      <el-table-column label="授权有效期" width="170" align="center">
+        <template slot="header">
+          授权有效期
+          <el-tooltip effect="dark" placement="top" content="渠道授权的到期时间，到期前 7 天系统会给平台运营发站内信；不填则不做提醒。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
+        <template slot-scope="scope">
+          <span v-if="!scope.row.authExpireTime" style="color:#909399;">未登记</span>
+          <el-tag v-else :type="expireTagType(scope.row.authExpireTime)" size="mini">
+            {{ formatDateTime(scope.row.authExpireTime) }}
+          </el-tag>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
@@ -144,6 +168,15 @@
           <el-form-item label="地区编码">
             <el-input v-model="form.regionCode" placeholder="省份全拼，如 fujian" />
           </el-form-item>
+          <el-form-item label="授权有效期">
+            <template slot="label">
+              授权有效期
+              <el-tooltip effect="dark" placement="top" content="渠道侧授权的到期时间；到期前 7 天会给平台运营发站内信提醒。不确定可不填。">
+                <i class="el-icon-warning-outline hint-icon" />
+              </el-tooltip>
+            </template>
+            <el-date-picker v-model="form.authExpireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="选择到期时间（可不填）" style="width: 100%;" />
+          </el-form-item>
           <el-form-item label="状态">
             <el-radio-group v-model="form.status">
               <el-radio label="0">启用</el-radio>
@@ -196,7 +229,29 @@ export default {
       this.getList()
     }
   },
+  computed: {
+    /** 7 天内到期或已过期的授权数量 */
+    expiringCount() {
+      const now = Date.now()
+      const week = now + 7 * 24 * 60 * 60 * 1000
+      return (this.list || []).filter(row => {
+        if (!row.authExpireTime) return false
+        const t = new Date(String(row.authExpireTime).replace(/-/g, '/')).getTime()
+        return !isNaN(t) && t <= week
+      }).length
+    }
+  },
   methods: {
+    expireTagType(value) {
+      const t = new Date(String(value).replace(/-/g, '/')).getTime()
+      if (isNaN(t)) return 'info'
+      if (t < Date.now()) return 'danger'
+      if (t <= Date.now() + 7 * 24 * 60 * 60 * 1000) return 'warning'
+      return 'success'
+    },
+    formatDateTime(value) {
+      return value ? String(value).slice(0, 16) : ''
+    },
     getList() {
       if (!this.query.taxNumber) {
         this.channelHint = null

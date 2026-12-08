@@ -13,6 +13,7 @@
       <div class="filter-row">
         <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
         <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
+        <el-button icon="el-icon-refresh" @click="handleReencrypt">批量升级凭据</el-button>
       </div>
     </div>
 
@@ -153,7 +154,7 @@
 </template>
 
 <script>
-import { channelPage, channelSave, channelToggle, channelCheck } from '@/api/merchant/invoiceProfile'
+import { channelPage, channelSave, channelToggle, channelCheck, channelReencrypt } from '@/api/merchant/invoiceProfile'
 
 export default {
   name: 'InvoiceChannel',
@@ -224,6 +225,17 @@ export default {
           this.getList()
         })
       })
+    },
+    /** 密钥轮换后：用当前密钥把全部渠道凭据重新加密一遍 */
+    handleReencrypt() {
+      this.$confirm('将用当前密钥重新加密所有渠道凭据（密钥轮换后使用），确认继续？', '批量升级凭据', { type: 'warning' }).then(() => {
+        channelReencrypt().then(res => {
+          this.$alert(res.msg || '升级完成', '升级结果', {
+            type: (res.data && res.data.failed && res.data.failed.length) ? 'warning' : 'success'
+          })
+          this.getList()
+        })
+      }).catch(() => {})
     },
     /** 渠道配置自检：凭据能否解密、必填项是否齐全 */
     handleCheck(row) {

@@ -23,11 +23,16 @@
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+        <el-button :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
+          批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
+        </el-button>
+        <el-button icon="el-icon-download" @click="handleExport">导出</el-button>
         <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
       </div>
     </div>
 
-    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
+    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="50" align="center" />
       <el-table-column type="index" width="55" label="序号" align="center" />
       <el-table-column prop="merchantName" label="商户名称" min-width="160" show-overflow-tooltip />
       <el-table-column prop="sellerName" label="销方抬头" min-width="180" show-overflow-tooltip />
@@ -67,9 +72,10 @@
       <el-table-column label="更新时间" width="170" align="center">
         <template slot-scope="scope">{{ scope.row.updateTime | formatDate }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="110" align="center" fixed="right">
+      <el-table-column label="操作" width="200" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
+          <el-button size="mini" icon="el-icon-key" @click="toLoginConfig(scope.row)">渠道登录</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -92,7 +98,7 @@
 </template>
 
 <script>
-import { page as getProfilePage } from '@/api/merchant/invoiceProfile'
+import { page as getProfilePage, batchSubmit } from '@/api/merchant/invoiceProfile'
 import { parseTime } from '@/utils/index'
 import InvoiceProfileDialog from './components/InvoiceProfileDialog'
 
@@ -109,6 +115,7 @@ export default {
     return {
       listLoading: false,
       list: [],
+      selection: [],
       total: 0,
       listQuery: { page: 1, limit: 10, keyword: '', status: undefined },
       statusOptions: [
@@ -125,7 +132,15 @@ export default {
   methods: {
     getList() {
       this.listLoading = true
-      getProfilePage(this.listQuery).then(res => {
+      // 空值不要提交（后端按 Integer 解析 status，传 undefined/空串会 400）
+      const payload = { page: this.listQuery.page, limit: this.listQuery.limit }
+      if (this.listQuery.keyword) {
+        payload.keyword = this.listQuery.keyword
+      }
+      if (this.listQuery.status !== undefined && this.listQuery.status !== null && this.listQuery.status !== '') {
+        payload.status = this.listQuery.status
+      }
+      getProfilePage(payload).then(res => {
         this.list = (res && res.data) || []
         this.total = (res && res.count) || 0
       }).finally(() => { this.listLoading = false })
@@ -141,6 +156,59 @@ export default {
     handleCurrentChange(page) {
       this.listQuery.page = page
       this.getList()
+    },
+    handleSelectionChange(rows) {
+      this.selection = rows || []
+    },
+    /** 批量提交审核：只挑「待补全」的档案，失败的会给原因 */
+    handleBatchSubmit() {
+      const ids = this.selection.filter(r => Number(r.status) === 0).map(r => r.id)
+      if (!ids.length) {
+        this.$message.warning('所选档案都不是「待补全」状态，无需提交')
+        return
+      }
+      this.$confirm('确认提交所选 ' + ids.length + ' 条开票档案审核？', '批量提交审核', { type: 'warning' }).then(() => {
+        batchSubmit(ids).then(res => {
+          this.$alert(res.msg || '提交完成', '提交结果', {
+            type: (res.data && res.data.failures && res.data.failures.length) ? 'warning' : 'success',
+            dangerouslyUseHTMLString: false
+          })
+          this.getList()
+        })
+      }).catch(() => {})
+    },
+    /** 导出当前筛选结果（当前页） */
+    handleExport() {
+      if (!this.list.length) {
+        this.$message.warning('当前没有可导出的数据')
+        return
+      }
+      const header = ['商户名称', '销方抬头', '纳税人识别号', '纳税人性质', '电费税率', '服务费税率', '开票渠道', '状态', '更新时间']
+      const rows = this.list.map(r => [
+        r.merchantName || '',
+        r.sellerName || '',
+        r.sellerTaxNo || '',
+        r.taxpayerType === 1 ? '小规模纳税人' : (r.taxpayerType === 2 ? '一般纳税人' : ''),
+        r.elecTaxRate != null ? r.elecTaxRate + '%' : '',
+        r.svcTaxRate != null ? r.svcTaxRate + '%' : '',
+        r.channelName || '',
+        this.statusText(r.status),
+        r.updateTime || ''
+      ])
+      import('@/vendor/Export2Excel').then(excel => {
+        excel.export_json_to_excel({ header: header, data: rows, filename: '商户开票档案' })
+      })
+    },
+    /** 跳到渠道登录授权页并带上税号 */
+    toLoginConfig(row) {
+      if (!row.sellerTaxNo) {
+        this.$message.warning('该商户还没有销方税号，先补全档案')
+        return
+      }
+      this.$router.push({
+        path: '/finance/invoiceLoginConfig',
+        query: { taxNumber: row.sellerTaxNo }
+      })
     },
     openProfile(row) {
       this.$refs.profileDialog.open({ id: row.merchantId, name: row.merchantName })

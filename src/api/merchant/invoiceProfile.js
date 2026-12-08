@@ -45,6 +45,15 @@ export function save(data, remark) {
   })
 }
 
+export function batchSubmit(ids) {
+  return request({
+    url: '/api/web/merchantInvoiceProfile/batchSubmit',
+    method: 'post',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    data: { ids: ids }
+  })
+}
+
 export function submit(id) {
   return request({
     url: '/api/web/merchantInvoiceProfile/submit/' + id,
@@ -121,6 +130,13 @@ export function channelSave(data, credential, credentialMask) {
     params,
     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
     data
+  })
+}
+
+export function channelReencrypt() {
+  return request({
+    url: '/api/web/invoiceChannel/reencrypt',
+    method: 'post'
   })
 }
 
