@@ -20,7 +20,7 @@
             <el-col :span="12">
               <div class="kv">
                 <div class="kv__label">商户类型</div>
-                <div class="kv__value">{{ Number(merchantInfo.type) === 2 ? '互联商户' : '平台商户' }}</div>
+                <div class="kv__value">{{ merchantTypeText(merchantInfo.type) }}</div>
               </div>
             </el-col>
             <el-col :span="12">
@@ -432,6 +432,10 @@ export default {
         id: this.merchantId,
         name: (this.merchantInfo && this.merchantInfo.name) || ''
       })
+    },
+    merchantTypeText(type) {
+      if (type === null || type === undefined || type === '') return '-'
+      return Number(type) === 2 ? '互联商户' : '平台商户'
     },
     partnerTypeText(type) {
       return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'

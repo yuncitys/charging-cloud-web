@@ -319,6 +319,17 @@ export default [
     }
   },
   {
+    path: '/interconnection/merchantDetail',
+    component: () => import('@/views/merchant/merchantTradeEntryDetail'),
+    name: 'interconnectionMerchantDetail',
+    hidden: true,
+    meta: {
+      title: '互联商户详情',
+      icon: 'el-icon-document',
+      authFollow: '/interconnection/merchantList'
+    }
+  },
+  {
     path: '/agent/merchantTradeEntryDetail',
     component: () => import('@/views/merchant/merchantTradeEntryDetail'),
     name: 'merchantTradeEntryDetail',

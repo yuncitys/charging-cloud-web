@@ -192,13 +192,23 @@ export default {
     /** 详情：与平台商户共用同一个详情页（平台商户信息 / 经营与财务 / 开票信息 / 进件信息） */
     toMerchantDetail(row) {
       if (!row || !row.id) return
+      // 只缓存详情页需要的展示字段，避免把互联密钥等明文写进 sessionStorage
+      const brief = {
+        id: row.id,
+        name: row.name,
+        companyName: row.companyName,
+        socialCreditCode: row.socialCreditCode,
+        manageName: row.manageName,
+        contactInfo: row.contactInfo,
+        type: 2
+      }
       try {
-        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(row || {}))
+        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(brief))
       } catch (e) {
         // ignore quota / private mode
       }
       this.$router.push({
-        name: 'merchantTradeEntryDetail',
+        name: 'interconnectionMerchantDetail',
         query: { merchantId: row.id }
       })
     },

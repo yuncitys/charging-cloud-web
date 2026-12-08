@@ -520,24 +520,43 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+::v-deep .merchant-form-drawer.el-drawer .el-drawer__body {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .merchant-drawer-inner {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
 }
 
 .merchant-drawer-main {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-bottom: 16px;
+  padding-bottom: 8px;
 }
 
 .merchant-drawer-footer {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0;
+  padding: 16px 12px 8px;
   border-top: 1px solid #ebeef5;
-  padding: 12px 24px;
-  text-align: right;
   background: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 .hint-icon {
