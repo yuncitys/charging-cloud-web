@@ -1,10 +1,13 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
-      <span style="margin-left: 12px;color: #909399;">
-        渠道为平台级接入配置，多个商户共用；新增入驻商户时无需重复维护渠道凭据。
-      </span>
+      <div class="filter-row">
+        <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
+        <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
+        <el-tooltip effect="dark" placement="top" content="渠道是平台级接入配置（域名/平台编码/凭据），所有商户共用一套；新增入驻商户时无需重复维护渠道凭据，只需为商户选渠道并维护其销方税率。">
+          <i class="el-icon-warning-outline hint-icon" />
+        </el-tooltip>
+      </div>
     </div>
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
@@ -12,12 +15,31 @@
       <el-table-column label="渠道类型" width="120" align="center">
         <template slot-scope="scope">{{ providerText(scope.row.providerType) }}</template>
       </el-table-column>
-      <el-table-column label="授权模式" width="140" align="center">
+      <el-table-column label="授权模式" width="160" align="center">
+        <template slot="header">
+          授权模式
+          <el-tooltip effect="dark" placement="top" content="凭据直连（票通）：平台账号凭据可直接开票；需企业授权（数电）：需在「渠道登录授权」为每个销方税号完成一次登录/授权。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">{{ scope.row.authMode === 2 ? '需企业授权' : '凭据直连' }}</template>
       </el-table-column>
       <el-table-column prop="platformCode" label="平台编码" width="140" show-overflow-tooltip />
-      <el-table-column prop="credentialMask" label="凭据" width="160" show-overflow-tooltip />
-      <el-table-column label="支持纳税人" width="140" align="center">
+      <el-table-column prop="credentialMask" label="凭据" width="160" show-overflow-tooltip>
+        <template slot="header">
+          凭据
+          <el-tooltip effect="dark" placement="top" content="渠道接入密钥，保存后加密入库，列表只展示脱敏串；编辑时留空表示不修改。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
+      </el-table-column>
+      <el-table-column label="支持纳税人" width="160" align="center">
+        <template slot="header">
+          支持纳税人
+          <el-tooltip effect="dark" placement="top" content="该渠道可服务的纳税人性质；商户档案的纳税人性质必须在范围内，否则建档时会被拒绝。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">{{ scope.row.supportTaxpayerTypes || '不限' }}</template>
       </el-table-column>
       <el-table-column label="默认" width="80" align="center">
@@ -91,6 +113,12 @@
             <el-input v-model="form.callbackUrl" />
           </el-form-item>
           <el-form-item label="渠道凭据">
+            <template slot="label">
+              渠道凭据
+              <el-tooltip effect="dark" placement="top" content="票通填 JSON：{&quot;password&quot;:&quot;3DES密钥&quot;,&quot;privateKey&quot;:&quot;RSA私钥&quot;}；保存后 AES 加密入库，编辑留空表示不修改。">
+                <i class="el-icon-warning-outline hint-icon" />
+              </el-tooltip>
+            </template>
             <el-input
               v-model="credential"
               type="textarea"
@@ -206,3 +234,23 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-row > .el-button + .el-button {
+  margin-left: 0;
+}
+
+.hint-icon {
+  color: #909399;
+  font-size: 15px;
+  cursor: help;
+  vertical-align: middle;
+}
+</style>

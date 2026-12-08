@@ -190,3 +190,10 @@ aside {
 .multiselect--active {
   z-index: 1000 !important;
 }
+
+// 长文案 tooltip 限制宽度，避免单行超宽（element-ui 默认无 max-width）
+.el-tooltip__popper {
+  max-width: 320px;
+  line-height: 1.5;
+  word-break: break-word;
+}

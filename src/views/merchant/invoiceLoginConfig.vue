@@ -1,34 +1,63 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-input
-        v-model="query.taxNumber"
-        style="width: 260px; margin-right: 20px;"
-        placeholder="企业税号（必填，对应商户开票档案税号）"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button type="primary" plain icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
-      <el-button plain icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
-      <el-button plain icon="el-icon-camera" @click="handleFace">人脸验证</el-button>
-      <span style="margin-left: 12px; color: #909399;">
-        账号用于票通/数电渠道的企业授权与开票员登录，按销方税号归属；登录状态 1 小时有效。
-      </span>
+      <div class="filter-row">
+        <el-input
+          v-model="query.taxNumber"
+          style="width: 260px;"
+          placeholder="企业税号（必填，与商户开票档案一致）"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter"
+        />
+        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+        <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
+        <el-button icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
+        <el-button icon="el-icon-camera" @click="handleFace">人脸验证</el-button>
+        <el-tooltip effect="dark" placement="top" content="账号用于票通/数电渠道的企业授权与开票员登录，按销方税号归属；短信登录成功后登录状态保留 1 小时，期间才能提交开票。">
+          <i class="el-icon-warning-outline hint-icon" />
+        </el-tooltip>
+      </div>
     </div>
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
       <el-table-column type="index" width="55" label="序号" align="center" />
-      <el-table-column prop="taxNumber" label="税号" width="200" show-overflow-tooltip />
+      <el-table-column prop="taxNumber" label="税号" width="200" show-overflow-tooltip>
+        <template slot="header">
+          税号
+          <el-tooltip effect="dark" placement="top" content="销方纳税人识别号，必须与「商户开票档案」里的销方税号一致，否则渠道侧无法登录。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
+      </el-table-column>
       <el-table-column prop="account" label="登录账号" width="150" show-overflow-tooltip />
       <el-table-column prop="telephoneNumber" label="手机号" width="140" />
       <el-table-column prop="name" label="姓名" width="120" />
-      <el-table-column prop="roleType" label="身份" width="120">
+      <el-table-column prop="roleType" label="身份" width="140">
+        <template slot="header">
+          身份
+          <el-tooltip effect="dark" placement="top" content="开票员用于开票，财务负责人/法定代表人用于企业授权；不同渠道要求的身份不同。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">{{ roleText(scope.row.roleType) }}</template>
       </el-table-column>
-      <el-table-column prop="channelFlag" label="线路" width="90" />
-      <el-table-column prop="regionCode" label="地区编码" width="120" />
+      <el-table-column prop="channelFlag" label="线路" width="110">
+        <template slot="header">
+          线路
+          <el-tooltip effect="dark" placement="top" content="渠道侧线路标识（1/2/3），一般按渠道方要求填写，不填用默认线路。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
+      </el-table-column>
+      <el-table-column prop="regionCode" label="地区编码" width="140">
+        <template slot="header">
+          地区编码
+          <el-tooltip effect="dark" placement="top" content="省份全拼（如 fujian），用于渠道侧按地区路由开票服务。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
           <el-tag :type="scope.row.status === '0' ? 'success' : 'info'" size="mini">
@@ -39,7 +68,7 @@
       <el-table-column label="操作" width="260" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button type="warning" size="mini" plain @click="handleLogin(scope.row)">短信登录</el-button>
+          <el-button size="mini" @click="handleLogin(scope.row)">短信登录</el-button>
           <el-button type="danger" size="mini" plain @click="handleDelete(scope.row)">删除</el-button>
         </template>
       </el-table-column>
@@ -62,6 +91,12 @@
       <div style="padding: 0 24px;">
         <el-form ref="form" :model="form" :rules="rules" label-width="120px" size="small">
           <el-form-item label="企业税号" prop="taxNumber">
+            <template slot="label">
+              企业税号
+              <el-tooltip effect="dark" placement="top" content="必须与商户开票档案的销方税号一致，保存时会校验。">
+                <i class="el-icon-warning-outline hint-icon" />
+              </el-tooltip>
+            </template>
             <el-input v-model="form.taxNumber" placeholder="须与商户开票档案的销方税号一致" />
           </el-form-item>
           <el-form-item label="登录账号" prop="account">
@@ -74,6 +109,12 @@
             <el-input v-model="form.name" />
           </el-form-item>
           <el-form-item label="登录密码">
+            <template slot="label">
+              登录密码
+              <el-tooltip effect="dark" placement="top" content="渠道侧（票通/数电）该账号的密码，提交后会 3DES 加密传给渠道，平台不保存明文。">
+                <i class="el-icon-warning-outline hint-icon" />
+              </el-tooltip>
+            </template>
             <el-input v-model="form.password" placeholder="渠道侧密码（3DES 加密后提交）" />
           </el-form-item>
           <el-form-item label="身份">
@@ -227,3 +268,23 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-row > .el-button + .el-button {
+  margin-left: 0;
+}
+
+.hint-icon {
+  color: #909399;
+  font-size: 15px;
+  cursor: help;
+  vertical-align: middle;
+}
+</style>

@@ -1,20 +1,24 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-input
-        v-model="listQuery.keyword"
-        style="width: 240px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="商户名称 / 抬头 / 税号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-select v-model="listQuery.status" style="width: 160px;margin-right: 20px;" clearable placeholder="档案状态" @change="handleFilter">
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button type="primary" plain icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
+      <div class="filter-row">
+        <el-input
+          v-model="listQuery.keyword"
+          style="width: 240px;"
+          placeholder="商户名称 / 销方抬头 / 税号"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter"
+        />
+        <el-select v-model="listQuery.status" style="width: 150px;" clearable placeholder="档案状态" @change="handleFilter">
+          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+        <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
+        <el-tooltip effect="dark" placement="top" content="这里维护商户给 C 端用户开票的销方信息与税率。档案需审核通过（已生效）后该商户才能开票；渠道为平台级共用配置，不在此维护。">
+          <i class="el-icon-warning-outline hint-icon" />
+        </el-tooltip>
+      </div>
     </div>
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
@@ -23,15 +27,33 @@
       <el-table-column prop="sellerName" label="销方抬头" min-width="180" show-overflow-tooltip />
       <el-table-column prop="sellerTaxNo" label="纳税人识别号" width="200" show-overflow-tooltip />
       <el-table-column label="纳税人性质" width="120" align="center">
+        <template slot="header">
+          纳税人性质
+          <el-tooltip effect="dark" placement="top" content="一般纳税人电费固定 13%、服务费可选 13% 或 6%；小规模电费与服务费只能 1% 或 3%。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">{{ scope.row.taxpayerType === 1 ? '小规模' : (scope.row.taxpayerType === 2 ? '一般纳税人' : '-') }}</template>
       </el-table-column>
-      <el-table-column label="税率（电费/服务费）" width="170" align="center">
+      <el-table-column label="税率（电费/服务费）" width="190" align="center">
+        <template slot="header">
+          税率（电费/服务费）
+          <el-tooltip effect="dark" placement="top" content="展示当前档案的电费税率 / 服务费税率。税率只能取税率字典中的值，改动后需重新审核。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">
           <span>{{ scope.row.elecTaxRate != null ? scope.row.elecTaxRate + '%' : '-' }} / {{ scope.row.svcTaxRate != null ? scope.row.svcTaxRate + '%' : '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="channelName" label="开票渠道" width="160" show-overflow-tooltip />
-      <el-table-column label="状态" width="120" align="center">
+      <el-table-column label="状态" width="140" align="center">
+        <template slot="header">
+          状态
+          <el-tooltip effect="dark" placement="top" content="待补全：资料未填全；待审核：等运营审核；已生效：可正常开票；已停用：该商户暂不能开票。">
+            <i class="el-icon-warning-outline hint-icon" />
+          </el-tooltip>
+        </template>
         <template slot-scope="scope">
           <el-tag :type="statusTagType(scope.row.status)" size="mini">{{ statusText(scope.row.status) }}</el-tag>
         </template>
@@ -128,3 +150,23 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-row > .el-button + .el-button {
+  margin-left: 0;
+}
+
+.hint-icon {
+  color: #909399;
+  font-size: 15px;
+  cursor: help;
+  vertical-align: middle;
+}
+</style>

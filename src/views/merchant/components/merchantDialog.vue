@@ -83,6 +83,12 @@
             <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
               title="可按商户维护开票信息（纳税人性质与税率），审核通过后生效；渠道为平台级配置，无需在此重复维护。" />
             <el-form-item label="纳税人性质">
+              <template slot="label">
+                纳税人性质
+                <el-tooltip effect="dark" placement="top" content="一般纳税人：电费固定 13%，服务费可选 13% 或 6%；小规模：电费与服务费只能 1% 或 3%。">
+                  <i class="el-icon-warning-outline hint-icon" />
+                </el-tooltip>
+              </template>
               <el-radio-group v-model="invoiceProfileForm.taxpayerType" :disabled="isDetail" @change="onTaxpayerTypeChange">
                 <el-radio :label="1">小规模纳税人</el-radio>
                 <el-radio :label="2">一般纳税人</el-radio>
@@ -94,6 +100,12 @@
               </el-select>
             </el-form-item>
             <el-form-item label="开票票种">
+              <template slot="label">
+                开票票种
+                <el-tooltip effect="dark" placement="top" content="选「不开票」则不生成开票档案，该商户不能给 C 端开票；选专票需地址、电话、开户行、账号齐全。">
+                  <i class="el-icon-warning-outline hint-icon" />
+                </el-tooltip>
+              </template>
               <el-radio-group v-model="invoiceProfileForm.invoiceType" :disabled="isDetail">
                 <el-radio :label="0">不开票</el-radio>
                 <el-radio :label="1">普票</el-radio>
@@ -102,6 +114,12 @@
               </el-radio-group>
             </el-form-item>
             <el-form-item label="开票渠道">
+              <template slot="label">
+                开票渠道
+                <el-tooltip effect="dark" placement="top" content="平台级渠道（票通/数电），多个商户共用；留空取平台默认渠道。凭据在「开票渠道配置」维护。">
+                  <i class="el-icon-warning-outline hint-icon" />
+                </el-tooltip>
+              </template>
               <el-select v-model="invoiceProfileForm.channelId" :disabled="isDetail" clearable placeholder="默认取平台默认渠道" style="width: 100%">
                 <el-option v-for="c in invoiceChannels" :key="'ch-' + c.id" :label="c.channelName" :value="c.id" />
               </el-select>
@@ -109,6 +127,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="电费税率">
+                  <template slot="label">
+                    电费税率
+                    <el-tooltip effect="dark" placement="top" content="一般纳税人固定 13%；小规模只能 1% 或 3%，税收编码使用「*供电*」口径。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="invoiceProfileForm.elecTaxRate" :disabled="isDetail || !invoiceFormIsSmallScale" style="width: 100%" @change="onRateChange(1)">
                     <el-option v-for="r in elecRateOptions" :key="'elec-' + r" :label="r + '%'" :value="r" />
                   </el-select>
@@ -123,6 +147,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="服务费税率">
+                  <template slot="label">
+                    服务费税率
+                    <el-tooltip effect="dark" placement="top" content="一般纳税人可选 13%（供电）或 6%（现代服务），切换时编码自动同步；小规模与电费同值。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="invoiceProfileForm.svcTaxRate" :disabled="isDetail" style="width: 100%" @change="onRateChange(2)">
                     <el-option v-for="r in svcRateOptions" :key="'svc-' + r" :label="r + '%（' + rateHint(r) + '）'" :value="r" />
                   </el-select>
@@ -703,4 +733,12 @@
   }
 }
 </style>
-  
+
+<style scoped>
+.hint-icon {
+  color: #909399;
+  font-size: 14px;
+  cursor: help;
+  vertical-align: middle;
+}
+</style>

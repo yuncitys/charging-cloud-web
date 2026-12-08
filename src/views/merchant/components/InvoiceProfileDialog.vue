@@ -33,6 +33,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="纳税人性质" prop="taxpayerType">
+                  <template slot="label">
+                    纳税人性质
+                    <el-tooltip effect="dark" placement="top" content="一般纳税人：电费固定 13%，服务费可选 13%（供电口径）或 6%（现代服务口径）；小规模：电费与服务费只能 1% 或 3%。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-radio-group v-model="form.taxpayerType" :disabled="readonly" @change="onTaxpayerTypeChange">
                     <el-radio :label="1">小规模纳税人</el-radio>
                     <el-radio :label="2">一般纳税人</el-radio>
@@ -50,6 +56,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="票种">
+                  <template slot="label">
+                    票种
+                    <el-tooltip effect="dark" placement="top" content="C 端用户可申请的发票类型；专票需销方地址、电话、开户行与账号齐全，缺一不可。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-radio-group v-model="form.invoiceType" :disabled="readonly">
                     <el-radio :label="0">不开票</el-radio>
                     <el-radio :label="1">普票</el-radio>
@@ -60,6 +72,12 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="开票渠道" prop="channelId">
+                  <template slot="label">
+                    开票渠道
+                    <el-tooltip effect="dark" placement="top" content="平台级渠道（票通/数电），多个商户共用；此处只选择用哪个渠道，凭据在「开票渠道配置」维护。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="form.channelId" :disabled="readonly" style="width: 100%" placeholder="选择平台已配置的渠道">
                     <el-option
                       v-for="c in channels"
@@ -131,6 +149,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="电费税率">
+                  <template slot="label">
+                    电费税率
+                    <el-tooltip effect="dark" placement="top" content="一般纳税人固定 13%（不可改）；小规模只能 1% 或 3%。税收编码固定用「*供电*」口径。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="form.elecTaxRate" :disabled="readonly || !isSmallScale" style="width: 100%" @change="onRateChange(1)">
                     <el-option v-for="r in elecRateOptions" :key="'elec-' + r" :label="r + '%'" :value="r" />
                   </el-select>
@@ -145,6 +169,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="服务费税率">
+                  <template slot="label">
+                    服务费税率
+                    <el-tooltip effect="dark" placement="top" content="一般纳税人可选 13%（供电口径）或 6%（现代服务口径），切换时税收编码会同步切换；小规模与电费联动同值。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="form.svcTaxRate" :disabled="readonly" style="width: 100%" @change="onRateChange(2)">
                     <el-option v-for="r in svcRateOptions" :key="'svc-' + r" :label="r + '%（' + rateHint(r) + '）'" :value="r" />
                   </el-select>
@@ -152,6 +182,12 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="服务费税收编码">
+                  <template slot="label">
+                    服务费税收编码
+                    <el-tooltip effect="dark" placement="top" content="13% 用「供电」口径（如 *供电*充电服务费），6% 用现代服务/经纪代理口径，两者不能混用。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-input v-model="form.svcTaxCode" :disabled="readonly" placeholder="13% 用供电口径，6% 用现代服务口径" />
                 </el-form-item>
               </el-col>
@@ -181,11 +217,11 @@
       <div style="margin-top: 20px; text-align: right;">
         <el-button @click="dialogVisible = false">关闭</el-button>
         <el-button v-if="!readonly" type="primary" @click="handleSave">保存</el-button>
-        <el-button v-if="form.status === 0 && form.id" type="primary" plain @click="handleSubmit">提交审核</el-button>
+        <el-button v-if="form.status === 0 && form.id" @click="handleSubmit">提交审核</el-button>
         <el-button v-if="form.status === 1" type="success" @click="handleAudit(true)">审核通过</el-button>
         <el-button v-if="form.status === 1" type="danger" plain @click="handleAudit(false)">驳回</el-button>
         <el-button v-if="form.status === 2" type="danger" plain @click="handleToggle(false)">停用</el-button>
-        <el-button v-if="form.status === 3" type="primary" plain @click="handleToggle(true)">启用</el-button>
+        <el-button v-if="form.status === 3" type="primary" @click="handleToggle(true)">启用</el-button>
       </div>
     </div>
   </el-drawer>
@@ -330,3 +366,12 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.hint-icon {
+  color: #909399;
+  font-size: 14px;
+  cursor: help;
+  vertical-align: middle;
+}
+</style>
