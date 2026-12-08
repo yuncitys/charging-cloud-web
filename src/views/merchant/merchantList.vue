@@ -113,7 +113,10 @@
                     v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
                     command="tradeEntry"
                   >进件</el-dropdown-item>
-                  <el-dropdown-item command="invoice">开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')"
+                    command="invoice"
+                  >开票设置</el-dropdown-item>
                   <el-dropdown-item
                     v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
                     command="delete"

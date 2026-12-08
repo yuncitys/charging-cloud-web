@@ -97,7 +97,10 @@
                     v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
                     command="edit"
                   >编辑商户</el-dropdown-item>
-                  <el-dropdown-item command="invoice">开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')"
+                    command="invoice"
+                  >开票设置</el-dropdown-item>
                   <el-dropdown-item
                     v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:delete')"
                     command="delete"
@@ -188,7 +191,7 @@ export default {
         return
       }
       if (command === 'invoice') {
-        this.$refs.merchantDialog.openDialog(row, false, 3)
+        this.$refs.merchantForm.openDialog(row, false, 3)
         return
       }
       if (command === 'delete') {
