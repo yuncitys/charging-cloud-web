@@ -96,34 +96,29 @@
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="340">
+        <el-table-column label="操作" align="center" width="180">
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:merchant:edit')"
-                type="primary"
-                size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
-              >编辑</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
-                type="primary"
-                size="mini"
-                @click="toTradeEntryAdd(scope.row)"
-              >进件</el-button>
+            <div style="display: flex; justify-content: center; align-items: center;">
               <el-button type="primary" size="mini" @click="toTradeEntryDetail(scope.row)">详情</el-button>
-              <el-button
-                type="warning"
-                size="mini"
-                plain
-                @click="openInvoiceProfile(scope.row)"
-              >开票</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
-                type="danger"
-                size="mini"
-                @click="handleDelete(scope.row.id)"
-              >删除</el-button>
+              <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
+                <el-button size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':operator:merchant:edit')"
+                    command="edit"
+                  >编辑商户</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+                    command="tradeEntry"
+                  >进件</el-dropdown-item>
+                  <el-dropdown-item command="invoice">开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
+                    command="delete"
+                    divided
+                  >删除商户</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -214,6 +209,23 @@ export default {
           merchantId
         }
       })
+    },
+    handleMoreCommand(command, row) {
+      if (command === 'edit') {
+        this.addOrUpdateHandle(row, false)
+        return
+      }
+      if (command === 'tradeEntry') {
+        this.toTradeEntryAdd(row)
+        return
+      }
+      if (command === 'invoice') {
+        this.openInvoiceProfile(row)
+        return
+      }
+      if (command === 'delete') {
+        this.handleDelete(row.id)
+      }
     },
     openInvoiceProfile(row) {
       if (!row || !row.id) return
