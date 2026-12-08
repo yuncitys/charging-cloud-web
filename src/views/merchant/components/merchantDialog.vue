@@ -414,6 +414,14 @@
           financeContactPhone: '',
           financeContactEmail: '',
           businessLicence: '',
+          businessLicenceExpire: '',
+          platformLogo: '',
+          displayName: '',
+          partnerType: null,
+          settleMode: null,
+          financeContactName: '',
+          financeContactPhone: '',
+          financeContactEmail: '',
           remark: ''
         },
       };
@@ -723,6 +731,8 @@
       saveMerchant(data, isValid) {
         if (isValid === false) return false
         if (data.id) {
+          // 编辑时让后端把「经营属性」可选字段（含清空）显式同步
+          data.syncOptionalFields = true
           return this.update(data)
         }
         return this.save(data)

@@ -4,7 +4,11 @@
       <div slot="header" class="clearfix">
         <span>商户进件详情</span>
         <div style="float: right;">
-          <el-button size="mini" @click="openInvoiceProfile">维护开票信息</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:save')"
+            size="mini"
+            @click="openInvoiceProfile"
+          >维护开票信息</el-button>
           <el-button size="mini" type="primary" @click="$router.back()">返回</el-button>
         </div>
       </div>
@@ -142,8 +146,11 @@
             </el-col>
           </el-row>
 
-          <el-divider content-position="left">开票信息</el-divider>
-          <div v-if="!invoiceProfile || !invoiceProfile.id" style="text-align: center; color: #909399; padding: 24px 0;">
+          <el-divider v-if="canViewInvoice" content-position="left">开票信息</el-divider>
+          <div v-if="!canViewInvoice" style="text-align: center; color: #909399; padding: 16px 0;">
+            没有开票档案查看权限，请联系管理员
+          </div>
+          <div v-else-if="!invoiceProfile || !invoiceProfile.id" style="text-align: center; color: #909399; padding: 24px 0;">
             <i class="el-icon-document" style="font-size: 32px; margin-bottom: 8px;" />
             <div>该商户还没有开票档案，点右上角「维护开票信息」补录后才能给司机开票</div>
           </div>
@@ -328,6 +335,11 @@ export default {
       merchantInfo: {},
       invoiceProfile: null,
       invoiceChannels: []
+    }
+  },
+  computed: {
+    canViewInvoice() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')
     }
   },
   watch: {
