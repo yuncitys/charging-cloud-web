@@ -9,6 +9,17 @@
       description="这里维护商户给司机开票时用的抬头、税号和税率。资料填全后提交审核，审核通过该商户才能给司机开票；开票渠道是平台统一配置的，不用在这里重复填。"
     />
 
+    <div v-if="pendingStats.pending > 0" class="pending-bar">
+      <i class="el-icon-warning-outline pending-bar__icon" />
+      <div class="pending-bar__text">
+        <div class="pending-bar__title">
+          有 {{ pendingStats.pending }} 条开票档案待审核<template v-if="pendingStats.oldestDays > 0">（最久已等 {{ pendingStats.oldestDays }} 天）</template>
+        </div>
+        <div class="pending-bar__desc">商户提交后需审核通过才能给司机开票</div>
+      </div>
+      <el-button type="warning" size="mini" @click="showPending">去处理</el-button>
+    </div>
+
     <div class="filter-container">
       <div class="filter-row">
         <el-input
@@ -23,6 +34,8 @@
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+        <el-button :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
+        <el-button :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
         <el-button :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
           批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
         </el-button>
@@ -72,9 +85,16 @@
       <el-table-column label="更新时间" width="170" align="center">
         <template slot-scope="scope">{{ scope.row.updateTime | formatDate }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="200" align="center" fixed="right">
+      <el-table-column label="操作" width="260" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
+          <el-button
+            v-if="Number(scope.row.status) === 1 && canAudit"
+            type="success"
+            size="mini"
+            plain
+            @click="handleRowAudit(scope.row)"
+          >审核</el-button>
           <el-button size="mini" icon="el-icon-key" @click="toLoginConfig(scope.row)">渠道登录</el-button>
         </template>
       </el-table-column>
@@ -98,7 +118,7 @@
 </template>
 
 <script>
-import { page as getProfilePage, batchSubmit } from '@/api/merchant/invoiceProfile'
+import { page as getProfilePage, batchSubmit, pendingCount, auditBatch } from '@/api/merchant/invoiceProfile'
 import { parseTime } from '@/utils/index'
 import InvoiceProfileDialog from './components/InvoiceProfileDialog'
 
@@ -117,6 +137,7 @@ export default {
       list: [],
       selection: [],
       exportLoading: false,
+      pendingStats: { pending: 0, oldestDays: 0 },
       total: 0,
       listQuery: { page: 1, limit: 10, keyword: '', status: undefined },
       statusOptions: [
@@ -127,8 +148,19 @@ export default {
       ]
     }
   },
+  computed: {
+    canAudit() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:audit')
+    }
+  },
   created() {
+    // 站内信/列表提示条跳转带来 status 参数
+    const status = this.$route && this.$route.query ? this.$route.query.status : undefined
+    if (status !== undefined && status !== null && status !== '') {
+      this.listQuery.status = Number(status)
+    }
     this.getList()
+    this.loadPendingStats()
   },
   methods: {
     getList() {
@@ -158,8 +190,69 @@ export default {
       this.listQuery.page = page
       this.getList()
     },
+    handleRowAudit(row) {
+      this.$confirm('确认通过「' + (row.sellerName || row.merchantName) + '」的开票档案？通过后该商户即可开票', '审核通过', {
+        type: 'warning',
+        distinguishCancelAndClose: true,
+        confirmButtonText: '通过',
+        cancelButtonText: '驳回'
+      }).then(() => {
+        this.doBatchAudit([row.id], true, '')
+      }).catch(action => {
+        if (action !== 'cancel') return
+        this.$prompt('请填写驳回原因（会显示给提交人）', '审核驳回', {
+          inputValidator: value => (value ? true : '驳回必须填写原因')
+        }).then(({ value }) => {
+          this.doBatchAudit([row.id], false, value)
+        }).catch(() => {})
+      })
+    },
     handleSelectionChange(rows) {
       this.selection = rows || []
+    },
+    loadPendingStats() {
+      pendingCount().then(res => {
+        const data = (res && res.data) || {}
+        this.pendingStats = {
+          pending: Number(data.pending) || 0,
+          oldestDays: Number(data.oldestDays) || 0
+        }
+      }).catch(() => {
+        this.pendingStats = { pending: 0, oldestDays: 0 }
+      })
+    },
+    showPending() {
+      this.listQuery.status = 1
+      this.listQuery.page = 1
+      this.getList()
+    },
+    /** 批量审核：只处理「待审核」的档案 */
+    handleBatchAudit(pass) {
+      const ids = this.selection.filter(r => Number(r.status) === 1).map(r => r.id)
+      if (!ids.length) {
+        this.$message.warning('所选档案都不是「待审核」状态，无需审核')
+        return
+      }
+      if (pass) {
+        this.$confirm('确认通过所选 ' + ids.length + ' 条开票档案？通过后商户即可开票', '批量审核', { type: 'warning' }).then(() => {
+          this.doBatchAudit(ids, true, '')
+        }).catch(() => {})
+        return
+      }
+      this.$prompt('请填写驳回原因（会显示给提交人）', '批量驳回', {
+        inputValidator: value => (value ? true : '驳回必须填写原因')
+      }).then(({ value }) => {
+        this.doBatchAudit(ids, false, value)
+      }).catch(() => {})
+    },
+    doBatchAudit(ids, pass, remark) {
+      auditBatch(ids, pass, remark).then(res => {
+        this.$alert(res.msg || '审核完成', '审核结果', {
+          type: (res.data && res.data.failures && res.data.failures.length) ? 'warning' : 'success'
+        })
+        this.getList()
+        this.loadPendingStats()
+      })
     },
     /** 批量提交审核：只挑「待补全」的档案，失败的会给原因 */
     handleBatchSubmit() {
@@ -175,6 +268,7 @@ export default {
             dangerouslyUseHTMLString: false
           })
           this.getList()
+          this.loadPendingStats()
         })
       }).catch(() => {})
     },
@@ -253,6 +347,37 @@ export default {
 
 .page-alert {
   margin-bottom: 16px;
+}
+
+.pending-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  border-radius: 4px;
+  background: #fdf6ec;
+  border: 1px solid #faecd8;
+}
+
+.pending-bar__icon {
+  color: #e6a23c;
+  font-size: 18px;
+}
+
+.pending-bar__text {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.pending-bar__title {
+  color: #b88230;
+  font-weight: 500;
+}
+
+.pending-bar__desc {
+  color: #909399;
+  font-size: 12px;
 }
 
 .filter-row > .el-button + .el-button {

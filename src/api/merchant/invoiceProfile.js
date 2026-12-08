@@ -45,6 +45,19 @@ export function save(data, remark) {
   })
 }
 
+export function pendingCount() {
+  return request({ url: '/api/web/merchantInvoiceProfile/pendingCount', method: 'get' })
+}
+
+export function auditBatch(ids, pass, remark) {
+  return request({
+    url: '/api/web/merchantInvoiceProfile/auditBatch',
+    method: 'post',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    data: { ids: ids, pass: pass, remark: remark }
+  })
+}
+
 export function batchSubmit(ids) {
   return request({
     url: '/api/web/merchantInvoiceProfile/batchSubmit',
