@@ -72,11 +72,13 @@
         <el-table-column prop="socialCreditCode" label="社会信用代码" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="manageName" label="机构管理员" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="合作模式" align="center" width="110">
+          <template slot-scope="scope">{{ partnerTypeText(scope.row.partnerType) }}</template>
+        </el-table-column>
+        <el-table-column label="开票档案" align="center" width="120">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <el-tag v-if="scope.row.invoiceProfileStatus === null || scope.row.invoiceProfileStatus === undefined" size="mini" type="info">未建档</el-tag>
+            <el-tag v-else :type="invoiceProfileTag(scope.row.invoiceProfileStatus)" size="mini">{{ invoiceProfileText(scope.row.invoiceProfileStatus) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
@@ -84,22 +86,25 @@
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="230">
+        <el-table-column label="操作" align="center" width="180">
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
-                type="primary"
-                size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
-              >编辑</el-button>
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row,true)">详情</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:delete')"
-                type="danger"
-                size="mini"
-                @click="handleDelete(scope.row.id)"
-              >删除</el-button>
+            <div style="display: flex; justify-content: center; align-items: center;">
+              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row, true)">详情</el-button>
+              <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
+                    command="edit"
+                  >编辑商户</el-dropdown-item>
+                  <el-dropdown-item command="invoice">开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:delete')"
+                    command="delete"
+                    divided
+                  >删除商户</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -168,6 +173,28 @@ export default {
     this.getMerchantList()
   },
   methods: {
+    partnerTypeText(type) {
+      return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'
+    },
+    invoiceProfileText(status) {
+      return { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }[Number(status)] || '未建档'
+    },
+    invoiceProfileTag(status) {
+      return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[Number(status)] || 'info'
+    },
+    handleMoreCommand(command, row) {
+      if (command === 'edit') {
+        this.addOrUpdateHandle(row, false)
+        return
+      }
+      if (command === 'invoice') {
+        this.$refs.merchantDialog.openDialog(row, false, 3)
+        return
+      }
+      if (command === 'delete') {
+        this.handleDelete(row.id)
+      }
+    },
     getMerchantList() {
       this.listLoading = true
       getMerchantList(this.listQuery).then(res => {
