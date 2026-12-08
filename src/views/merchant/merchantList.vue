@@ -101,7 +101,7 @@
             <div style="display: flex; justify-content: center; align-items: center;">
               <el-button type="primary" size="mini" @click="toTradeEntryDetail(scope.row)">详情</el-button>
               <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
-                <el-button size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item
                     v-if="btnAuthen.permsVerifAuthention(':operator:merchant:edit')"

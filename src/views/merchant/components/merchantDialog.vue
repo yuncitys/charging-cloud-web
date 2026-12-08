@@ -73,6 +73,12 @@
               </div>
             </el-form-item>
             <el-form-item label="执照有效期至">
+              <template slot="label">
+                执照有效期至
+                <el-tooltip effect="dark" placement="top" content="营业执照到期后合同与开票主体会失效，建议填写到期日；长期有效可留空。">
+                  <i class="el-icon-warning-outline hint-icon" />
+                </el-tooltip>
+              </template>
               <el-date-picker v-model="form.businessLicenceExpire" type="date" value-format="yyyy-MM-dd" placeholder="可不填，长期有效可不填" :disabled="isDetail" style="width: 100%;" />
             </el-form-item>
 
@@ -80,6 +86,12 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="合作模式">
+                  <template slot="label">
+                    合作模式
+                    <el-tooltip effect="dark" placement="top" content="直营：平台自己拓展运营；代理：代理商拓展、按约定分佣；渠道商：渠道合作分成。影响分成与结算优先级，按商务约定填写。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="form.partnerType" clearable placeholder="请选择" :disabled="isDetail" style="width: 100%;">
                     <el-option :value="1" label="直营" />
                     <el-option :value="2" label="代理" />
@@ -89,6 +101,12 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="电费结算方式">
+                  <template slot="label">
+                    电费结算方式
+                    <el-tooltip effect="dark" placement="top" content="电网直供：直接向电网购电；转供电：从物业/业主转供。决定电费发票项目与合规口径，请按实际供电关系选择。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-select v-model="form.settleMode" clearable placeholder="请选择" :disabled="isDetail" style="width: 100%;">
                     <el-option :value="1" label="电网直供" />
                     <el-option :value="2" label="转供电" />
@@ -99,11 +117,23 @@
             <el-row :gutter="16">
               <el-col :span="12">
                 <el-form-item label="平台展示名">
+                  <template slot="label">
+                    平台展示名
+                    <el-tooltip effect="dark" placement="top" content="小程序和充电页展示给司机看的名称，留空则使用商户名称。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-input v-model="form.displayName" maxlength="50" placeholder="小程序/充电页展示名，空则用商户名称" :disabled="isDetail" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
                 <el-form-item label="平台LOGO">
+                  <template slot="label">
+                    平台LOGO
+                    <el-tooltip effect="dark" placement="top" content="小程序和充电页展示的商户标识，建议使用正方形图片（PNG/JPG）。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <div style="display:flex;align-items:center;gap:12px;">
                     <el-upload action="" :show-file-list="false" :http-request="handlePlatformLogoUpload" accept=".jpg,.jpeg,.png">
                       <el-button size="small" :disabled="isDetail">上传</el-button>
@@ -118,6 +148,12 @@
             <el-row :gutter="16">
               <el-col :span="8">
                 <el-form-item label="财务联系人">
+                  <template slot="label">
+                    财务联系人
+                    <el-tooltip effect="dark" placement="top" content="平台给商户开销项票、对账通知会用到这里的联系人、电话和邮箱，建议填财务而不是商户管理员。">
+                      <i class="el-icon-warning-outline hint-icon" />
+                    </el-tooltip>
+                  </template>
                   <el-input v-model="form.financeContactName" placeholder="对接开票/对账的人" :disabled="isDetail" />
                 </el-form-item>
               </el-col>
@@ -132,8 +168,6 @@
                 </el-form-item>
               </el-col>
             </el-row>
-            <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
-              title="合作模式与电费结算方式影响后续开票口径与结算，请与商务确认后填写；财务联系人用于平台开销项票和对账通知。" />
             <el-form-item label="备注" prop="remark">
               <el-input v-model="form.remark" placeholder="请输入备注" type="textarea" :disabled="isDetail"></el-input>
             </el-form-item>
