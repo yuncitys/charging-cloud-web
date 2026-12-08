@@ -222,10 +222,10 @@ export default {
       })
     },
     /** 编辑：列表不再返回密钥，先按 id 取完整详情再打开抽屉 */
-    openEditDrawer(row) {
+    openEditDrawer(row, startStep) {
       getMerchantDetail(row.id).then(res => {
         const data = (res && res.data) || row
-        this.$refs.merchantForm.openDialog(data, false)
+        this.$refs.merchantForm.openDialog(data, false, startStep || 1)
       }).catch(() => {
         this.$message.error('获取商户详情失败')
       })
@@ -240,7 +240,7 @@ export default {
         return
       }
       if (command === 'invoice') {
-        this.$refs.merchantForm.openDialog(row, false, 3)
+        this.openEditDrawer(row, 3)
         return
       }
       if (command === 'delete') {
