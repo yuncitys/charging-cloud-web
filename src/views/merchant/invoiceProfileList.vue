@@ -116,6 +116,7 @@ export default {
       listLoading: false,
       list: [],
       selection: [],
+      exportLoading: false,
       total: 0,
       listQuery: { page: 1, limit: 10, keyword: '', status: undefined },
       statusOptions: [
@@ -177,14 +178,31 @@ export default {
         })
       }).catch(() => {})
     },
-    /** 导出当前筛选结果（当前页） */
+    /** 导出当前筛选结果（按筛选条件取全量） */
     handleExport() {
-      if (!this.list.length) {
-        this.$message.warning('当前没有可导出的数据')
-        return
+      const payload = { page: 1, limit: 500 }
+      if (this.listQuery.keyword) {
+        payload.keyword = this.listQuery.keyword
       }
+      if (this.listQuery.status !== undefined && this.listQuery.status !== null && this.listQuery.status !== '') {
+        payload.status = this.listQuery.status
+      }
+      this.exportLoading = true
+      getProfilePage(payload).then(res => {
+        const list = (res && res.data) || []
+        if (!list.length) {
+          this.$message.warning('当前筛选条件没有可导出的数据')
+          return
+        }
+        this.doExport(list)
+        if ((res && res.count) > list.length) {
+          this.$message.warning('数据超过 500 条，本次只导出前 500 条，请缩小筛选范围')
+        }
+      }).finally(() => { this.exportLoading = false })
+    },
+    doExport(list) {
       const header = ['商户名称', '销方抬头', '纳税人识别号', '纳税人性质', '电费税率', '服务费税率', '开票渠道', '状态', '更新时间']
-      const rows = this.list.map(r => [
+      const rows = list.map(r => [
         r.merchantName || '',
         r.sellerName || '',
         r.sellerTaxNo || '',
