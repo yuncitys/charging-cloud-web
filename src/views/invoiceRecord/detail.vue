@@ -333,6 +333,13 @@ export default {
 
 <style lang="scss" scoped>
 .invoice-detail {
+  .filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
   .amount-highlight {
     color: #0184ff;
     font-size: 18px;

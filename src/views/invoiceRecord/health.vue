@@ -17,7 +17,13 @@
     </div>
 
     <div class="stat-grid">
-      <div v-for="card in cards" :key="card.key" class="stat-card" :class="'stat-card--' + card.tone">
+      <div
+        v-for="card in cards"
+        :key="card.key"
+        class="stat-card"
+        :class="['stat-card--' + card.tone, { 'stat-card--active': activeTab === card.key }]"
+        @click="activeTab = card.key"
+      >
         <div class="stat-card__num">{{ card.count }}</div>
         <div class="stat-card__label">{{ card.label }}</div>
         <div class="stat-card__desc">{{ card.desc }}</div>
@@ -103,7 +109,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="empty-tip" v-if="!loading && !currentRows.length">这一类暂时没有问题 👍</div>
+      <div class="empty-tip" v-if="!loading && !currentRows.length">这一类暂时没有问题</div>
     </div>
   </div>
 </template>
@@ -152,6 +158,13 @@ export default {
         this.loading = false
         if (res && Number(res.code) === 200 && res.data) {
           this.data = Object.assign({}, this.data, res.data)
+          // 自动定位到第一个有问题的类别，避免默认空 tab 挡住真正的问题
+          const counts = this.data.counts || {}
+          const firstProblem = ['missingElements', 'channelIssues', 'authExpiring', 'stuckIssuing']
+            .find(key => Number(counts[key]) > 0)
+          if (firstProblem) {
+            this.activeTab = firstProblem
+          }
         } else {
           this.$message.error((res && res.msg) || '体检失败')
         }
@@ -202,6 +215,8 @@ export default {
 
 .stat-card {
   flex: 1;
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s;
   padding: 18px 20px;
   border-radius: 4px;
   background: #fff;
@@ -219,6 +234,11 @@ export default {
   &--info {
     border-left-color: #909399;
   }
+}
+
+.stat-card--active {
+  box-shadow: 0 4px 16px rgba(31, 35, 41, 0.12);
+  transform: translateY(-1px);
 }
 
 .stat-card__num {

@@ -19,7 +19,7 @@
         </el-select>
         <el-input
           v-model="searchForm.email"
-          style="width: 160px;"
+          style="width: 150px;"
           class="filter-item"
           placeholder="用户邮箱"
           clearable
@@ -30,7 +30,7 @@
           v-model="searchForm.phone"
           maxlength="11"
           minlength="11"
-          style="width: 150px;"
+          style="width: 130px;"
           class="filter-item"
           placeholder="用户电话"
           clearable
@@ -40,7 +40,7 @@
         <el-input
           v-model="searchForm.buyerTaxName"
           maxlength="30"
-          style="width: 170px;"
+          style="width: 160px;"
           class="filter-item"
           placeholder="发票抬头"
           clearable
@@ -50,7 +50,7 @@
         <el-select
           v-model="searchForm.invoiceState"
           placeholder="开票状态"
-          style="width: 150px;"
+          style="width: 120px;"
           class="filter-item"
           clearable
         >
@@ -135,13 +135,12 @@
         align="center"
         show-overflow-tooltip
       ></el-table-column>
-      <el-table-column label="用户信息" align="center">
-        <el-table-column prop="buyerTel" label="手机号" min-width="140" align="center"></el-table-column>
-        <el-table-column prop="buyerEmail" label="收件邮箱" width="220" align="center" show-overflow-tooltip>
-          <template v-slot="scope">
-            <router-link class="font-blue" :to="`/customer/customerinvoice?email=${scope.row.buyerEmail}`">{{ scope.row.buyerEmail }}</router-link>
-          </template>
-        </el-table-column>
+      <el-table-column prop="invoiceState" label="状态" width="110" align="center">
+        <template v-slot="scope">
+          <el-tag :type="getInvoiceClass(scope.row.invoiceState)" effect="dark">
+            {{ getInvoiceState(scope.row.invoiceState) }}
+          </el-tag>
+        </template>
       </el-table-column>
       <el-table-column label="金额信息" align="center">
         <!-- <el-table-column prop="invoiceTaxPrice" label="税额" min-width="110" align="center">
@@ -171,20 +170,13 @@
         </el-table-column>
       </el-table-column>
       <el-table-column label="发票信息" align="center">
-        <el-table-column prop="buyerTaxName" label="发票抬头" min-width="160" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="buyerTaxNum" label="企业税号" min-width="160" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="invoiceNo" label="发票号码" min-width="160" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="buyerTaxName" label="发票抬头" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="buyerTaxNum" label="企业税号" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="invoiceNo" label="发票号码" min-width="150" align="center" show-overflow-tooltip></el-table-column>
         <el-table-column prop="invoiceType" label="发票类型" min-width="100" align="center">
           <template v-slot="scope">
             <el-tag :type="scope.row.invoiceType === 1 || scope.row.invoiceType === '1' ? '' : 'danger'">
               {{ $dict.formatDictLabel('invoice_type', scope.row.invoiceType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="invoiceState" label="状态" min-width="100" align="center">
-          <template v-slot="scope">
-            <el-tag :type="getInvoiceClass(scope.row.invoiceState)" effect="dark">
-              {{ getInvoiceState(scope.row.invoiceState) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -198,8 +190,19 @@
           </template>
         </el-table-column>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="100">
+      <el-table-column label="用户信息" align="center">
+        <el-table-column label="手机号" min-width="140" align="center">
+          <template v-slot="scope">{{ scope.row.buyerTel || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="buyerEmail" label="收件邮箱" width="220" align="center" show-overflow-tooltip>
+          <template v-slot="scope">
+            <router-link class="font-blue" :to="`/customer/customerinvoice?email=${scope.row.buyerEmail}`">{{ scope.row.buyerEmail }}</router-link>
+          </template>
+        </el-table-column>
+      </el-table-column>
+      <el-table-column label="操作" fixed="right" width="160">
         <template v-slot="scope">
+          <el-button type="text" size="mini" icon="el-icon-view" @click="openDetail(scope.row)">详情</el-button>
           <el-dropdown size="mini" type="primary">
             <el-button type="success" size="mini">更多<i class="el-icon-arrow-down el-icon--right"></i></el-button>
             <el-dropdown-menu slot="dropdown">
