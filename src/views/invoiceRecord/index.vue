@@ -1,73 +1,119 @@
 <template>
   <div class="app-container">
-    <div class="filter-container" >
-      <el-select
-        v-model="searchForm.merchantId"
-        placeholder="商户"
-        style="width: 220px;margin-right: 20px;"
-        class="filter-item"
-        filterable
-        remote
-        clearable
-        :remote-method="searchMerchants"
-        :loading="merchantLoading"
-        @change="handleFilter"
-        @focus="searchMerchants('')"
-      >
-        <el-option v-for="item in merchantOptions" :key="item.id" :value="item.id" :label="item.name"></el-option>
-      </el-select>
-      <el-input v-model="searchForm.email" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="用户邮箱" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-input maxlength="11" minlength="11" v-model="searchForm.phone" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="用户电话" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-input maxlength="30" v-model="searchForm.buyerTaxName" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="发票抬头" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-select v-model="searchForm.invoiceState" placeholder="开票状态" style="width: 150px;margin-right: 20px ;" class="filter-item" clearable>
-        <el-option v-for="item in invoiceStateOption" :key="item.value" :value="item.value" :label="item.name"></el-option>
-      </el-select>
-      <el-select v-model="searchForm.invoiceType" placeholder="发票类型" style="width: 150px;margin-right: 20px ;" class="filter-item" clearable>
-        <el-option v-for="item in invoiceTypeList" :key="item.value" :value="item.value" :label="item.label"></el-option>
-      </el-select>
-      <el-date-picker style="margin-right: 20px ;" class="filter-item"
-        v-model="timeRange" type="daterange" @change="timerVal"
-        value-format="yyyy-MM-dd HH:mm:ss" :default-time="['00:00:00', '23:59:59']"
-        start-placeholder="开始日期" end-placeholder="结束日期">
-      </el-date-picker>
-
-      <div style="margin: 15px 0;">
-				<el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleFilter"
-          icon="el-icon-search">
-          查询
-        </el-button>
-        <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-plus" @click="electronInvoice(null, 0)"
-          v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')">
-          批量开票
-        </el-button>
-			</div>
-
-      <div style="display: flex; justify-content: flex-end;">
-        <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="invoiceStatus"
-          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')">登录</el-button>
-        <el-button type="danger" style="margin-right: 20px ;" class="filter-item" @click="queryFaceRecognitionCode(1)"
-          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode')">人脸验证</el-button>
+    <div class="filter-container">
+      <div class="filter-row">
+        <el-select
+          v-model="searchForm.merchantId"
+          placeholder="商户"
+          style="width: 200px;"
+          class="filter-item"
+          filterable
+          remote
+          clearable
+          :remote-method="searchMerchants"
+          :loading="merchantLoading"
+          @change="handleFilter"
+          @focus="searchMerchants('')"
+        >
+          <el-option v-for="item in merchantOptions" :key="item.id" :value="item.id" :label="item.name"></el-option>
+        </el-select>
+        <el-input
+          v-model="searchForm.email"
+          style="width: 160px;"
+          class="filter-item"
+          placeholder="用户邮箱"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-input
+          v-model="searchForm.phone"
+          maxlength="11"
+          minlength="11"
+          style="width: 150px;"
+          class="filter-item"
+          placeholder="用户电话"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-input
+          v-model="searchForm.buyerTaxName"
+          maxlength="30"
+          style="width: 170px;"
+          class="filter-item"
+          placeholder="发票抬头"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-select
+          v-model="searchForm.invoiceState"
+          placeholder="开票状态"
+          style="width: 150px;"
+          class="filter-item"
+          clearable
+        >
+          <el-option v-for="item in invoiceStateOption" :key="item.value" :value="item.value" :label="item.name"></el-option>
+        </el-select>
+        <el-select
+          v-model="searchForm.invoiceType"
+          placeholder="发票类型"
+          style="width: 140px;"
+          class="filter-item"
+          clearable
+        >
+          <el-option v-for="item in invoiceTypeList" :key="item.value" :value="item.value" :label="item.label"></el-option>
+        </el-select>
+        <el-date-picker
+          class="filter-item"
+          v-model="timeRange"
+          type="daterange"
+          @change="timerVal"
+          value-format="yyyy-MM-dd HH:mm:ss"
+          :default-time="['00:00:00', '23:59:59']"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        />
+        <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+      </div>
+      <div class="filter-row filter-row--actions">
+        <el-button
+          type="primary"
+          plain
+          icon="el-icon-plus"
+          @click="electronInvoice(null, 0)"
+          v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
+        >批量开票</el-button>
+        <el-button
+          icon="el-icon-user"
+          @click="invoiceStatus"
+          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"
+        >渠道登录</el-button>
+        <el-button
+          icon="el-icon-camera"
+          @click="queryFaceRecognitionCode(1)"
+          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode')"
+        >人脸验证</el-button>
       </div>
     </div>
 
-    <el-radio-group
-      v-model="searchForm.invoiceState"
-      size="small"
-      style="margin-bottom: 12px;"
-      @change="handleFilter"
-    >
-      <el-radio-button label="">全部</el-radio-button>
-      <el-radio-button
-        v-for="item in invoiceStateOption"
-        :key="item.value"
-        :label="item.value"
-      >{{ item.name }}</el-radio-button>
-    </el-radio-group>
+    <div class="table-card">
+      <el-tabs
+        v-model="activeState"
+        class="status-tabs"
+        @tab-click="handleTabClick"
+      >
+        <el-tab-pane label="全部" name="ALL"></el-tab-pane>
+        <el-tab-pane
+          v-for="item in invoiceStateOption"
+          :key="item.value"
+          :label="item.name"
+          :name="item.value"
+        ></el-tab-pane>
+      </el-tabs>
 
-    <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
+      <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
       <el-table-column type="selection" :selectable="selectable" width="60" align="center"></el-table-column>
       <el-table-column type="index" width="55" label="序号" align="center">
         <template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
@@ -194,10 +240,11 @@
         </template>
       </el-table-column>
     </el-table>
-    <div class="pagination-container">
-      <el-pagination :current-page="searchForm.page" :page-sizes="[10,20,30, 50]" :page-size="searchForm.limit"
-        :total="total" background layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+      <div class="pagination-container">
+        <el-pagination :current-page="searchForm.page" :page-sizes="[10,20,30, 50]" :page-size="searchForm.limit"
+          :total="total" background layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+      </div>
     </div>
 
 
@@ -288,6 +335,7 @@ export default {
       },
       merchantOptions: [],
       merchantLoading: false,
+      activeState: 'ALL',
       searchForm: {
         page: 1,
         limit: 10,
@@ -314,14 +362,20 @@ export default {
       list: [],
     }
   },
+  watch: {
+    'searchForm.invoiceState'(value) {
+      this.activeState = value === '' || value === null || value === undefined ? 'ALL' : String(value)
+    }
+  },
   created() {
     this.getLists()
     this.$dict.getSelectorOptions('invoice_state', { numeric: true }).then(list => {
       // 值统一为字符串：tab 与下拉共用同一份字典，避免「显示文案不一致/类型不匹配」
+      const order = { '0': 0, '20': 1, '2': 2, '22': 3, '4': 4, '30': 5, '3': 6, '32': 7 }
       this.invoiceStateOption = (list || []).map(item => ({
         name: item.label,
         value: String(item.value)
-      }))
+      })).sort((a, b) => (order[a.value] != null ? order[a.value] : 99) - (order[b.value] != null ? order[b.value] : 99))
     })
     this.$dict.getSelectorOptions('invoice_type', { numeric: true }).then(list => {
       this.invoiceTypeList = list || []
@@ -358,6 +412,10 @@ export default {
       }).catch(() => {
         this.merchantLoading = false
       })
+    },
+    handleTabClick(tab) {
+      this.searchForm.invoiceState = tab.name === 'ALL' ? '' : tab.name
+      this.handleFilter()
     },
     handleFilter() {
       this.searchForm.page = 1
@@ -618,4 +676,39 @@ export default {
 
 
 <style lang="scss" scoped>
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-row--actions {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+/* 状态 tab 与表格合成一张卡，避免“标签栏漂浮、列表割裂” */
+.table-card {
+  margin-top: 12px;
+  padding: 8px 16px 16px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.status-tabs ::v-deep .el-tabs__header {
+  margin-bottom: 8px;
+}
+
+.status-tabs ::v-deep .el-tabs__nav-wrap::after {
+  height: 1px;
+  background-color: #ebeef5;
+}
+
+.status-tabs ::v-deep .el-tabs__item {
+  font-size: 14px;
+  height: 44px;
+  line-height: 44px;
+}
 </style>

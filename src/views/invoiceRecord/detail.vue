@@ -80,7 +80,7 @@
       </el-form>
 
       <el-divider content-position="left">票面明细（开票时点快照）</el-divider>
-      <el-table v-loading="lineLoading" :data="lines" size="mini" border>
+      <el-table v-if="lines.length" v-loading="lineLoading" :data="lines" size="mini" border>
         <el-table-column label="费目" width="90" align="center">
           <template slot-scope="scope">{{ scope.row.feeType === 1 ? '电费' : (scope.row.feeType === 2 ? '服务费' : '-') }}</template>
         </el-table-column>
@@ -95,9 +95,6 @@
       </el-table>
       <div v-if="!lineLoading && lineError" class="text-danger" style="padding: 10px 0;">
         票面明细加载失败，请稍后重试或刷新页面。
-      </div>
-      <div v-else-if="!lineLoading && !lines.length" class="text-muted" style="padding: 10px 0;">
-        这张票没有票面明细记录（可能是升级前开出的票，或还没有提交开票）。
       </div>
     </div>
   </div>
