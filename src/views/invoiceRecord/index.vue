@@ -85,11 +85,13 @@
           v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
         >批量开票</el-button>
         <el-button
+          v-if="btnAuthen.permsVerifAuthention(':invoiceRecord:export')"
           icon="el-icon-download"
           :loading="exportLoading"
           @click="exportExcel"
         >导出</el-button>
         <el-button
+          v-if="btnAuthen.permsVerifAuthention(':invoiceHealth:view')"
           icon="el-icon-first-aid-kit"
           @click="$router.push('/finance/invoiceHealth')"
         >开票体检</el-button>
