@@ -1,6 +1,21 @@
 <template>
   <div class="app-container">
     <div class="filter-container" >
+      <el-select
+        v-model="searchForm.merchantId"
+        placeholder="商户"
+        style="width: 220px;margin-right: 20px;"
+        class="filter-item"
+        filterable
+        remote
+        clearable
+        :remote-method="searchMerchants"
+        :loading="merchantLoading"
+        @change="handleFilter"
+        @focus="searchMerchants('')"
+      >
+        <el-option v-for="item in merchantOptions" :key="item.id" :value="item.id" :label="item.name"></el-option>
+      </el-select>
       <el-input v-model="searchForm.email" style="width: 150px;margin-right: 20px ;" class="filter-item"
         placeholder="用户邮箱" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
       <el-input maxlength="11" minlength="11" v-model="searchForm.phone" style="width: 150px;margin-right: 20px ;" class="filter-item"
@@ -38,13 +53,34 @@
       </div>
     </div>
 
+    <el-radio-group
+      v-model="searchForm.invoiceState"
+      size="small"
+      style="margin-bottom: 12px;"
+      @change="handleFilter"
+    >
+      <el-radio-button label="">全部</el-radio-button>
+      <el-radio-button label="0">待开票</el-radio-button>
+      <el-radio-button label="20">开票中</el-radio-button>
+      <el-radio-button label="22">开票失败</el-radio-button>
+      <el-radio-button label="2">已完成</el-radio-button>
+      <el-radio-button label="3">已冲红</el-radio-button>
+    </el-radio-group>
+
     <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
       <el-table-column type="selection" :selectable="selectable" width="60" align="center"></el-table-column>
       <el-table-column type="index" width="55" label="序号" align="center">
         <template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
       </el-table-column>
+      <el-table-column
+        prop="merchantName"
+        label="商户"
+        min-width="180"
+        align="center"
+        show-overflow-tooltip
+      ></el-table-column>
       <el-table-column label="用户信息" align="center">
-        <el-table-column prop="buyerTel" label="手机号" min-width="120" align="center"></el-table-column>
+        <el-table-column prop="buyerTel" label="手机号" min-width="140" align="center"></el-table-column>
         <el-table-column prop="buyerEmail" label="收件邮箱" width="220" align="center" show-overflow-tooltip>
           <template v-slot="scope">
             <router-link class="font-blue" :to="`/customer/customerinvoice?email=${scope.row.buyerEmail}`">{{ scope.row.buyerEmail }}</router-link>
@@ -98,7 +134,13 @@
         </el-table-column>
         <el-table-column prop="createTime" label="申请时间" width="140" align="center"/>
         <el-table-column prop="invoiceTime" label="开票时间" width="140" align="center"/>
-        <el-table-column prop="invoiceRote" label="备注" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column label="失败原因 / 备注" min-width="180" align="center" show-overflow-tooltip>
+          <template v-slot="scope">
+            <span :class="{ 'text-danger': scope.row.invoiceState === '22' || scope.row.invoiceState === '32' }">
+              {{ scope.row.invoiceRote || '-' }}
+            </span>
+          </template>
+        </el-table-column>
       </el-table-column>
       <el-table-column label="操作" fixed="right" width="100">
         <template v-slot="scope">
@@ -231,6 +273,7 @@
 </template>
 <script>
 import Countdown from '@/components/Countdown'
+import { getMerchantList } from '@/api/merchant/merchant'
 import { 
   isLogin, 
   resendPush, 
@@ -274,9 +317,12 @@ export default {
       ticketRow: null,
       ticketLines: [],
       ticketLoadFailed: false,
+      merchantOptions: [],
+      merchantLoading: false,
       searchForm: {
         page: 1,
         limit: 10,
+        merchantId: '',
         phone: '',
         email: '',
         buyerTaxName: '',
@@ -346,6 +392,15 @@ export default {
     handleCurrentChange(val) {
       this.searchForm.page = val
       this.getLists()
+    },
+    searchMerchants(keyword) {
+      this.merchantLoading = true
+      getMerchantList({ page: 1, limit: 50, name: keyword || '' }).then(res => {
+        this.merchantLoading = false
+        this.merchantOptions = ((res && res.data) || []).map(item => ({ id: item.id, name: item.name }))
+      }).catch(() => {
+        this.merchantLoading = false
+      })
     },
     handleFilter() {
       this.searchForm.page = 1
@@ -519,6 +574,10 @@ export default {
         }else{
           this.$message.error(res.msg)
         }
+        // 开票会改变状态，刷新列表并清空勾选，避免用旧数据重复提交
+        this.getLists()
+        this.selectRow = []
+        this.tableKey++
       })
     },
     updateInvoiceInfo(id){
