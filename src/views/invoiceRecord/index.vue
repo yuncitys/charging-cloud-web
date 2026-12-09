@@ -80,7 +80,6 @@
       <div class="filter-row filter-row--actions">
         <el-button
           type="primary"
-          plain
           icon="el-icon-plus"
           @click="electronInvoice(null, 0)"
           v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
