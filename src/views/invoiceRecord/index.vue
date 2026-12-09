@@ -200,9 +200,10 @@
           </template>
         </el-table-column>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="160">
+      <el-table-column label="操作" fixed="right" width="210">
         <template v-slot="scope">
-          <el-button type="text" size="mini" icon="el-icon-view" @click="openDetail(scope.row)">详情</el-button>
+          <div class="row-actions">
+          <el-button type="primary" size="mini" icon="el-icon-view" @click="openDetail(scope.row)">详情</el-button>
           <el-dropdown size="mini" type="primary">
             <el-button type="success" size="mini">更多<i class="el-icon-arrow-down el-icon--right"></i></el-button>
             <el-dropdown-menu slot="dropdown">
@@ -250,6 +251,7 @@
               </el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -706,6 +708,17 @@ export default {
 
 
 <style lang="scss" scoped>
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.row-actions .el-button {
+  margin-left: 0;
+}
+
 .filter-row {
   display: flex;
   flex-wrap: wrap;

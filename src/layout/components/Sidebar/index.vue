@@ -69,8 +69,9 @@ export default {
   // 监听执行
   watch: {
     $route(route) {
-      const paths = this.$route.path
-      this.activeMenu = paths
+      // 详情/隐藏页用 authFollow 高亮父菜单，避免侧边栏停留在上一页
+      const meta = (route && route.meta) || {}
+      this.activeMenu = meta.authFollow || meta.activeMenu || (route && route.path) || ''
     }
   },
   created() {
@@ -81,8 +82,9 @@ export default {
     } else {
       this.$store.commit('permission/setLeftMeunList', [])
     }
-    // this.activeMenu = window.sessionStorage.getItem("activeMenu");
-    this.activeMenu = window.localStorage.getItem('activeMenu') || this.$route.path
+    // 以当前路由为准（详情页跟随父菜单），不要用 localStorage 里的旧值，否则刷新后高亮会错
+    const meta = this.$route.meta || {}
+    this.activeMenu = meta.authFollow || meta.activeMenu || this.$route.path
   },
   methods: {
     handleMenuSelect(index) {
