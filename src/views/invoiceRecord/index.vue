@@ -85,6 +85,10 @@
           v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
         >批量开票</el-button>
         <el-button
+          icon="el-icon-first-aid-kit"
+          @click="$router.push('/finance/invoiceHealth')"
+        >开票体检</el-button>
+        <el-button
           icon="el-icon-user"
           @click="invoiceStatus"
           v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"

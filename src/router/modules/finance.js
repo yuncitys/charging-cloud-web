@@ -222,6 +222,17 @@ export default [
     }
   },
   {
+    path: '/finance/invoiceHealth',
+    component: () => import('@/views/invoiceRecord/health'),
+    name: 'invoiceHealth',
+    hidden: true,
+    meta: {
+      title: '开票体检',
+      icon: 'el-icon-first-aid-kit',
+      authFollow: '/finance/invoiceRecord'
+    }
+  },
+  {
     path: '/finance/merchantInvoiceProfile',
     component: () => import('@/views/merchant/invoiceProfileList'),
     name: 'merchantInvoiceProfile',

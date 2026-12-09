@@ -122,6 +122,14 @@ export function page(data) {
   })
 }
 
+/** 开票体检汇总（档案缺要素/渠道不可用/授权临期/卡单） */
+export function getInvoiceHealth() {
+  return request({
+    url: '/api/web/invoiceHealth/overview',
+    method: 'get'
+  })
+}
+
 /** 开票记录详情（含商户名） */
 export function getInvoiceRecordInfo(id) {
   return request({

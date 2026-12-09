@@ -3,6 +3,38 @@
     <div class="filter-container">
       <el-button type="primary" icon="el-icon-back" @click="handleBack">返回</el-button>
       <el-button
+        v-if="canIssue"
+        type="primary"
+        icon="el-icon-s-promotion"
+        style="margin-left: 12px;"
+        :loading="acting"
+        @click="handleIssue"
+      >{{ isRetry ? '重新开票' : '开票' }}</el-button>
+      <el-button
+        v-if="isIssuing"
+        type="warning"
+        icon="el-icon-refresh"
+        style="margin-left: 12px;"
+        :loading="acting"
+        @click="handleUpdateIssue"
+      >更新开票信息</el-button>
+      <el-button
+        v-if="isRedIssuing"
+        type="warning"
+        icon="el-icon-refresh"
+        style="margin-left: 12px;"
+        :loading="acting"
+        @click="handleUpdateRed"
+      >更新冲红信息</el-button>
+      <el-button
+        v-if="canResend"
+        type="success"
+        icon="el-icon-message"
+        style="margin-left: 12px;"
+        :loading="acting"
+        @click="handleResend"
+      >重发给用户</el-button>
+      <el-button
         v-if="detail.invoicePdfUrl"
         type="success"
         icon="el-icon-download"
@@ -28,7 +60,7 @@
           <el-col :span="12"><el-form-item label="开票时间"><span>{{ timeText(detail.invoiceTime) }}</span></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="开票流水号"><span class="mono">{{ text(detail.invoiceSerialNo) }}</span></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="渠道单号"><span class="mono">{{ text(detail.invoiceOrderNum) }}</span></el-form-item></el-col>
-          <el-col :span="24" v-if="detail.invoiceRote">
+          <el-col v-if="detail.invoiceRote" :span="24">
             <el-form-item label="失败原因 / 备注">
               <span :class="isFailed ? 'text-danger' : ''">{{ detail.invoiceRote }}</span>
             </el-form-item>
@@ -101,10 +133,17 @@
 </template>
 
 <script>
-import { getInvoiceRecordInfo, invoiceRecordLines } from '@/api/invoice'
+import {
+  getInvoiceRecordInfo,
+  invoiceRecordLines,
+  electronInvoiceById,
+  updateElectron,
+  updateRedApplyElectron,
+  resendPush
+} from '@/api/invoice'
 
 export default {
-  name: 'invoiceRecordDetail',
+  name: 'InvoiceRecordDetail',
   data() {
     return {
       id: '',
@@ -112,7 +151,8 @@ export default {
       detail: {},
       lines: [],
       lineLoading: false,
-      lineError: false
+      lineError: false,
+      acting: false
     }
   },
   computed: {
@@ -128,6 +168,23 @@ export default {
       if (state === '22' || state === '32') return 'danger'
       if (state === '3' || state === '4') return 'info'
       return 'primary'
+    },
+    canIssue() {
+      const state = String(this.detail.invoiceState)
+      if (state !== '0' && state !== '22') return false
+      return this.btnAuthen && this.btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')
+    },
+    isRetry() {
+      return String(this.detail.invoiceState) === '22'
+    },
+    isIssuing() {
+      return String(this.detail.invoiceState) === '20'
+    },
+    isRedIssuing() {
+      return String(this.detail.invoiceState) === '30'
+    },
+    canResend() {
+      return String(this.detail.invoiceState) === '2'
     },
     isFailed() {
       const state = String(this.detail.invoiceState)
@@ -158,7 +215,7 @@ export default {
       this.loading = true
       getInvoiceRecordInfo(this.id).then(res => {
         this.loading = false
-        if (res && res.code == 200) {
+        if (res && Number(res.code) === 200) {
           this.detail = res.data || {}
         } else {
           this.$message.error((res && res.msg) || '加载失败')
@@ -180,6 +237,73 @@ export default {
       }).finally(() => {
         this.lineLoading = false
       })
+    },
+    handleIssue() {
+      const action = this.isRetry ? '重新开票' : '开票'
+      this.$confirm(`确认对发票 ${this.detail.invoiceNo || this.detail.invoiceSerialNo || this.id} 执行${action}？`, action, {
+        type: 'warning'
+      }).then(() => {
+        this.acting = true
+        electronInvoiceById([this.id]).then(res => {
+          this.acting = false
+          if (res && Number(res.code) === 200) {
+            this.$message.success(res.msg || `${action}已提交`)
+            this.loadAll()
+          } else {
+            this.$message.error((res && res.msg) || `${action}失败`)
+          }
+        }).catch(() => {
+          this.acting = false
+          this.$message.error(`${action}失败，请稍后重试`)
+        })
+      }).catch(() => {})
+    },
+    handleUpdateIssue() {
+      this.acting = true
+      updateElectron(this.id).then(res => {
+        this.acting = false
+        if (res && Number(res.code) === 200) {
+          this.$message.success(res.msg || '更新成功')
+          this.loadAll()
+        } else {
+          this.$message.error((res && res.msg) || '更新失败')
+        }
+      }).catch(() => {
+        this.acting = false
+        this.$message.error('更新失败，请稍后重试')
+      })
+    },
+    handleUpdateRed() {
+      this.acting = true
+      updateRedApplyElectron(this.id).then(res => {
+        this.acting = false
+        if (res && Number(res.code) === 200) {
+          this.$message.success(res.msg || '更新成功')
+          this.loadAll()
+        } else {
+          this.$message.error((res && res.msg) || '更新失败')
+        }
+      }).catch(() => {
+        this.acting = false
+        this.$message.error('更新失败，请稍后重试')
+      })
+    },
+    handleResend() {
+      this.$confirm('确认重新把发票发送给用户（邮箱/渠道）？', '重发发票', { type: 'warning' }).then(() => {
+        this.acting = true
+        resendPush(this.id).then(res => {
+          this.acting = false
+          if (res && Number(res.code) === 200) {
+            this.$message.success(res.msg || '已提交重发')
+            this.loadAll()
+          } else {
+            this.$message.error((res && res.msg) || '重发失败')
+          }
+        }).catch(() => {
+          this.acting = false
+          this.$message.error('重发失败，请稍后重试')
+        })
+      }).catch(() => {})
     },
     downloadPdf() {
       if (!this.detail.invoicePdfUrl) {
