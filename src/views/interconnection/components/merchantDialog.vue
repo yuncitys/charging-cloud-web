@@ -156,7 +156,7 @@
         :closable="false"
         show-icon
         style="margin-bottom: 16px;"
-        title="与平台商户一致：维护销方抬头与税率，审核通过后该商户才能给司机开票；渠道为平台统一配置，无需重复维护。"
+        title="与平台商户一致：维护销方抬头与税率；保存后档案为「待审核/待补全」，审核通过后该商户才能给司机开票。渠道为平台统一配置，无需重复维护。"
       />
       <el-form-item label="纳税人性质">
         <template slot="label">

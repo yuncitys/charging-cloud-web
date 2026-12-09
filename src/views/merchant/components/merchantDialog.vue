@@ -176,7 +176,7 @@
             <el-alert v-if="invoiceProfileLoaded === false" type="warning" :closable="false" show-icon style="margin-bottom: 12px;"
               title="该商户的开票档案读取失败，本次保存只会更新商户信息；请稍后到「发票管理 → 商户开票档案」维护。" />
             <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
-              title="可按商户维护开票信息（纳税人性质与税率），审核通过后生效；渠道为平台级配置，无需在此重复维护。" />
+              title="可按商户维护开票信息（纳税人性质与税率）；保存后档案为「待审核/待补全」，审核通过前司机无法开票。渠道为平台级配置，无需在此重复维护。" />
             <el-form-item label="纳税人性质">
               <template slot="label">
                 纳税人性质

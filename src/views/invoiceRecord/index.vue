@@ -85,6 +85,11 @@
           v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
         >批量开票</el-button>
         <el-button
+          icon="el-icon-download"
+          :loading="exportLoading"
+          @click="exportExcel"
+        >导出</el-button>
+        <el-button
           icon="el-icon-first-aid-kit"
           @click="$router.push('/finance/invoiceHealth')"
         >开票体检</el-button>
@@ -299,7 +304,9 @@
 <script>
 import Countdown from '@/components/Countdown'
 import { getMerchantList } from '@/api/merchant/merchant'
+import { parseTime } from '@/utils/index'
 import { 
+  exportInvoiceRecords,
   isLogin, 
   resendPush, 
   getMobilePhone, 
@@ -328,6 +335,7 @@ export default {
       dialogLoginVisible: false,
       dialogFaceVisible: false,
       downloadLoading: false,
+      exportLoading: false,
       QRCodeImg: null,
       verificationFlag:0,
       loadingFlag:false,
@@ -672,6 +680,20 @@ export default {
     },
     exportExcel() {
       this.exportLoading = true
+      exportInvoiceRecords(this.searchForm).then(res => {
+        this.exportLoading = false
+        const blob = new Blob([res], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        const link = document.createElement('a')
+        link.href = window.URL.createObjectURL(blob)
+        link.download = '开票记录_' + parseTime(new Date(), '{y}{m}{d}{h}{i}') + '.xlsx'
+        link.click()
+        window.URL.revokeObjectURL(link.href)
+      }).catch(() => {
+        this.exportLoading = false
+        this.$message.error('导出失败，请稍后重试')
+      })
     }
   }
 }
