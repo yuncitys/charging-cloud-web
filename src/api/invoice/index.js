@@ -122,6 +122,14 @@ export function page(data) {
   })
 }
 
+/** 开票记录详情（含商户名） */
+export function getInvoiceRecordInfo(id) {
+  return request({
+    url: '/api/web/invoiceRecord/' + id,
+    method: 'get'
+  })
+}
+
 /** 票面行快照（开票时点的税率/税收编码/金额） */
 export function invoiceRecordLines(id) {
   return request({

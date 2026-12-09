@@ -211,6 +211,17 @@ export default [
     }
   },
   {
+    path: '/finance/invoiceRecordDetail/:id',
+    component: () => import('@/views/invoiceRecord/detail'),
+    name: 'invoiceRecordDetail',
+    hidden: true,
+    meta: {
+      title: '开票详情',
+      icon: 'el-icon-document',
+      authFollow: '/finance/invoiceRecord'
+    }
+  },
+  {
     path: '/finance/merchantInvoiceProfile',
     component: () => import('@/views/merchant/invoiceProfileList'),
     name: 'merchantInvoiceProfile',

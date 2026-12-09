@@ -60,11 +60,11 @@
       @change="handleFilter"
     >
       <el-radio-button label="">全部</el-radio-button>
-      <el-radio-button label="0">待开票</el-radio-button>
-      <el-radio-button label="20">开票中</el-radio-button>
-      <el-radio-button label="22">开票失败</el-radio-button>
-      <el-radio-button label="2">已完成</el-radio-button>
-      <el-radio-button label="3">已冲红</el-radio-button>
+      <el-radio-button
+        v-for="item in invoiceStateOption"
+        :key="item.value"
+        :label="item.value"
+      >{{ item.name }}</el-radio-button>
     </el-radio-group>
 
     <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
@@ -178,9 +178,9 @@
                 </el-button>
               </el-dropdown-item>
               <el-dropdown-item>
-                <el-button size="mini" type="text" icon="el-icon-document"
-                  @click="openTicketDetail(scope.row)"
-                >票面明细
+                <el-button size="mini" type="text" icon="el-icon-view"
+                  @click="openDetail(scope.row)"
+                >发票详情
                 </el-button>
               </el-dropdown-item>
               <el-dropdown-item v-if="(scope.row.invoiceState === '2' || scope.row.invoiceState === '32') && scope.row.invoiceType === 1">
@@ -200,31 +200,6 @@
         @size-change="handleSizeChange" @current-change="handleCurrentChange" />
     </div>
 
-    <el-dialog title="票面明细" :visible.sync="ticketDialogVisible" width="780px">
-      <div v-if="ticketRow" style="margin-bottom: 12px; color: #606266; line-height: 1.8;">
-        <div>发票号：{{ ticketRow.invoiceNo || '-' }}　｜　抬头：{{ ticketRow.buyerTaxName || '-' }}</div>
-        <div>票面金额：{{ fenToYuan(ticketRow.invoicePrice) }} 元　｜　开票状态：{{ invoiceStateText(ticketRow.invoiceState) }}</div>
-      </div>
-      <el-table v-loading="ticketLoading" :data="ticketLines" size="mini" border>
-        <el-table-column label="费目" width="90" align="center">
-          <template slot-scope="scope">{{ scope.row.feeType === 1 ? '电费' : (scope.row.feeType === 2 ? '服务费' : '-') }}</template>
-        </el-table-column>
-        <el-table-column prop="goodsName" label="票面名称" width="110" />
-        <el-table-column label="税率" width="80" align="center">
-          <template slot-scope="scope">{{ scope.row.taxRate != null ? scope.row.taxRate + '%' : '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="taxCode" label="发票项目（税收分类编码）" min-width="210" show-overflow-tooltip />
-        <el-table-column prop="amount" label="含税金额(元)" width="120" align="right" />
-        <el-table-column prop="amountExTax" label="不含税(元)" width="110" align="right" />
-        <el-table-column prop="amountTax" label="税额(元)" width="100" align="right" />
-      </el-table>
-      <div v-if="!ticketLoading && ticketLoadFailed" style="color: #f56c6c; padding: 10px 0;">
-        票面明细加载失败，请稍后重试或刷新页面。
-      </div>
-      <div v-else-if="!ticketLoading && !ticketLines.length" style="color: #909399; padding: 10px 0;">
-        这张票没有票面明细记录（可能是升级前开出的票，或还没有提交开票）。
-      </div>
-    </el-dialog>
 
     <redApplyInvoice ref="redApplyInvoice"></redApplyInvoice>
 
@@ -286,7 +261,6 @@ import {
   updateElectron,
   updateRedApplyElectron,
   page as getList,
-  invoiceRecordLines,
 } from '@/api/invoice'
 import redApplyInvoice from './components/redApplyInvoice'
 
@@ -312,11 +286,6 @@ export default {
         account: null,
         sms: null
       },
-      ticketDialogVisible: false,
-      ticketLoading: false,
-      ticketRow: null,
-      ticketLines: [],
-      ticketLoadFailed: false,
       merchantOptions: [],
       merchantLoading: false,
       searchForm: {
@@ -348,9 +317,10 @@ export default {
   created() {
     this.getLists()
     this.$dict.getSelectorOptions('invoice_state', { numeric: true }).then(list => {
+      // 值统一为字符串：tab 与下拉共用同一份字典，避免「显示文案不一致/类型不匹配」
       this.invoiceStateOption = (list || []).map(item => ({
         name: item.label,
-        value: item.value
+        value: String(item.value)
       }))
     })
     this.$dict.getSelectorOptions('invoice_type', { numeric: true }).then(list => {
@@ -358,21 +328,8 @@ export default {
     })
   },
   methods: {
-    /** 票面明细：开票时点固化的税率/税收编码/金额 */
-    openTicketDetail(row) {
-      this.ticketRow = row
-      this.ticketLines = []
-      this.ticketLoadFailed = false
-      this.ticketDialogVisible = true
-      this.ticketLoading = true
-      invoiceRecordLines(row.id).then(res => {
-        this.ticketLines = (res && res.data) || []
-      }).catch(() => {
-        this.ticketLines = []
-        this.ticketLoadFailed = true
-      }).finally(() => {
-        this.ticketLoading = false
-      })
+    openDetail(row) {
+      this.$router.push(`/finance/invoiceRecordDetail/${row.id}`)
     },
     invoiceStateText(state) {
       return {
@@ -626,9 +583,9 @@ export default {
     getInvoiceState(state) {
       const invoiceStateOption = this.invoiceStateOption
       const stateItem = invoiceStateOption.filter(item => {
-        return item.value === Number(state)
+        return String(item.value) === String(state)
       })
-      return stateItem[0].name
+      return stateItem.length ? stateItem[0].name : '-'
     },
     getInvoiceByApi(pdfUrl) {
       window.location.href = pdfUrl
