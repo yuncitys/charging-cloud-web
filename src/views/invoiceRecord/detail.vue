@@ -27,6 +27,15 @@
         @click="handleUpdateRed"
       >更新冲红信息</el-button>
       <el-button
+        v-if="canReject"
+        type="danger"
+        plain
+        icon="el-icon-close"
+        style="margin-left: 12px;"
+        :loading="acting"
+        @click="handleReject"
+      >驳回</el-button>
+      <el-button
         v-if="canResend"
         type="success"
         icon="el-icon-message"
@@ -139,7 +148,8 @@ import {
   electronInvoiceById,
   updateElectron,
   updateRedApplyElectron,
-  resendPush
+  resendPush,
+  rejectInvoiceRecord
 } from '@/api/invoice'
 
 export default {
@@ -167,6 +177,7 @@ export default {
       if (state === '20' || state === '30') return 'warning'
       if (state === '22' || state === '32') return 'danger'
       if (state === '3' || state === '4') return 'info'
+      if (state === '5') return 'danger'
       return 'primary'
     },
     canIssue() {
@@ -182,6 +193,11 @@ export default {
     },
     isRedIssuing() {
       return String(this.detail.invoiceState) === '30'
+    },
+    canReject() {
+      const state = String(this.detail.invoiceState)
+      if (state !== '0' && state !== '22') return false
+      return this.btnAuthen && this.btnAuthen.permsVerifAuthention(':invoiceRecord:reject')
     },
     canResend() {
       return String(this.detail.invoiceState) === '2'
@@ -287,6 +303,32 @@ export default {
         this.acting = false
         this.$message.error('更新失败，请稍后重试')
       })
+    },
+    handleReject() {
+      this.$prompt('请填写驳回原因（会展示给用户）', '驳回开票申请', {
+        inputType: 'textarea',
+        inputPlaceholder: '2~200 字',
+        inputValidator: (value) => {
+          const text = (value || '').trim()
+          if (text.length < 2) return '驳回原因至少 2 个字'
+          if (text.length > 200) return '驳回原因最多 200 个字'
+          return true
+        }
+      }).then(({ value }) => {
+        this.acting = true
+        rejectInvoiceRecord({ id: this.id, reason: value.trim() }).then(res => {
+          this.acting = false
+          if (res && Number(res.code) === 200) {
+            this.$message.success(res.msg || '已驳回')
+            this.loadAll()
+          } else {
+            this.$message.error((res && res.msg) || '驳回失败')
+          }
+        }).catch(() => {
+          this.acting = false
+          this.$message.error('驳回失败，请稍后重试')
+        })
+      }).catch(() => {})
     },
     handleResend() {
       this.$confirm('确认重新把发票发送给用户（邮箱/渠道）？', '重发发票', { type: 'warning' }).then(() => {

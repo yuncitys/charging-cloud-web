@@ -213,6 +213,12 @@
                   >开票
                 </el-button>
               </el-dropdown-item>
+              <el-dropdown-item v-if="(scope.row.invoiceState === '0' || scope.row.invoiceState === '22')">
+                <el-button size="mini" type="text" icon="el-icon-close"
+                  @click="rejectInvoice(scope.row)" v-if="btnAuthen.permsVerifAuthention(':invoiceRecord:reject')"
+                  >驳回
+                </el-button>
+              </el-dropdown-item>
               <el-dropdown-item v-if="scope.row.invoiceState === '20'">
                 <el-button size="mini" type="text" icon="el-icon-refresh"
                   @click="updateInvoiceInfo(scope.row.id)" v-if="btnAuthen.permsVerifAuthention(':invoice:updateElectron')"
@@ -311,6 +317,7 @@
 <script>
 import Countdown from '@/components/Countdown'
 import { getMerchantList } from '@/api/merchant/merchant'
+import { rejectInvoiceRecord } from '@/api/invoice'
 import { parseTime } from '@/utils/index'
 import { 
   exportInvoiceRecords,
@@ -613,6 +620,27 @@ export default {
         this.tableKey++
       })
     },
+    rejectInvoice(row) {
+      this.$prompt('请填写驳回原因（会展示给用户）', '驳回开票申请', {
+        inputType: 'textarea',
+        inputPlaceholder: '2~200 字',
+        inputValidator: (value) => {
+          const text = (value || '').trim()
+          if (text.length < 2) return '驳回原因至少 2 个字'
+          if (text.length > 200) return '驳回原因最多 200 个字'
+          return true
+        }
+      }).then(({ value }) => {
+        rejectInvoiceRecord({ id: row.id, reason: value.trim() }).then(res => {
+          if (res && Number(res.code) === 200) {
+            this.$message.success(res.msg || '已驳回')
+            this.getLists()
+          } else {
+            this.$message.error((res && res.msg) || '驳回失败')
+          }
+        })
+      }).catch(() => {})
+    },
     updateInvoiceInfo(id){
       updateElectron(id).then(res => {
         if(res.code == 200){
@@ -645,7 +673,8 @@ export default {
           break
         case '22':
         case '32':
-          stateText = 'info'
+        case '5':
+          stateText = 'danger'
           break
         case '3':
         case '30':

@@ -22,9 +22,17 @@ export function readAdminMessage(id) {
   })
 }
 
-export function readAllAdminMessages() {
+export function getUnreadMessageStats() {
+  return request({
+    url: '/api/web/admin-messages/unread-stats',
+    method: 'get'
+  })
+}
+
+export function readAllAdminMessages(params) {
   return request({
     url: '/api/web/admin-messages/read-all',
-    method: 'post'
+    method: 'post',
+    params
   })
 }

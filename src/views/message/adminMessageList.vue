@@ -2,9 +2,12 @@
   <div class="app-container admin-message-list">
     <div class="admin-message-list__toolbar">
       <el-tabs v-model="activeTab" class="admin-message-list__tabs" @tab-click="handleTab">
-        <el-tab-pane v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.label" />
+        <el-tab-pane v-for="tab in tabs" :key="tab.name" :name="tab.name">
+          <span slot="label">{{ tab.label }}<template v-if="unreadOf(tab)"> ({{ unreadOf(tab) }})</template></span>
+        </el-tab-pane>
       </el-tabs>
-      <el-button size="mini" icon="el-icon-finished" :loading="readingAll" :disabled="!unreadCount" @click="readAll">全部已读</el-button>
+      <el-switch v-model="unreadOnly" active-text="只看未读" style="margin-right: 16px;" @change="handleTab" />
+      <el-button size="mini" icon="el-icon-finished" :loading="readingAll" :disabled="!unreadCount" @click="readAll">当前分类已读</el-button>
     </div>
 
     <el-table
@@ -54,14 +57,16 @@
 </template>
 
 <script>
-import { getUnreadMessageCount, pageAdminMessages, readAdminMessage, readAllAdminMessages } from '@/api/message/adminMessage'
+import { getUnreadMessageStats, pageAdminMessages, readAdminMessage, readAllAdminMessages } from '@/api/message/adminMessage'
 import { parseTime } from '@/utils/index'
 import { adminMessageRoute, ADMIN_MESSAGE_CHANGED } from '@/utils/adminMessageRoute'
 
 const TABS = [
-  { name: 'all', label: '全部', readFlag: undefined },
-  { name: 'unread', label: '未读', readFlag: 0 },
-  { name: 'read', label: '已读', readFlag: 1 }
+  { name: 'all', label: '全部' },
+  { name: 'AUDIT', label: '审核通知', category: 'AUDIT' },
+  { name: 'INVOICE', label: '开票通知', category: 'INVOICE' },
+  { name: 'PLATFORM', label: '平台通知', category: 'PLATFORM' },
+  { name: 'FAULT', label: '故障工单', category: 'FAULT' }
 ]
 
 export default {
@@ -74,6 +79,8 @@ export default {
       readingAll: false,
       readingIds: [],
       unreadCount: 0,
+      unreadByCategory: {},
+      unreadOnly: false,
       activatedOnce: false,
       listSeq: 0,
       list: [],
@@ -99,7 +106,8 @@ export default {
     getList() {
       const params = { page: this.listQuery.page, limit: this.listQuery.limit }
       const tab = TABS.find(item => item.name === this.activeTab)
-      if (tab && tab.readFlag !== undefined) params.readFlag = tab.readFlag
+      if (tab && tab.category) params.category = tab.category
+      if (this.unreadOnly) params.readFlag = 0
       const seq = ++this.listSeq
       this.listLoading = true
       this.loadUnreadCount()
@@ -119,9 +127,17 @@ export default {
       })
     },
     loadUnreadCount() {
-      getUnreadMessageCount().then(res => {
-        if (res && Number(res.code) === 200) this.unreadCount = Number(res.data) || 0
+      getUnreadMessageStats().then(res => {
+        if (res && Number(res.code) === 200 && res.data) {
+          this.unreadCount = Number(res.data.total) || 0
+          this.unreadByCategory = res.data.byCategory || {}
+        }
       }).catch(() => {})
+    },
+    unreadOf(tab) {
+      if (!tab) return 0
+      if (!tab.category) return this.unreadCount
+      return Number(this.unreadByCategory[tab.category]) || 0
     },
     handleTab() {
       this.listQuery.page = 1
@@ -172,11 +188,13 @@ export default {
       }).catch(done)
     },
     readAll() {
+      const tab = TABS.find(item => item.name === this.activeTab)
+      const params = tab && tab.category ? { category: tab.category } : {}
       this.readingAll = true
-      readAllAdminMessages().then(res => {
+      readAllAdminMessages(params).then(res => {
         this.readingAll = false
         if (res && Number(res.code) === 200) {
-          this.$message.success('已全部标为已读')
+          this.$message.success(tab && tab.category ? '当前分类已全部标为已读' : '已全部标为已读')
           this.notifyChanged()
           return
         }

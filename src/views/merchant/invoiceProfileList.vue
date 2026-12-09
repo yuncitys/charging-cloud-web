@@ -15,7 +15,7 @@
         <div class="pending-bar__title">
           有 {{ pendingStats.pending }} 条开票档案待审核<template v-if="pendingStats.oldestDays > 0">（最久已等 {{ pendingStats.oldestDays }} 天）</template>
         </div>
-        <div class="pending-bar__desc">商户提交后需审核通过才能给司机开票</div>
+        <div class="pending-bar__desc">商户提交后需审核通过才能给司机开票<template v-if="pendingStats.pendingConfirm > 0">；另有 {{ pendingStats.pendingConfirm }} 个档案等待商户确认</template></div>
       </div>
       <el-button type="warning" size="mini" @click="showPending">去处理</el-button>
     </div>
@@ -74,7 +74,7 @@
       <el-table-column label="状态" width="140" align="center">
         <template slot="header">
           状态
-          <el-tooltip effect="dark" placement="top" content="待补全：资料未填全；待审核：等运营审核；已生效：可正常开票；已停用：该商户暂不能开票。">
+          <el-tooltip effect="dark" placement="top" content="待补全：资料未填全；待确认：已建档等商户确认；待审核：等运营审核；已生效：可正常开票；已停用：该商户暂不能开票。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
@@ -137,7 +137,7 @@ export default {
       list: [],
       selection: [],
       exportLoading: false,
-      pendingStats: { pending: 0, oldestDays: 0 },
+      pendingStats: { pending: 0, oldestDays: 0, pendingConfirm: 0 },
       total: 0,
       listQuery: { page: 1, limit: 10, keyword: '', status: undefined },
       statusOptions: [
@@ -215,7 +215,8 @@ export default {
         const data = (res && res.data) || {}
         this.pendingStats = {
           pending: Number(data.pending) || 0,
-          oldestDays: Number(data.oldestDays) || 0
+          oldestDays: Number(data.oldestDays) || 0,
+          pendingConfirm: Number(data.pendingConfirm) || 0
         }
       }).catch(() => {
         this.pendingStats = { pending: 0, oldestDays: 0 }
@@ -326,7 +327,7 @@ export default {
       this.$refs.profileDialog.open({ id: row.merchantId, name: row.merchantName })
     },
     statusText(status) {
-      const map = { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }
+      const map = { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用', 4: '待确认' }
       return map[status] || '-'
     },
     statusTagType(status) {

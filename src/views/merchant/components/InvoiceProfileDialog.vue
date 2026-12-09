@@ -217,6 +217,7 @@
       <div style="margin-top: 20px; text-align: right;">
         <el-button @click="dialogVisible = false">关闭</el-button>
         <el-button v-if="!readonly" type="primary" @click="handleSave">保存</el-button>
+        <el-button v-if="form.status === 4" disabled>等待商户确认</el-button>
         <el-button v-if="form.status === 0 && form.id" @click="handleSubmit">提交审核</el-button>
         <el-button v-if="form.status === 1" type="success" @click="handleAudit(true)">审核通过</el-button>
         <el-button v-if="form.status === 1" type="danger" plain @click="handleAudit(false)">驳回</el-button>
