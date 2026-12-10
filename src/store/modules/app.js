@@ -1,14 +1,15 @@
 import Cookies from 'js-cookie'
 import { getLanguage } from '@/lang/index'
+import { LANGUAGE_KEY, SIZE_KEY, SIDEBAR_STATUS_KEY } from '@/utils/storageKey'
 
 const state = {
   sidebar: {
-    opened: Cookies.get('sidebarStatus') ? !!+Cookies.get('sidebarStatus') : false,
+    opened: Cookies.get(SIDEBAR_STATUS_KEY) ? !!+Cookies.get(SIDEBAR_STATUS_KEY) : false,
     withoutAnimation: false
   },
   device: 'desktop',
   language: getLanguage(),
-  size: Cookies.get('size') || 'medium',
+  size: Cookies.get(SIZE_KEY) || 'medium',
   menuLayout: localStorage.getItem('menuLayout') || 'mix'
 }
 
@@ -17,31 +18,31 @@ const mutations = {
     state.sidebar.opened = !state.sidebar.opened
     state.sidebar.withoutAnimation = false
     if (state.sidebar.opened) {
-      Cookies.set('sidebarStatus', 1)
+      Cookies.set(SIDEBAR_STATUS_KEY, 1)
     } else {
-      Cookies.set('sidebarStatus', 0)
+      Cookies.set(SIDEBAR_STATUS_KEY, 0)
     }
   },
   CLOSE_SIDEBAR: (state, withoutAnimation) => {
-    Cookies.set('sidebarStatus', 0)
+    Cookies.set(SIDEBAR_STATUS_KEY, 0)
     state.sidebar.opened = false
     state.sidebar.withoutAnimation = withoutAnimation
   },
   OPEN_SIDEBAR: (state) => {
-    Cookies.set('sidebarStatus', 1)
+    Cookies.set(SIDEBAR_STATUS_KEY, 1)
     state.sidebar.opened = true
-    state.sidebar.withoutAnimation = true;
+    state.sidebar.withoutAnimation = true
   },
   TOGGLE_DEVICE: (state, device) => {
     state.device = device
   },
   SET_LANGUAGE: (state, language) => {
     state.language = language
-    Cookies.set('language', language)
+    Cookies.set(LANGUAGE_KEY, language)
   },
   SET_SIZE: (state, size) => {
     state.size = size
-    Cookies.set('size', size)
+    Cookies.set(SIZE_KEY, size)
   },
   SET_MENU_LAYOUT: (state, layout) => {
     state.menuLayout = layout

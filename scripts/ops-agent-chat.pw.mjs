@@ -34,9 +34,9 @@ async function login(page) {
   await page.waitForSelector('input[placeholder*="账户"], input[name="account"], .login-form input', {
     timeout: 20000
   })
-  // clear any stale token
+  // clear any stale token（Cookie 键名带应用前缀，直接清空 context 的 cookie 最省事）
+  await page.context().clearCookies()
   await page.evaluate(() => {
-    document.cookie = 'Admin-Token=; Max-Age=0; path=/'
     localStorage.removeItem('ops_agent_conversations_v2')
     sessionStorage.clear()
   })
