@@ -79,16 +79,18 @@
         <el-table-column prop="socialCreditCode" label="社会信用代码" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="manageName" label="商户管理员" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="contactInfo" label="开票类型" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="合作模式" align="center" width="110">
+          <template slot-scope="scope">{{ partnerTypeText(scope.row.partnerType) }}</template>
+        </el-table-column>
+        <el-table-column label="开票种类" align="center" width="120">
           <template slot-scope="scope">
             <span>{{ $dict.formatMerchantInvoiceType(scope.row.invoiceType) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="开票档案" align="center" width="120">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <el-tag v-if="scope.row.invoiceProfileStatus === null || scope.row.invoiceProfileStatus === undefined" size="mini" type="info">未建档</el-tag>
+            <el-tag v-else :type="invoiceProfileTag(scope.row.invoiceProfileStatus)" size="mini">{{ invoiceProfileText(scope.row.invoiceProfileStatus) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
@@ -96,28 +98,32 @@
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="280">
+        <el-table-column label="操作" align="center" width="180">
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:merchant:edit')"
-                type="primary"
-                size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
-              >编辑</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
-                type="primary"
-                size="mini"
-                @click="toTradeEntryAdd(scope.row)"
-              >进件</el-button>
+            <div style="display: flex; justify-content: center; align-items: center;">
               <el-button type="primary" size="mini" @click="toTradeEntryDetail(scope.row)">详情</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
-                type="danger"
-                size="mini"
-                @click="handleDelete(scope.row.id)"
-              >删除</el-button>
+              <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':operator:merchant:edit')"
+                    command="edit"
+                  >编辑商户</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+                    command="tradeEntry"
+                  >进件</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')"
+                    command="invoice"
+                  >开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':operator:merchant:delete')"
+                    command="delete"
+                    divided
+                  >删除商户</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -136,6 +142,7 @@
       </div>
     </div>
     <merchantDialog ref="merchantFrom" @getLists="getLists" />
+    <InvoiceProfileDialog ref="invoiceProfileDialog" @saved="getLists" />
   </div>
 </template>
 
@@ -148,10 +155,12 @@ import {
   parseTime
 } from '@/utils/index'
 import merchantDialog from './components/merchantDialog.vue'
+import InvoiceProfileDialog from './components/InvoiceProfileDialog.vue'
 export default {
   name: 'AgentMerchantList',
   components: {
-    merchantDialog
+    merchantDialog,
+    InvoiceProfileDialog
   },
   filters: {
     formatDate: function(time) {
@@ -206,11 +215,58 @@ export default {
         }
       })
     },
+    partnerTypeText(type) {
+      return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'
+    },
+    invoiceProfileText(status) {
+      return { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }[Number(status)] || '未建档'
+    },
+    invoiceProfileTag(status) {
+      return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[Number(status)] || 'info'
+    },
+    handleMoreCommand(command, row) {
+      if (command === 'edit') {
+        this.addOrUpdateHandle(row, false)
+        return
+      }
+      if (command === 'tradeEntry') {
+        this.toTradeEntryAdd(row)
+        return
+      }
+      if (command === 'invoice') {
+        this.openInvoiceProfile(row)
+        return
+      }
+      if (command === 'delete') {
+        this.handleDelete(row.id)
+      }
+    },
+    openInvoiceProfile(row) {
+      if (!row || !row.id) return
+      this.$refs.invoiceProfileDialog.open({ id: row.id, name: row.name })
+    },
     toTradeEntryDetail(row) {
       const merchantId = row && row.id ? row.id : ''
       if (!merchantId) return
+      // 只缓存详情页需要的展示字段，避免把互联密钥等写进 sessionStorage
+      const brief = {
+        id: row.id,
+        name: row.name,
+        companyName: row.companyName,
+        socialCreditCode: row.socialCreditCode,
+        manageName: row.manageName,
+        contactInfo: row.contactInfo,
+        type: row.type,
+        partnerType: row.partnerType,
+        settleMode: row.settleMode,
+        displayName: row.displayName,
+        businessLicenceExpire: row.businessLicenceExpire,
+        financeContactName: row.financeContactName,
+        financeContactPhone: row.financeContactPhone,
+        financeContactEmail: row.financeContactEmail
+      }
       try {
-        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(row || {}))
+        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(brief))
       } catch (e) {
         // ignore quota / private mode
       }

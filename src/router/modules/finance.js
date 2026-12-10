@@ -202,20 +202,69 @@ export default [
     }
   },
   {
-    path: '/finance/invoiceConfig',
-    component: () => import('@/views/invoiceConf/index'),
-    name: 'invoiceConfig',
-    meta: {
-      title: '发票配置',
-      icon: 'el-icon-document'
-    }
-  },
-  {
     path: '/finance/invoiceRecord',
     component: () => import('@/views/invoiceRecord/index'),
     name: 'invoiceRecord',
     meta: {
       title: '开票记录',
+      icon: 'el-icon-document'
+    }
+  },
+  {
+    path: '/finance/invoiceRecordDetail/:id',
+    component: () => import('@/views/invoiceRecord/detail'),
+    name: 'invoiceRecordDetail',
+    hidden: true,
+    meta: {
+      title: '开票详情',
+      icon: 'el-icon-document',
+      authFollow: '/finance/invoiceRecord'
+    }
+  },
+  {
+    path: '/finance/invoiceHealth',
+    component: () => import('@/views/invoiceRecord/health'),
+    name: 'invoiceHealth',
+    hidden: true,
+    meta: {
+      title: '开票体检',
+      icon: 'el-icon-first-aid-kit',
+      authFollow: '/finance/invoiceRecord'
+    }
+  },
+  {
+    path: '/finance/merchantInvoiceProfile',
+    component: () => import('@/views/merchant/invoiceProfileList'),
+    name: 'merchantInvoiceProfile',
+    meta: {
+      title: '商户开票档案',
+      icon: 'el-icon-document'
+    }
+  },
+  {
+    path: '/finance/invoiceTaxPolicy',
+    component: () => import('@/views/merchant/invoiceTaxPolicy'),
+    name: 'invoiceTaxPolicy',
+    meta: {
+      title: '开票税率字典',
+      icon: 'el-icon-s-order'
+    }
+  },
+  {
+    path: '/finance/invoiceLoginConfig',
+    component: () => import('@/views/merchant/invoiceLoginConfig'),
+    name: 'invoiceLoginConfig',
+    meta: {
+      title: '渠道登录授权',
+      icon: 'el-icon-key'
+    }
+  },
+  {
+    path: '/finance/invoiceChannel',
+    component: () => import('@/views/invoiceChannel/index'),
+    name: 'invoiceChannel',
+    meta: {
+      title: '开票渠道配置',
       icon: 'el-icon-document'
     }
   },
@@ -298,6 +347,17 @@ export default [
     meta: {
       title: '商户管理',
       icon: 'el-icon-s-operation'
+    }
+  },
+  {
+    path: '/interconnection/merchantDetail',
+    component: () => import('@/views/merchant/merchantTradeEntryDetail'),
+    name: 'interconnectionMerchantDetail',
+    hidden: true,
+    meta: {
+      title: '互联商户详情',
+      icon: 'el-icon-document',
+      authFollow: '/interconnection/merchantList'
     }
   },
   {

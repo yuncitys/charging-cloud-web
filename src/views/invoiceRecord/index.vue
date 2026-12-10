@@ -1,55 +1,146 @@
 <template>
   <div class="app-container">
-    <div class="filter-container" >
-      <el-input v-model="searchForm.email" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="用户邮箱" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-input maxlength="11" minlength="11" v-model="searchForm.phone" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="用户电话" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-input maxlength="30" v-model="searchForm.buyerTaxName" style="width: 150px;margin-right: 20px ;" class="filter-item"
-        placeholder="发票抬头" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-select v-model="searchForm.invoiceState" placeholder="开票状态" style="width: 150px;margin-right: 20px ;" class="filter-item" clearable>
-        <el-option v-for="item in invoiceStateOption" :key="item.value" :value="item.value" :label="item.name"></el-option>
-      </el-select>
-      <el-select v-model="searchForm.invoiceType" placeholder="发票类型" style="width: 150px;margin-right: 20px ;" class="filter-item" clearable>
-        <el-option v-for="item in invoiceTypeList" :key="item.value" :value="item.value" :label="item.label"></el-option>
-      </el-select>
-      <el-date-picker style="margin-right: 20px ;" class="filter-item"
-        v-model="timeRange" type="daterange" @change="timerVal"
-        value-format="yyyy-MM-dd HH:mm:ss" :default-time="['00:00:00', '23:59:59']"
-        start-placeholder="开始日期" end-placeholder="结束日期">
-      </el-date-picker>
-
-      <div style="margin: 15px 0;">
-				<el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleFilter"
-          icon="el-icon-search">
-          查询
-        </el-button>
-        <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-plus" @click="electronInvoice(null, 0)"
-          v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')">
-          批量开票
-        </el-button>
-			</div>
-
-      <div style="display: flex; justify-content: flex-end;">
-        <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="invoiceStatus"
-          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')">登录</el-button>
-        <el-button type="danger" style="margin-right: 20px ;" class="filter-item" @click="queryFaceRecognitionCode(1)"
-          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode')">人脸验证</el-button>
+    <div class="filter-container">
+      <div class="filter-row">
+        <el-select
+          v-model="searchForm.merchantId"
+          placeholder="商户"
+          style="width: 200px;"
+          class="filter-item"
+          filterable
+          remote
+          clearable
+          :remote-method="searchMerchants"
+          :loading="merchantLoading"
+          @change="handleFilter"
+          @focus="searchMerchants('')"
+        >
+          <el-option v-for="item in merchantOptions" :key="item.id" :value="item.id" :label="item.name"></el-option>
+        </el-select>
+        <el-input
+          v-model="searchForm.email"
+          style="width: 150px;"
+          class="filter-item"
+          placeholder="用户邮箱"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-input
+          v-model="searchForm.phone"
+          maxlength="11"
+          minlength="11"
+          style="width: 130px;"
+          class="filter-item"
+          placeholder="用户电话"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-input
+          v-model="searchForm.buyerTaxName"
+          maxlength="30"
+          style="width: 160px;"
+          class="filter-item"
+          placeholder="发票抬头"
+          clearable
+          @keyup.enter.native="handleFilter"
+          @clear="handleFilter()"
+        />
+        <el-select
+          v-model="searchForm.invoiceState"
+          placeholder="开票状态"
+          style="width: 120px;"
+          class="filter-item"
+          clearable
+        >
+          <el-option v-for="item in invoiceStateOption" :key="item.value" :value="item.value" :label="item.name"></el-option>
+        </el-select>
+        <el-select
+          v-model="searchForm.invoiceType"
+          placeholder="发票类型"
+          style="width: 140px;"
+          class="filter-item"
+          clearable
+        >
+          <el-option v-for="item in invoiceTypeList" :key="item.value" :value="item.value" :label="item.label"></el-option>
+        </el-select>
+        <el-date-picker
+          class="filter-item"
+          v-model="timeRange"
+          type="daterange"
+          @change="timerVal"
+          value-format="yyyy-MM-dd HH:mm:ss"
+          :default-time="['00:00:00', '23:59:59']"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        />
+        <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+      </div>
+      <div class="filter-row filter-row--actions">
+        <el-button
+          type="primary"
+          icon="el-icon-plus"
+          @click="electronInvoice(null, 0)"
+          v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
+        >批量开票</el-button>
+        <el-button
+          v-if="btnAuthen.permsVerifAuthention(':invoiceRecord:export')"
+          icon="el-icon-download"
+          :loading="exportLoading"
+          @click="exportExcel"
+        >导出</el-button>
+        <el-button
+          v-if="btnAuthen.permsVerifAuthention(':invoiceHealth:view')"
+          icon="el-icon-first-aid-kit"
+          @click="$router.push('/finance/invoiceHealth')"
+        >开票体检</el-button>
+        <el-button
+          icon="el-icon-user"
+          @click="invoiceStatus"
+          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"
+        >渠道登录</el-button>
+        <el-button
+          icon="el-icon-camera"
+          @click="queryFaceRecognitionCode(1)"
+          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode')"
+        >人脸验证</el-button>
       </div>
     </div>
 
-    <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
+    <div class="table-card">
+      <el-tabs
+        v-model="activeState"
+        class="status-tabs"
+        @tab-click="handleTabClick"
+      >
+        <el-tab-pane label="全部" name="ALL"></el-tab-pane>
+        <el-tab-pane
+          v-for="item in invoiceStateOption"
+          :key="item.value"
+          :label="item.name"
+          :name="item.value"
+        ></el-tab-pane>
+      </el-tabs>
+
+      <el-table v-loading="listLoading" :key="tableKey" :data="list" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
       <el-table-column type="selection" :selectable="selectable" width="60" align="center"></el-table-column>
       <el-table-column type="index" width="55" label="序号" align="center">
         <template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
       </el-table-column>
-      <el-table-column label="用户信息" align="center">
-        <el-table-column prop="buyerTel" label="手机号" min-width="120" align="center"></el-table-column>
-        <el-table-column prop="buyerEmail" label="收件邮箱" width="220" align="center" show-overflow-tooltip>
-          <template v-slot="scope">
-            <router-link class="font-blue" :to="`/customer/customerinvoice?email=${scope.row.buyerEmail}`">{{ scope.row.buyerEmail }}</router-link>
-          </template>
-        </el-table-column>
+      <el-table-column
+        prop="merchantName"
+        label="商户"
+        min-width="180"
+        align="center"
+        show-overflow-tooltip
+      ></el-table-column>
+      <el-table-column prop="invoiceState" label="状态" width="110" align="center">
+        <template v-slot="scope">
+          <el-tag :type="getInvoiceClass(scope.row.invoiceState)" effect="dark">
+            {{ getInvoiceState(scope.row.invoiceState) }}
+          </el-tag>
+        </template>
       </el-table-column>
       <el-table-column label="金额信息" align="center">
         <!-- <el-table-column prop="invoiceTaxPrice" label="税额" min-width="110" align="center">
@@ -79,9 +170,9 @@
         </el-table-column>
       </el-table-column>
       <el-table-column label="发票信息" align="center">
-        <el-table-column prop="buyerTaxName" label="发票抬头" min-width="160" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="buyerTaxNum" label="企业税号" min-width="160" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="invoiceNo" label="发票号码" min-width="160" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="buyerTaxName" label="发票抬头" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="buyerTaxNum" label="企业税号" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="invoiceNo" label="发票号码" min-width="150" align="center" show-overflow-tooltip></el-table-column>
         <el-table-column prop="invoiceType" label="发票类型" min-width="100" align="center">
           <template v-slot="scope">
             <el-tag :type="scope.row.invoiceType === 1 || scope.row.invoiceType === '1' ? '' : 'danger'">
@@ -89,19 +180,30 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="invoiceState" label="状态" min-width="100" align="center">
-          <template v-slot="scope">
-            <el-tag :type="getInvoiceClass(scope.row.invoiceState)" effect="dark">
-              {{ getInvoiceState(scope.row.invoiceState) }}
-            </el-tag>
-          </template>
-        </el-table-column>
         <el-table-column prop="createTime" label="申请时间" width="140" align="center"/>
         <el-table-column prop="invoiceTime" label="开票时间" width="140" align="center"/>
-        <el-table-column prop="invoiceRote" label="备注" min-width="150" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column label="失败原因 / 备注" min-width="180" align="center" show-overflow-tooltip>
+          <template v-slot="scope">
+            <span :class="{ 'text-danger': scope.row.invoiceState === '22' || scope.row.invoiceState === '32' }">
+              {{ scope.row.invoiceRote || '-' }}
+            </span>
+          </template>
+        </el-table-column>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="100">
+      <el-table-column label="用户信息" align="center">
+        <el-table-column label="手机号" min-width="140" align="center">
+          <template v-slot="scope">{{ scope.row.buyerTel || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="buyerEmail" label="收件邮箱" width="220" align="center" show-overflow-tooltip>
+          <template v-slot="scope">
+            <router-link class="font-blue" :to="`/customer/customerinvoice?email=${scope.row.buyerEmail}`">{{ scope.row.buyerEmail }}</router-link>
+          </template>
+        </el-table-column>
+      </el-table-column>
+      <el-table-column label="操作" fixed="right" width="210">
         <template v-slot="scope">
+          <div class="row-actions">
+          <el-button type="primary" size="mini" icon="el-icon-view" @click="openDetail(scope.row)">详情</el-button>
           <el-dropdown size="mini" type="primary">
             <el-button type="success" size="mini">更多<i class="el-icon-arrow-down el-icon--right"></i></el-button>
             <el-dropdown-menu slot="dropdown">
@@ -109,6 +211,12 @@
                 <el-button size="mini" type="text" icon="el-icon-s-promotion" :loading="downloadLoading"
                   @click="electronInvoice(scope.row.id, 1)" v-if="btnAuthen.permsVerifAuthention(':invoice:electronInvoiceById')"
                   >开票
+                </el-button>
+              </el-dropdown-item>
+              <el-dropdown-item v-if="(scope.row.invoiceState === '0' || scope.row.invoiceState === '22')">
+                <el-button size="mini" type="text" icon="el-icon-close"
+                  @click="rejectInvoice(scope.row)" v-if="btnAuthen.permsVerifAuthention(':invoiceRecord:reject')"
+                  >驳回
                 </el-button>
               </el-dropdown-item>
               <el-dropdown-item v-if="scope.row.invoiceState === '20'">
@@ -135,6 +243,12 @@
                 >下载
                 </el-button>
               </el-dropdown-item>
+              <el-dropdown-item>
+                <el-button size="mini" type="text" icon="el-icon-view"
+                  @click="openDetail(scope.row)"
+                >发票详情
+                </el-button>
+              </el-dropdown-item>
               <el-dropdown-item v-if="(scope.row.invoiceState === '2' || scope.row.invoiceState === '32') && scope.row.invoiceType === 1">
                 <el-button size="mini" type="text" icon="el-icon-video-pause"
                   @click="redApply(scope.row.invoiceSerialNo)" v-if="btnAuthen.permsVerifAuthention(':invoice:applyRedInvoice')"
@@ -143,14 +257,17 @@
               </el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
-    <div class="pagination-container">
-      <el-pagination :current-page="searchForm.page" :page-sizes="[10,20,30, 50]" :page-size="searchForm.limit"
-        :total="total" background layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+      <div class="pagination-container">
+        <el-pagination :current-page="searchForm.page" :page-sizes="[10,20,30, 50]" :page-size="searchForm.limit"
+          :total="total" background layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+      </div>
     </div>
+
 
     <redApplyInvoice ref="redApplyInvoice"></redApplyInvoice>
 
@@ -199,7 +316,11 @@
 </template>
 <script>
 import Countdown from '@/components/Countdown'
+import { getMerchantList } from '@/api/merchant/merchant'
+import { rejectInvoiceRecord } from '@/api/invoice'
+import { parseTime } from '@/utils/index'
 import { 
+  exportInvoiceRecords,
   isLogin, 
   resendPush, 
   getMobilePhone, 
@@ -228,6 +349,7 @@ export default {
       dialogLoginVisible: false,
       dialogFaceVisible: false,
       downloadLoading: false,
+      exportLoading: false,
       QRCodeImg: null,
       verificationFlag:0,
       loadingFlag:false,
@@ -236,9 +358,13 @@ export default {
         account: null,
         sms: null
       },
+      merchantOptions: [],
+      merchantLoading: false,
+      activeState: 'ALL',
       searchForm: {
         page: 1,
         limit: 10,
+        merchantId: '',
         phone: '',
         email: '',
         buyerTaxName: '',
@@ -261,19 +387,40 @@ export default {
       list: [],
     }
   },
+  watch: {
+    'searchForm.invoiceState'(value) {
+      this.activeState = value === '' || value === null || value === undefined ? 'ALL' : String(value)
+    }
+  },
   created() {
     this.getLists()
     this.$dict.getSelectorOptions('invoice_state', { numeric: true }).then(list => {
+      // 值统一为字符串：tab 与下拉共用同一份字典，避免「显示文案不一致/类型不匹配」
+      const order = { '0': 0, '20': 1, '2': 2, '22': 3, '4': 4, '30': 5, '3': 6, '32': 7 }
       this.invoiceStateOption = (list || []).map(item => ({
         name: item.label,
-        value: item.value
-      }))
+        value: String(item.value)
+      })).sort((a, b) => (order[a.value] != null ? order[a.value] : 99) - (order[b.value] != null ? order[b.value] : 99))
     })
     this.$dict.getSelectorOptions('invoice_type', { numeric: true }).then(list => {
       this.invoiceTypeList = list || []
     })
   },
   methods: {
+    openDetail(row) {
+      this.$router.push(`/finance/invoiceRecordDetail/${row.id}`)
+    },
+    invoiceStateText(state) {
+      return {
+        0: '未开票', 20: '开票中', 2: '已完成', 22: '开票失败', 4: '待发送',
+        30: '冲红中', 32: '冲红失败', 3: '已冲红'
+      }[String(state)] || (state || '-')
+    },
+    fenToYuan(fen) {
+      if (fen === null || fen === undefined || fen === '') return '-'
+      const value = Number(fen)
+      return isNaN(value) ? fen : (value / 100).toFixed(2)
+    },
     handleSizeChange(val) {
       this.searchForm.limit = val
       this.getLists()
@@ -281,6 +428,19 @@ export default {
     handleCurrentChange(val) {
       this.searchForm.page = val
       this.getLists()
+    },
+    searchMerchants(keyword) {
+      this.merchantLoading = true
+      getMerchantList({ page: 1, limit: 50, name: keyword || '' }).then(res => {
+        this.merchantLoading = false
+        this.merchantOptions = ((res && res.data) || []).map(item => ({ id: item.id, name: item.name }))
+      }).catch(() => {
+        this.merchantLoading = false
+      })
+    },
+    handleTabClick(tab) {
+      this.searchForm.invoiceState = tab.name === 'ALL' ? '' : tab.name
+      this.handleFilter()
     },
     handleFilter() {
       this.searchForm.page = 1
@@ -454,7 +614,32 @@ export default {
         }else{
           this.$message.error(res.msg)
         }
+        // 开票会改变状态，刷新列表并清空勾选，避免用旧数据重复提交
+        this.getLists()
+        this.selectRow = []
+        this.tableKey++
       })
+    },
+    rejectInvoice(row) {
+      this.$prompt('请填写驳回原因（会展示给用户）', '驳回开票申请', {
+        inputType: 'textarea',
+        inputPlaceholder: '2~200 字',
+        inputValidator: (value) => {
+          const text = (value || '').trim()
+          if (text.length < 2) return '驳回原因至少 2 个字'
+          if (text.length > 200) return '驳回原因最多 200 个字'
+          return true
+        }
+      }).then(({ value }) => {
+        rejectInvoiceRecord({ id: row.id, reason: value.trim() }).then(res => {
+          if (res && Number(res.code) === 200) {
+            this.$message.success(res.msg || '已驳回')
+            this.getLists()
+          } else {
+            this.$message.error((res && res.msg) || '驳回失败')
+          }
+        })
+      }).catch(() => {})
     },
     updateInvoiceInfo(id){
       updateElectron(id).then(res => {
@@ -488,7 +673,8 @@ export default {
           break
         case '22':
         case '32':
-          stateText = 'info'
+        case '5':
+          stateText = 'danger'
           break
         case '3':
         case '30':
@@ -502,9 +688,9 @@ export default {
     getInvoiceState(state) {
       const invoiceStateOption = this.invoiceStateOption
       const stateItem = invoiceStateOption.filter(item => {
-        return item.value === Number(state)
+        return String(item.value) === String(state)
       })
-      return stateItem[0].name
+      return stateItem.length ? stateItem[0].name : '-'
     },
     getInvoiceByApi(pdfUrl) {
       window.location.href = pdfUrl
@@ -530,6 +716,20 @@ export default {
     },
     exportExcel() {
       this.exportLoading = true
+      exportInvoiceRecords(this.searchForm).then(res => {
+        this.exportLoading = false
+        const blob = new Blob([res], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        const link = document.createElement('a')
+        link.href = window.URL.createObjectURL(blob)
+        link.download = '开票记录_' + parseTime(new Date(), '{y}{m}{d}{h}{i}') + '.xlsx'
+        link.click()
+        window.URL.revokeObjectURL(link.href)
+      }).catch(() => {
+        this.exportLoading = false
+        this.$message.error('导出失败，请稍后重试')
+      })
     }
   }
 }
@@ -537,4 +737,50 @@ export default {
 
 
 <style lang="scss" scoped>
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.row-actions .el-button {
+  margin-left: 0;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-row--actions {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+/* 状态 tab 与表格合成一张卡，避免“标签栏漂浮、列表割裂” */
+.table-card {
+  margin-top: 12px;
+  padding: 8px 16px 16px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.status-tabs ::v-deep .el-tabs__header {
+  margin-bottom: 8px;
+}
+
+.status-tabs ::v-deep .el-tabs__nav-wrap::after {
+  height: 1px;
+  background-color: #ebeef5;
+}
+
+.status-tabs ::v-deep .el-tabs__item {
+  font-size: 14px;
+  height: 44px;
+  line-height: 44px;
+}
 </style>

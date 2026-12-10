@@ -58,9 +58,6 @@ export function resendPush(data) {
   })
 }
 
-
-
-
 export function isLogin() {
   return request({
     url: `/api/web/invoiceLoginConfig/isLogin`,
@@ -104,15 +101,12 @@ export function queryFaceRecognitionCode(type) {
   })
 }
 
-
-
-
 export function page(data) {
   return request({
     url: '/api/web/invoiceRecord/page',
     headers: {
-		  "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-	  },
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
     method: 'post',
     transformRequest: [
       function(data) {
@@ -125,5 +119,62 @@ export function page(data) {
       }
     ],
     data
+  })
+}
+
+/** 导出开票记录（按当前筛选） */
+export function exportInvoiceRecords(data) {
+  return request({
+    url: '/api/web/invoiceRecord/export',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data,
+    responseType: 'blob'
+  })
+}
+
+/** 驳回开票申请 */
+export function rejectInvoiceRecord(data) {
+  return request({
+    url: '/api/web/invoiceRecord/reject',
+    method: 'post',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    data
+  })
+}
+
+/** 开票体检汇总（档案缺要素/渠道不可用/授权临期/卡单） */
+export function getInvoiceHealth() {
+  return request({
+    url: '/api/web/invoiceHealth/overview',
+    method: 'get'
+  })
+}
+
+/** 开票记录详情（含商户名） */
+export function getInvoiceRecordInfo(id) {
+  return request({
+    url: '/api/web/invoiceRecord/' + id,
+    method: 'get'
+  })
+}
+
+/** 票面行快照（开票时点的税率/税收编码/金额） */
+export function invoiceRecordLines(id) {
+  return request({
+    url: '/api/web/invoiceRecord/' + id + '/lines',
+    method: 'get'
   })
 }

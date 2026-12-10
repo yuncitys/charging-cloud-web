@@ -4,6 +4,11 @@
       <div slot="header" class="clearfix">
         <span>商户进件详情</span>
         <div style="float: right;">
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:save')"
+            size="mini"
+            @click="openInvoiceProfile"
+          >维护开票信息</el-button>
           <el-button size="mini" type="primary" @click="$router.back()">返回</el-button>
         </div>
       </div>
@@ -12,6 +17,12 @@
         <div class="detail-view">
           <el-divider content-position="left">平台商户信息</el-divider>
           <el-row :gutter="20">
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">商户类型</div>
+                <div class="kv__value">{{ merchantTypeText(merchantInfo.type) }}</div>
+              </div>
+            </el-col>
             <el-col :span="12">
               <div class="kv">
                 <div class="kv__label">商户名称</div>
@@ -52,12 +63,6 @@
               <div class="kv">
                 <div class="kv__label">角色类型</div>
                 <div class="kv__value">{{ formatRoleType(merchantInfo.roleType) }}</div>
-              </div>
-            </el-col>
-            <el-col :span="12">
-              <div class="kv">
-                <div class="kv__label">开票种类</div>
-                <div class="kv__value">{{ formatInvoiceType(merchantInfo.invoiceType) }}</div>
               </div>
             </el-col>
             <el-col :span="12">
@@ -105,6 +110,161 @@
                 <div class="kv__value">{{ formatTime(merchantInfo.updateTime) }}</div>
               </div>
             </el-col> -->
+          </el-row>
+
+          <template v-if="Number(merchantInfo.type) === 2">
+            <el-divider content-position="left">互联信息</el-divider>
+            <el-row :gutter="20">
+              <el-col :span="12">
+                <div class="kv">
+                  <div class="kv__label">接口URL</div>
+                  <div class="kv__value">{{ formatValue(merchantInfo.interconnectionUrl) }}</div>
+                </div>
+              </el-col>
+              <el-col :span="12">
+                <div class="kv">
+                  <div class="kv__label">互联密钥</div>
+                  <div class="kv__value">{{ merchantInfo.secretKeyConfigured ? '已配置（不在页面展示明文）' : '未配置' }}</div>
+                </div>
+              </el-col>
+            </el-row>
+          </template>
+
+          <el-divider content-position="left">经营与财务</el-divider>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">合作模式</div>
+                <div class="kv__value">{{ partnerTypeText(merchantInfo.partnerType) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">电费结算方式</div>
+                <div class="kv__value">{{ settleModeText(merchantInfo.settleMode) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">平台展示名</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.displayName) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">营业执照有效期至</div>
+                <div class="kv__value">{{ formatDateOnly(merchantInfo.businessLicenceExpire) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">财务联系人</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.financeContactName) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">财务电话 / 邮箱</div>
+                <div class="kv__value">{{ formatValue(merchantInfo.financeContactPhone) }} {{ formatValue(merchantInfo.financeContactEmail) }}</div>
+              </div>
+            </el-col>
+          </el-row>
+
+          <el-divider v-if="canViewInvoice" content-position="left">开票信息</el-divider>
+          <div v-if="!canViewInvoice" style="text-align: center; color: #909399; padding: 16px 0;">
+            没有开票档案查看权限，请联系管理员
+          </div>
+          <div v-else-if="!invoiceProfile || !invoiceProfile.id" style="text-align: center; color: #909399; padding: 24px 0;">
+            <i class="el-icon-document" style="font-size: 32px; margin-bottom: 8px;" />
+            <div>该商户还没有开票档案，点右上角「维护开票信息」补录后才能给司机开票</div>
+          </div>
+          <el-row v-else :gutter="20">
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">档案状态</div>
+                <div class="kv__value">
+                  <el-tag :type="invoiceStatusTag(invoiceProfile.status)" size="mini">{{ invoiceStatusText(invoiceProfile.status) }}</el-tag>
+                </div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">纳税人性质</div>
+                <div class="kv__value">{{ taxpayerText(invoiceProfile.taxpayerType) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">开票票种</div>
+                <div class="kv__value">{{ invoiceTypeText(invoiceProfile.invoiceType) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">开票渠道</div>
+                <div class="kv__value">{{ channelName(invoiceProfile.channelId) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">销方抬头</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.sellerName) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">销方纳税人识别号</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.sellerTaxNo) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">电费税率 / 发票项目</div>
+                <div class="kv__value">{{ rateText(invoiceProfile.elecTaxRate) }} {{ formatValue(invoiceProfile.elecTaxCode) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">服务费税率 / 发票项目</div>
+                <div class="kv__value">{{ rateText(invoiceProfile.svcTaxRate) }} {{ formatValue(invoiceProfile.svcTaxCode) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">销方地址</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.sellerAddress) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">销方电话</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.sellerTel) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">开户行 / 账号</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.sellerBankName) }} {{ formatValue(invoiceProfile.sellerBankAccount) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">开票人 / 收款人 / 复核人</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.drawer) }} / {{ formatValue(invoiceProfile.payee) }} / {{ formatValue(invoiceProfile.checker) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">审核备注</div>
+                <div class="kv__value">{{ formatValue(invoiceProfile.auditRemark) }}</div>
+              </div>
+            </el-col>
+            <el-col :span="12">
+              <div class="kv">
+                <div class="kv__label">档案更新时间</div>
+                <div class="kv__value">{{ formatTime(invoiceProfile.updateTime) }}</div>
+              </div>
+            </el-col>
           </el-row>
 
           <el-divider content-position="left">进件信息</el-divider>
@@ -177,21 +337,33 @@
         </div>
       </div>
     </el-card>
+    <InvoiceProfileDialog ref="invoiceProfileDialog" @saved="fetchInvoiceProfile" />
   </div>
 </template>
 
 <script>
 import { detailTradeEntryByMerchantId } from '@/api/pay/tradeEntry'
+import { getMerchantInfo } from '@/api/merchant/merchantInfo'
+import { getByMerchant, channelList } from '@/api/merchant/invoiceProfile'
+import InvoiceProfileDialog from '@/views/merchant/components/InvoiceProfileDialog'
 import { parseTime } from '@/utils/index'
 
 export default {
   name: 'MerchantDetail',
+  components: { InvoiceProfileDialog },
   data() {
     return {
       loading: false,
       merchantId: '',
       detail: null,
-      merchantInfo: {}
+      merchantInfo: {},
+      invoiceProfile: null,
+      invoiceChannels: []
+    }
+  },
+  computed: {
+    canViewInvoice() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')
     }
   },
   watch: {
@@ -226,7 +398,73 @@ export default {
         this.detail = null
         return
       }
+      this.fetchMerchantInfo()
       this.fetchDetail()
+      this.fetchInvoiceProfile()
+    },
+    /** 基本信息接口兜底：直接打开详情链接（没有列表缓存）时也能展示完整资料 */
+    fetchMerchantInfo() {
+      if (!this.merchantId) return
+      getMerchantInfo(this.merchantId).then(res => {
+        const data = (res && res.data) || {}
+        this.merchantInfo = Object.assign({}, this.merchantInfo || {}, data)
+      }).catch(() => {})
+    },
+    /** 开票档案（没有档案时后端返回预填对象，id 为空） */
+    fetchInvoiceProfile() {
+      if (!this.merchantId) {
+        this.invoiceProfile = null
+        return
+      }
+      getByMerchant(this.merchantId).then(res => {
+        this.invoiceProfile = (res && res.data) || null
+      }).catch(() => {
+        this.invoiceProfile = null
+      })
+      if (!this.invoiceChannels.length) {
+        channelList().then(res => {
+          this.invoiceChannels = (res && res.data) || []
+        }).catch(() => {})
+      }
+    },
+    openInvoiceProfile() {
+      this.$refs.invoiceProfileDialog.open({
+        id: this.merchantId,
+        name: (this.merchantInfo && this.merchantInfo.name) || ''
+      })
+    },
+    merchantTypeText(type) {
+      if (type === null || type === undefined || type === '') return '-'
+      return Number(type) === 2 ? '互联商户' : '平台商户'
+    },
+    partnerTypeText(type) {
+      return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'
+    },
+    settleModeText(mode) {
+      return { 1: '电网直供', 2: '转供电' }[Number(mode)] || '-'
+    },
+    formatDateOnly(value) {
+      return value ? String(value).slice(0, 10) : '-'
+    },
+    invoiceStatusText(status) {
+      return { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }[Number(status)] || '待补全'
+    },
+    invoiceStatusTag(status) {
+      return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[Number(status)] || 'info'
+    },
+    taxpayerText(type) {
+      return { 1: '小规模纳税人', 2: '一般纳税人' }[Number(type)] || '-'
+    },
+    invoiceTypeText(type) {
+      return { 0: '不开票', 1: '普票', 2: '专票', 3: '普票和专票' }[Number(type)] || '-'
+    },
+    channelName(id) {
+      if (!id) return '未选择'
+      const hit = (this.invoiceChannels || []).find(c => String(c.id) === String(id))
+      return hit ? hit.channelName : '渠道已停用或不可用'
+    },
+    rateText(rate) {
+      return rate === null || rate === undefined ? '未配置' : rate + '%'
     },
     fetchDetail() {
       this.loading = true

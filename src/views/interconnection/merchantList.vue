@@ -14,7 +14,7 @@
         v-model="listQuery.administratorName"
         style="width: 200px;margin-right: 20px ;"
         class="filter-item"
-        placeholder="请输入管理员名称"
+        placeholder="请输入商户管理员"
         clearable
         @keyup.enter.native="handleFilter"
         @clear="handleFilter()"
@@ -32,7 +32,7 @@
         v-model="listQuery.companyName"
         style="width: 200px;margin-right: 20px ;"
         class="filter-item"
-        placeholder="请输入公司名称名称"
+        placeholder="请输入公司名称"
         clearable
         @keyup.enter.native="handleFilter"
         @clear="handleFilter()"
@@ -72,11 +72,13 @@
         <el-table-column prop="socialCreditCode" label="社会信用代码" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="manageName" label="机构管理员" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="合作模式" align="center" width="110">
+          <template slot-scope="scope">{{ partnerTypeText(scope.row.partnerType) }}</template>
+        </el-table-column>
+        <el-table-column label="开票档案" align="center" width="120">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <el-tag v-if="scope.row.invoiceProfileStatus === null || scope.row.invoiceProfileStatus === undefined" size="mini" type="info">未建档</el-tag>
+            <el-tag v-else :type="invoiceProfileTag(scope.row.invoiceProfileStatus)" size="mini">{{ invoiceProfileText(scope.row.invoiceProfileStatus) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
@@ -84,22 +86,32 @@
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="230">
+        <el-table-column label="操作" align="center" width="180">
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
-                type="primary"
-                size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
-              >编辑</el-button>
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row,true)">详情</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:delete')"
-                type="danger"
-                size="mini"
-                @click="handleDelete(scope.row.id)"
-              >删除</el-button>
+            <div style="display: flex; justify-content: center; align-items: center;">
+              <el-button type="primary" size="mini" @click="toMerchantDetail(scope.row)">详情</el-button>
+              <el-dropdown size="mini" trigger="click" style="margin-left: 10px;" @command="cmd => handleMoreCommand(cmd, scope.row)">
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:edit')"
+                    command="edit"
+                  >编辑商户</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+                    command="tradeEntry"
+                  >进件</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')"
+                    command="invoice"
+                  >开票设置</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':interconnection:merchant:delete')"
+                    command="delete"
+                    divided
+                  >删除商户</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -126,6 +138,7 @@ import {
   getMerchantList,
   deleteMerchant
 } from '@/api/interconnection/merchant.js'
+import { getMerchantDetail } from '@/api/interconnection/merchantInfo'
 import {
   parseTime
 } from '@/utils/index'
@@ -168,6 +181,72 @@ export default {
     this.getMerchantList()
   },
   methods: {
+    partnerTypeText(type) {
+      return { 1: '直营', 2: '代理', 3: '渠道商' }[Number(type)] || '-'
+    },
+    invoiceProfileText(status) {
+      return { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }[Number(status)] || '未建档'
+    },
+    invoiceProfileTag(status) {
+      return { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }[Number(status)] || 'info'
+    },
+    /** 详情：与平台商户共用同一个详情页（平台商户信息 / 经营与财务 / 开票信息 / 进件信息） */
+    toMerchantDetail(row) {
+      if (!row || !row.id) return
+      // 只缓存详情页需要的展示字段，避免把互联密钥等明文写进 sessionStorage
+      const brief = {
+        id: row.id,
+        name: row.name,
+        companyName: row.companyName,
+        socialCreditCode: row.socialCreditCode,
+        manageName: row.manageName,
+        contactInfo: row.contactInfo,
+        type: 2
+      }
+      try {
+        sessionStorage.setItem('merchantTradeEntryMerchantInfo', JSON.stringify(brief))
+      } catch (e) {
+        // ignore quota / private mode
+      }
+      this.$router.push({
+        name: 'interconnectionMerchantDetail',
+        query: { merchantId: row.id }
+      })
+    },
+    /** 进件：复用支付进件页面 */
+    toTradeEntryAdd(row) {
+      if (!row || !row.id) return
+      this.$router.push({
+        path: '/tradeEntry/add',
+        query: { merchantId: row.id }
+      })
+    },
+    /** 编辑：列表不再返回密钥，先按 id 取完整详情再打开抽屉 */
+    openEditDrawer(row, startStep) {
+      getMerchantDetail(row.id).then(res => {
+        const data = (res && res.data) || row
+        this.$refs.merchantForm.openDialog(data, false, startStep || 1)
+      }).catch(() => {
+        this.$message.error('获取商户详情失败')
+      })
+    },
+    handleMoreCommand(command, row) {
+      if (command === 'tradeEntry') {
+        this.toTradeEntryAdd(row)
+        return
+      }
+      if (command === 'edit') {
+        this.openEditDrawer(row)
+        return
+      }
+      if (command === 'invoice') {
+        this.openEditDrawer(row, 3)
+        return
+      }
+      if (command === 'delete') {
+        this.handleDelete(row.id)
+      }
+    },
     getMerchantList() {
       this.listLoading = true
       getMerchantList(this.listQuery).then(res => {
