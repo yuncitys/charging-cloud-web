@@ -81,8 +81,12 @@ export default {
     } else {
       this.$store.commit('permission/setLeftMeunList', [])
     }
-    // this.activeMenu = window.sessionStorage.getItem("activeMenu");
-    this.activeMenu = window.localStorage.getItem('activeMenu') || this.$route.path
+    // 直达 URL / 刷新时以当前路由为准，避免高亮停留在上次点击的菜单
+    const currentPath = this.$route.path
+    this.activeMenu = currentPath || window.localStorage.getItem('activeMenu')
+    if (currentPath) {
+      window.localStorage.setItem('activeMenu', currentPath)
+    }
   },
   methods: {
     handleMenuSelect(index) {
