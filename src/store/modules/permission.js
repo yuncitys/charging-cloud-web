@@ -13,8 +13,11 @@ import {
 import {
   collectAllowedHrefs,
   filterRoutesByHref,
-  buildAccessiblePaths
+  buildAccessiblePaths,
+  normalizePath,
+  resolveRoutePath
 } from '@/router/routePermission'
+import { MENU_TYPE } from '@/views/permission/constants/menuType'
 
 const state = {
   meunList: [],
@@ -80,12 +83,12 @@ const actions = {
   generateRoutes({ commit, state }) {
     return new Promise(resolve => {
       getRouter().then(res => {
-        if (res.code != 200) {
+        if (Number(res.code) !== 200) {
           resolve([])
           return
         }
 
-        const meunList = res.data.menuList
+        const meunList = filterMenuByRoutes(res.data.menuList)
         const authentionList = res.data.authorizationList
         const adminUser = res.data.adminUser
         const logoData = res.data.sysConfig
@@ -133,6 +136,60 @@ const actions = {
     commit('RESET_PERMISSION')
     resetRouter()
   }
+}
+
+/**
+ * 收集 asyncRoutes 中已登记的完整路径（含子路由）。
+ * 用于剔除「菜单里有、但当前前端包没有对应页面」的项：
+ * 典型场景是多分支共用一个数据库，菜单先上、页面还没合并时点进去就是 404。
+ */
+function collectRoutePaths(routes, acc = new Set(), parentPath = '') {
+  const list = routes || []
+  list.forEach(route => {
+    if (!route) {
+      return
+    }
+    // buildLayoutRoutes 会把完整 path 拆成父段 + 相对子段，必须拼回完整路径再比对
+    const fullPath = resolveRoutePath(parentPath, route.path)
+    if (fullPath) {
+      acc.add(normalizePath(fullPath))
+    }
+    if (Array.isArray(route.children)) {
+      collectRoutePaths(route.children, acc, fullPath)
+    }
+  })
+  return acc
+}
+
+function filterMenuByRoutes(menus) {
+  const knownPaths = collectRoutePaths(asyncRoutes)
+  const walk = list => {
+    const result = []
+    const menus2 = list || []
+    menus2.forEach(menu => {
+      if (!menu) {
+        return
+      }
+      const type = menu.menuType == null ? MENU_TYPE.MENU : Number(menu.menuType)
+      if (type === MENU_TYPE.BUTTON) {
+        return
+      }
+      if (type === MENU_TYPE.MENU) {
+        if (menu.href && knownPaths.has(normalizePath(menu.href))) {
+          result.push(menu)
+        }
+        return
+      }
+      const children = walk(menu.children)
+      if (children.length) {
+        result.push(Object.assign({}, menu, { children }))
+      } else if (menu.href && knownPaths.has(normalizePath(menu.href))) {
+        result.push(menu)
+      }
+    })
+    return result
+  }
+  return walk(menus)
 }
 
 function addRouterInfo(arr) {

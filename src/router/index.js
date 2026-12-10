@@ -22,6 +22,7 @@ import businessPages from './modules/business'
 import devicePages from './modules/device'
 import operationsPages from './modules/operations'
 import financePages from './modules/finance'
+import lossPages from './modules/loss'
 import orderPages from './modules/order'
 import marketingPages from './modules/marketing'
 import opsPages from './modules/ops'
@@ -90,6 +91,7 @@ export const asyncRoutes = buildLayoutRoutes([
   ...devicePages,
   ...operationsPages,
   ...financePages,
+  ...lossPages,
   ...orderPages,
   ...marketingPages,
   ...opsPages,

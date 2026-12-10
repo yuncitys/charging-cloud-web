@@ -269,6 +269,15 @@ export default [
     }
   },
   {
+    path: '/finance/platformInvoice',
+    component: () => import('@/views/platformInvoice/index'),
+    name: 'platformInvoice',
+    meta: {
+      title: '平台开票',
+      icon: 'el-icon-document'
+    }
+  },
+  {
     path: '/finance/commissionStrategy',
     component: () => import('@/views/finance/commissionStrategy/index'),
     name: 'commissionStrategy',

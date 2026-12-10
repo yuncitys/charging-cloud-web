@@ -82,9 +82,12 @@ export default {
     } else {
       this.$store.commit('permission/setLeftMeunList', [])
     }
-    // 以当前路由为准（详情页跟随父菜单），不要用 localStorage 里的旧值，否则刷新后高亮会错
+    // 以当前路由为准（详情页跟随父菜单），并同步 localStorage，避免高亮停留旧菜单
     const meta = this.$route.meta || {}
     this.activeMenu = meta.authFollow || meta.activeMenu || this.$route.path
+    if (this.$route.path) {
+      window.localStorage.setItem('activeMenu', this.activeMenu)
+    }
   },
   methods: {
     handleMenuSelect(index) {

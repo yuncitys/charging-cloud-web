@@ -1,0 +1,133 @@
+import request from '@/utils/request'
+
+const BASE = '/api/web/platformInvoice'
+
+// ---------------- 开票主体 ----------------
+
+/** 当前生效主体 */
+export function getActiveConfig() {
+  return request({ url: `${BASE}/config/active`, method: 'get' })
+}
+
+/**
+ * 保存主体
+ * @param {Object} data 主体配置
+ * @param {String} credential 渠道凭据明文（可空，空表示不修改）
+ */
+export function saveConfig(data, credential) {
+  return request({
+    url: `${BASE}/config/save`,
+    method: 'post',
+    params: { credential },
+    data
+  })
+}
+
+// ---------------- 批次 ----------------
+
+/**
+ * 生成/预演批次
+ * @param {String} month yyyy-MM，可空
+ * @param {Boolean} dryRun true=只预演
+ * @param {Array<Number>} merchantIds 限定商户，可空
+ */
+export function generateBatch(month, dryRun, merchantIds) {
+  return request({
+    url: `${BASE}/batch/generate`,
+    method: 'post',
+    params: {
+      month,
+      dryRun: !!dryRun,
+      merchantIds: merchantIds && merchantIds.length ? merchantIds.join(',') : undefined
+    }
+  })
+}
+
+/** 未就绪清单 */
+export function readyList(month) {
+  return request({ url: `${BASE}/ready/list`, method: 'get', params: { month }})
+}
+
+/** 月度概览 */
+export function batchSummary(month) {
+  return request({ url: `${BASE}/batch/summary`, method: 'get', params: { month }})
+}
+
+/** 批次分页 */
+export function batchPage(params) {
+  return request({ url: `${BASE}/batch/page`, method: 'get', params })
+}
+
+/** 调整应开票金额（正负）；adjustFeeType: undefined-自动 / 0-按比例 / 1-电费 / 2-服务费 / 3-通道费 */
+export function adjustBatch(batchId, amount, reason, adjustFeeType) {
+  return request({
+    url: `${BASE}/batch/adjust`,
+    method: 'post',
+    params: { batchId, amount, reason, adjustFeeType }
+  })
+}
+
+/** 批次全量操作审计（ADJUST/ISSUE/RETRY/RED） */
+export function auditLogs(batchId) {
+  return request({ url: `${BASE}/batch/auditLogs`, method: 'get', params: { batchId }})
+}
+
+/** 发票操作审计 */
+export function recordAuditLogs(recordId) {
+  return request({ url: `${BASE}/record/auditLogs`, method: 'get', params: { recordId }})
+}
+
+/** 批次调整金额审计记录 */
+export function adjustLogs(batchId) {
+  return request({ url: `${BASE}/batch/adjustLogs`, method: 'get', params: { batchId }})
+}
+
+/** 作废批次 */
+export function voidBatch(batchId) {
+  return request({ url: `${BASE}/batch/void`, method: 'post', params: { batchId }})
+}
+
+// ---------------- 记录 ----------------
+
+/** 提交开票（批次ID数组） */
+export function issueBatches(batchIds) {
+  return request({ url: `${BASE}/record/issue`, method: 'post', data: batchIds })
+}
+
+/** 失败重试（记录ID数组） */
+export function retryRecords(recordIds) {
+  return request({ url: `${BASE}/record/retry`, method: 'post', data: recordIds })
+}
+
+/** 冲红 */
+export function redFlush(recordId, amount, reason) {
+  return request({
+    url: `${BASE}/record/red`,
+    method: 'post',
+    params: { recordId, amount, reason }
+  })
+}
+
+/** 记录分页 */
+export function recordPage(params) {
+  return request({ url: `${BASE}/record/page`, method: 'get', params })
+}
+
+/** 记录详情（含明细） */
+export function recordDetail(recordId) {
+  return request({ url: `${BASE}/record/detail`, method: 'get', params: { recordId }})
+}
+
+// ---------------- 商户收票资料 ----------------
+
+export function merchantInfoPage(params) {
+  return request({ url: `${BASE}/merchantInfo/page`, method: 'get', params })
+}
+
+export function auditMerchantInfo(merchantId, pass, remark) {
+  return request({
+    url: `${BASE}/merchantInfo/audit`,
+    method: 'post',
+    params: { merchantId, pass, remark }
+  })
+}
