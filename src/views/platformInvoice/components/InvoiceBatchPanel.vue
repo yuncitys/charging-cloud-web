@@ -319,7 +319,7 @@
 import { batchPage, generateBatch, voidBatch, issueBatches, adjustBatch, adjustLogs } from '@/api/platformInvoice'
 
 const REASON_TEXT = {
-  INFO_NOT_EFFECTIVE: '商户收票资料未生效，请先到「设置 → 商户收票资料」提交并等平台审核',
+  INFO_NOT_EFFECTIVE: '商户收票资料未生效，请先让商户在端内提交，平台到「商户收票资料」审核通过',
   MISSING_MAIN_SPLIT_MERCHANT: '站点分账配置缺少主分账方，请联系运营在「站点结算规则」补配后再生成',
   NO_MERCHANT_SPLIT: '该站点费用全部归平台，无需向商户开票',
   SPLIT_UNFINISHED: '平台分账尚未完成，等分账完成后再生成',

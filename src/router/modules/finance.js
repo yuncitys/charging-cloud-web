@@ -278,6 +278,24 @@ export default [
     }
   },
   {
+    path: '/finance/platformInvoiceConfig',
+    component: () => import('@/views/platformInvoice/config'),
+    name: 'platformInvoiceConfig',
+    meta: {
+      title: '开票主体',
+      icon: 'el-icon-s-custom'
+    }
+  },
+  {
+    path: '/finance/platformInvoiceMerchant',
+    component: () => import('@/views/platformInvoice/merchantInfo'),
+    name: 'platformInvoiceMerchant',
+    meta: {
+      title: '商户收票资料',
+      icon: 'el-icon-tickets'
+    }
+  },
+  {
     path: '/finance/commissionStrategy',
     component: () => import('@/views/finance/commissionStrategy/index'),
     name: 'commissionStrategy',
