@@ -4,21 +4,24 @@ const BASE = '/api/web/platformInvoice'
 
 // ---------------- 开票主体 ----------------
 
-/** 当前生效主体 */
+/** 当前生效主体（返回 { config, channel }，渠道取「开票渠道配置」） */
 export function getActiveConfig() {
   return request({ url: `${BASE}/config/active`, method: 'get' })
 }
 
+/** 可选开票渠道（与商户开票档案共用的平台级渠道，凭据已脱敏） */
+export function configChannels() {
+  return request({ url: `${BASE}/config/channels`, method: 'get' })
+}
+
 /**
- * 保存主体
+ * 保存主体（渠道用 channelId 引用「开票渠道配置」，不再传凭据）
  * @param {Object} data 主体配置
- * @param {String} credential 渠道凭据明文（可空，空表示不修改）
  */
-export function saveConfig(data, credential) {
+export function saveConfig(data) {
   return request({
     url: `${BASE}/config/save`,
     method: 'post',
-    params: { credential },
     data
   })
 }

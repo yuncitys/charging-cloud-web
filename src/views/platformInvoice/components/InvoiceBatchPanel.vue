@@ -326,6 +326,7 @@ const REASON_TEXT = {
   NO_AMOUNT: '本月没有应向该商户收取的费用',
   SELF_INVOICE: '商户与平台为同一开票主体，无需开票',
   ADJUST_INVALID: '调整后金额需大于 0',
+  TAX_NOT_CONFIGURED: '电费/服务费缺税率或税收分类编码：请到「商户开票档案」补齐该商户税率与编码，或在「开票主体」配置默认值',
   NEGATIVE_AMOUNT: '本月净额为负（退款多于收入），不能开蓝票；如已开过发票请到「发票记录」冲红'
 }
 
