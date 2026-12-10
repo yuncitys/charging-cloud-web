@@ -115,6 +115,22 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="商户确认" width="130" align="center">
+        <template slot-scope="scope">
+          <el-tooltip
+            v-if="scope.row.confirmRemark"
+            :content="scope.row.confirmRemark"
+            placement="top"
+          >
+            <el-tag :type="confirmTag(scope.row.confirmStatus)" size="small" effect="plain">
+              {{ confirmText(scope.row.confirmStatus) }}
+            </el-tag>
+          </el-tooltip>
+          <el-tag v-else :type="confirmTag(scope.row.confirmStatus)" size="small" effect="plain">
+            {{ confirmText(scope.row.confirmStatus) }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="说明" min-width="260" align="left">
         <template slot-scope="scope">
           <div v-if="scope.row.status === 0" class="pi-reason">{{ reasonText(scope.row.notReadyReason) }}</div>
@@ -122,7 +138,13 @@
           <div v-else-if="scope.row.status === 3" class="pi-muted">
             已开具，可在「发票记录」查看或下载
           </div>
-          <div v-else-if="scope.row.status === 1" class="pi-muted">请核对金额后提交开票</div>
+          <div v-else-if="scope.row.status === 1 && Number(scope.row.confirmStatus) === 2" class="pi-reason is-danger">
+            商户有异议，请核对/调整金额后重新推送
+          </div>
+          <div v-else-if="scope.row.status === 1 && Number(scope.row.confirmStatus) !== 1" class="pi-muted">
+            等待商户确认金额（未确认不能提交开票）
+          </div>
+          <div v-else-if="scope.row.status === 1" class="pi-muted">商户已确认，可提交开票</div>
           <span v-else class="pi-muted">—</span>
         </template>
       </el-table-column>
@@ -142,6 +164,8 @@
             type="primary"
             icon="el-icon-s-promotion"
             class="pi-op-btn"
+            :disabled="scope.row.status === 1 && Number(scope.row.confirmStatus) !== 1"
+            :title="scope.row.status === 1 && Number(scope.row.confirmStatus) !== 1 ? '商户未确认账单，不能提交开票' : ''"
             @click="onIssue(scope.row)"
           >{{ scope.row.status === 4 ? '重试开票' : '提交开票' }}</el-button>
           <el-button
@@ -438,7 +462,9 @@ export default {
       return ''
     },
     readyBatches() {
-      return this.list.filter(b => b.status === 1 || b.status === 4)
+      // 只有「商户已确认」的账单（或失败重试）可提交；待确认/有异议不能提交
+      return this.list.filter(b => b.status === 4 ||
+        (b.status === 1 && Number(b.confirmStatus) === 1))
     },
     displayList() {
       if (this.showIdle) {
@@ -483,6 +509,16 @@ export default {
       if (row.updateUser) parts.push(`操作人：${row.updateUser}`)
       if (row.updateTime) parts.push(`时间：${this.formatTime(row.updateTime)}`)
       return parts.join('  ')
+    },
+    confirmText(status) {
+      const map = { 0: '待确认', 1: '已确认', 2: '有异议' }
+      if (status === null || status === undefined) return '待确认'
+      return map[Number(status)] || '待确认'
+    },
+    confirmTag(status) {
+      const map = { 0: 'info', 1: 'success', 2: 'danger' }
+      if (status === null || status === undefined) return 'info'
+      return map[Number(status)] || 'info'
     },
     adjustTypeText(feeType) {
       if (feeType === null || feeType === undefined) return ''
