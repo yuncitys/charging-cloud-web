@@ -55,6 +55,10 @@ export default {
       if (!token) {
         return
       }
+      // 截图/自动化环境用 ?stream=0 关掉长连接，否则页面永远有一条 pending 请求
+      if (/:?\?|&stream=0(?:&|$)/.test((window.location && window.location.search) || '')) {
+        return
+      }
       this.closeScreenStream()
       const controller = window.AbortController ? new window.AbortController() : null
       this._streamAbort = controller

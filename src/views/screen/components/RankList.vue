@@ -1,5 +1,6 @@
 <template>
   <div class="rank-list">
+    <div v-if="!rows || !rows.length" class="rank-empty">暂无数据</div>
     <div v-for="(row, i) in rows" :key="row.name" :class="['rank-row', { top: i < 3 }]">
       <span class="no">{{ String(i + 1).padStart(2, '0') }}</span>
       <div class="mid">
@@ -35,6 +36,12 @@ export default {
   padding: 4px 14px 8px;
   display: flex;
   flex-direction: column;
+}
+.rank-empty {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--sc-text-mute);
 }
 .rank-row {
   display: grid;

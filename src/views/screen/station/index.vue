@@ -5,7 +5,7 @@
     :demo="demoText"
     title="电站运营"
     en="station operations"
-    :meta="`SHENZHEN · ${kpi[0] ? kpi[0].value : '--'} SITES`"
+    :meta="`SHENZHEN · ${stations.length} SITES`"
     :segments="segments"
     :active-segment="segment"
     @segment="onSegment"
@@ -307,6 +307,11 @@ export default {
       }
     },
     async startTimer() {
+      // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
+      if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
+        return
+      }
+
       const mock = await getVisualMockStatus({ silent: true })
         .then(res => (res && res.code === 200 ? res.data : null))
         .catch(() => null)
