@@ -6,130 +6,142 @@
     title="电站运营"
     en="station operations"
     :meta="`SHENZHEN · ${stations.length} SITES`"
-    :segments="segments"
-    :active-segment="segment"
-    @segment="onSegment"
   >
     <section class="kpis">
       <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
     </section>
 
-    <section class="grid">
-      <!-- 站点健康分布 -->
-      <ScreenPanel title="站点健康分布" :meta="mapMeta">
-        <ScreenMap
-          :points="stations"
-          :selected-id="selectedId"
-          :stats="mapStats"
-          @select="onSelectStation"
-        />
-      </ScreenPanel>
+    <!-- 地图做主背景，排行/告警/枪状态悬浮在两侧，中间留出地图 -->
+    <section class="stage">
+      <ScreenMap
+        class="stage-map"
+        :points="stations"
+        :selected-id="selectedId"
+        :stats="mapStats"
+        :show-card="false"
+        :show-stats="false"
+        :show-legend="false"
+        @select="onSelectStation"
+      />
 
-      <!-- 枪位矩阵（跟随地图选中站） -->
-      <div class="panel">
-        <div class="gun-head">
+      <!-- 地图自带的统计/图例交给页面渲染，摆在中轴，给两侧悬浮卡片让位 -->
+      <div class="stage-stats">
+        <div v-for="s in mapStats" :key="s.label">
+          <span>{{ s.label }}</span>
+          <b :style="s.tone ? { color: `var(--sc-${s.tone})` } : null">{{ s.value }}</b>
+        </div>
+      </div>
+
+      <div class="stage-legend">
+        <span><i class="ok" />正常</span>
+        <span><i class="warn" />预警 · 零收入/掉量</span>
+        <span><i class="fault" />故障</span>
+      </div>
+
+      <div class="stage-overlay">
+        <div class="col left">
+          <ScreenPanel title="站点排行" class="glass">
+            <template #head>
+              <div class="rank-tabs">
+                <span
+                  v-for="tab in rankTabs"
+                  :key="tab"
+                  :class="{ on: tab === rankTab }"
+                  @click="onRankTab(tab)"
+                >{{ tab }}</span>
+              </div>
+            </template>
+            <RankList :rows="rank.rows" />
+          </ScreenPanel>
+        </div>
+
+        <div class="col right">
+          <ScreenPanel
+            title="告警与待办"
+            :foot="`查看全部 ${alertTotal} 条告警与待办`"
+            class="glass alerts-panel"
+            @foot="goFaultMonitor"
+          >
+            <template #head>
+              <div class="chip red">{{ alertTotal }} 待处理</div>
+            </template>
+            <div class="alerts-scroll">
+              <AlertStream :items="alerts" />
+            </div>
+          </ScreenPanel>
+
+          <ScreenPanel title="枪状态时长占比" :meta="dutyMeta" class="glass duty-panel">
+            <div class="duty">
+              <div class="stackbar">
+                <div
+                  v-for="seg in duty.segments"
+                  :key="seg.label"
+                  :style="segStyle(seg)"
+                >{{ seg.showText ? seg.pct + '%' : seg.text || '' }}</div>
+              </div>
+              <div class="legend">
+                <span v-for="seg in duty.segments" :key="seg.label">
+                  <i :style="{ background: segColor(seg) }" />{{ seg.label }}<b>{{ seg.pct }}%</b>
+                </span>
+              </div>
+
+              <div class="zero">
+                <div class="lbl"><span class="chip amber">零收入</span>连续 3 天无订单</div>
+                <div class="zero-list">
+                  <div v-for="z in duty.zero" :key="z.name">
+                    <span>{{ z.name }}</span><b>{{ z.days }}</b><em>{{ z.loss }}</em>
+                  </div>
+                </div>
+              </div>
+
+              <div class="zero">
+                <div class="lbl">
+                  <span class="chip red">故障构成</span>{{ duty.faults.total }} 把离线 / 故障枪
+                </div>
+                <div class="comp">
+                  <span v-for="p in duty.faults.parts" :key="p.label" :style="{ width: p.pct + '%' }" />
+                </div>
+                <div class="comp-legend">
+                  <span v-for="p in duty.faults.parts" :key="p.label">{{ p.label }} {{ p.count }}</span>
+                </div>
+              </div>
+            </div>
+          </ScreenPanel>
+        </div>
+      </div>
+
+      <div class="map-note">
+        <b>站点健康分布</b>
+        <span>点击站点查看枪位</span>
+      </div>
+    </section>
+
+    <!-- 站点枪位弹窗：点地图站点时弹出，不再常驻占屏 -->
+    <div v-if="detailOpen" class="gun-modal" @click.self="closeDetail">
+      <div class="gun-dialog">
+        <header class="gun-head">
           <div class="st">
             <b>{{ detail.name || '--' }}</b>
             <em>{{ detail.code || '--' }} / {{ detail.piles || 0 }} PILES / {{ guns.length }} GUNS</em>
           </div>
-          <div class="chip lime">跟随地图选中</div>
-        </div>
-        <div class="p-body">
-          <div v-if="detailLoading" class="gun-loading">加载站点详情…</div>
-          <GunMatrix v-else :guns="guns" />
-          <div class="gun-foot">
-            <div class="lg">
-              <span><i class="busy" />充电中</span>
-              <span><i class="idle" />空闲</span>
-              <span><i class="fault" />故障</span>
-              <span><i class="off" />离线</span>
-            </div>
-            <div class="kpis">
-              <span>当前功率 <b>{{ summary.power }}</b> kW</span>
-              <span>今日单量 <b>{{ summary.orders }}</b></span>
-              <span>今日收入 <b>¥{{ summary.income }}</b></span>
-            </div>
+          <button class="gun-close" type="button" @click="closeDetail">✕</button>
+        </header>
+        <div class="gun-sum">
+          <span>当前功率 <b>{{ summary.power }}</b> kW</span>
+          <span>枪位 <b>{{ guns.length }}</b> 把</span>
+          <div class="lg">
+            <span><i class="busy" />充电中 <b>{{ gunCounts.busy }}</b></span>
+            <span><i class="idle" />空闲 <b>{{ gunCounts.idle }}</b></span>
+            <span><i class="fault" />故障 <b>{{ gunCounts.fault }}</b></span>
+            <span><i class="off" />离线 <b>{{ gunCounts.off }}</b></span>
           </div>
+        </div>
+        <div class="gun-body">
+          <div v-if="detailLoading && !guns.length" class="gun-loading">加载站点详情…</div>
+          <GunMatrix v-else :guns="guns" />
         </div>
       </div>
-
-      <!-- 告警与待办 -->
-      <ScreenPanel title="告警与待办" :foot="`查看全部 ${alertTotal} 条告警与待办`" @foot="goFaultMonitor">
-        <template #head>
-          <div class="chip red">{{ alertTotal }} 待处理</div>
-        </template>
-        <AlertStream :items="alerts" />
-      </ScreenPanel>
-
-      <!-- 站点排行 -->
-      <ScreenPanel title="站点排行" meta="">
-        <template #head>
-          <div class="rank-tabs">
-            <span
-              v-for="tab in rankTabs"
-              :key="tab"
-              :class="{ on: tab === rankTab }"
-              @click="onRankTab(tab)"
-            >{{ tab }}</span>
-          </div>
-        </template>
-        <RankList :rows="rank.rows" />
-      </ScreenPanel>
-
-      <!-- 功率 / 收入走势 -->
-      <ScreenPanel title="今日功率 / 收入走势" :meta="trendMeta">
-        <PowerTrendChart
-          :power="trend.power"
-          :money="trend.money"
-          :avg="trend.avg"
-          :max-power="trend.maxPower"
-          :max-money="trend.maxMoney"
-          :mark-index="trend.markIndex"
-          :mark-title="trend.markTitle"
-          :mark-power-label="trend.markPowerLabel"
-          :mark-money-label="trend.markMoneyLabel"
-        />
-      </ScreenPanel>
-
-      <!-- 枪状态时长占比 -->
-      <ScreenPanel title="枪状态时长占比" :meta="dutyMeta">
-        <div class="duty">
-          <div class="stackbar">
-            <div
-              v-for="seg in duty.segments"
-              :key="seg.label"
-              :style="segStyle(seg)"
-            >{{ seg.showText ? seg.pct + '%' : seg.text || '' }}</div>
-          </div>
-          <div class="legend">
-            <span v-for="seg in duty.segments" :key="seg.label">
-              <i :style="{ background: segColor(seg) }" />{{ seg.label }}<b>{{ seg.pct }}%</b>
-            </span>
-          </div>
-
-          <div class="zero">
-            <div class="lbl"><span class="chip amber">零收入</span>连续 3 天无订单</div>
-            <div class="zero-list">
-              <div v-for="z in duty.zero" :key="z.name">
-                <span>{{ z.name }}</span><b>{{ z.days }}</b><em>{{ z.loss }}</em>
-              </div>
-            </div>
-          </div>
-
-          <div class="zero">
-            <div class="lbl">
-              <span class="chip red">故障构成</span>{{ duty.faults.total }} 把离线 / 故障枪
-            </div>
-            <div class="comp">
-              <span v-for="p in duty.faults.parts" :key="p.label" :style="{ width: p.pct + '%' }" />
-            </div>
-            <div class="comp-legend">
-              <span v-for="p in duty.faults.parts" :key="p.label">{{ p.label }} {{ p.count }}</span>
-            </div>
-          </div>
-        </div>
-      </ScreenPanel>
-    </section>
+    </div>
   </ScreenShell>
 </template>
 
@@ -141,34 +153,31 @@ import ScreenMap from '../components/ScreenMap'
 import GunMatrix from '../components/GunMatrix'
 import AlertStream from '../components/AlertStream'
 import RankList from '../components/RankList'
-import PowerTrendChart from '../components/PowerTrendChart'
 import screenStream from '../mixins/screenStream'
 import demo from './demo'
 import {
-  getKpi, getStationMap, getStationDetail, getAlerts, getRank, getTrend, getDuty, loadOrDemo
+  getKpi, getStationMap, getStationDetail, getAlerts, getRank, getDuty, loadOrDemo
 } from '@/api/screen/station'
-import { invalidate } from '@/api/screen/snapshot'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 30000
 const MOCK_MS = 5000
-/** 时间区间 → 接口参数（后端未就绪时字段透传，不参与演示数据计算） */
-const RANGE_PARAM = { 今日: 'today', '近 7 天': '7d', '近 30 天': '30d' }
+/** 大屏不给区间选择：固定今日口径（原来切 7/30 天只换缓存 key，数值口径仍是当日） */
+const RANGE_TODAY = 'today'
 const RANK_TABS = ['收入', '电量', '利用率']
 const RANK_PARAM = { 收入: 'income', 电量: 'energy', 利用率: 'utilization' }
+const DEMO_KEYS = ['kpi', 'map', 'alerts', 'rank', 'duty']
 
 const EMPTY_DETAIL = { id: '', name: '', code: '', piles: 0, guns: [], summary: { power: 0, orders: 0, income: 0 }}
 
 export default {
   name: 'ScreenStation',
   components: {
-    ScreenShell, ScreenPanel, KpiTile, ScreenMap, GunMatrix, AlertStream, RankList, PowerTrendChart
+    ScreenShell, ScreenPanel, KpiTile, ScreenMap, GunMatrix, AlertStream, RankList
   },
   mixins: [screenStream],
   data() {
     return {
-      segments: ['今日', '近 7 天', '近 30 天'],
-      segment: '今日',
       rankTabs: RANK_TABS,
       rankTab: '收入',
       demoEndpoints: [],
@@ -177,11 +186,11 @@ export default {
       mapStats: demo.mapStats,
       selectedId: demo.detail.id,
       detail: demo.detail,
+      detailOpen: false,
       detailLoading: false,
       alerts: demo.alerts,
       alertTotal: 9,
       rank: demo.rank,
-      trend: demo.trend,
       duty: demo.duty,
       timer: null,
       destroyed: false,
@@ -192,27 +201,22 @@ export default {
     guns() {
       return (this.detail && this.detail.guns) || []
     },
+    /** 枪位按状态计数：弹窗顶部直接给出四态分布，比列一堆“0”更有用 */
+    gunCounts() {
+      const counts = { busy: 0, idle: 0, fault: 0, off: 0 }
+      this.guns.forEach(gun => {
+        if (counts[gun.status] !== undefined) counts[gun.status]++
+      })
+      return counts
+    },
     summary() {
       return (this.detail && this.detail.summary) || { power: 0, orders: 0, income: 0 }
-    },
-    demoMode() {
-      return this.demoEndpoints.length > 0
     },
     demoText() {
       const n = this.demoEndpoints.length
       return n ? `DEMO · ${n} 个接口降级` : ''
     },
-    mapMeta() {
-      if (!this.demoMode) return 'LIVE · 实时同步'
-      return this.demoEndpoints.length >= 6 ? 'DEMO · 接口未就绪' : `DEMO · ${this.demoEndpoints.length} 个接口降级`
-    },
-    /** 趋势锚点日：今日无订单时后端会回退到最近有数据的一天，面板标题要跟着显示日期 */
-    trendMeta() {
-      const asOf = this.trend && this.trend.asOf
-      if (!asOf || asOf === this.todayLabel()) return '24H · 30MIN 粒度'
-      return `${String(asOf).slice(5, 10)} · 30MIN 粒度`
-    },
-    /** 枪状态时长锚点日：状态日表可能滞后，同样把日期标出来 */
+    /** 枪状态时长锚点日：状态日表可能滞后，把实际日期标在标题上 */
     dutyMeta() {
       const asOf = this.duty && this.duty.asOf
       if (!asOf || asOf === this.todayLabel()) return '近 24H'
@@ -226,11 +230,13 @@ export default {
     this.subscribeAlerts()
     this.startTimer()
     document.addEventListener('visibilitychange', this.onVisibility)
+    document.addEventListener('keydown', this.onKeydown)
   },
   beforeDestroy() {
     this.destroyed = true
     this.clearTimer()
     document.removeEventListener('visibilitychange', this.onVisibility)
+    document.removeEventListener('keydown', this.onKeydown)
   },
   methods: {
     todayLabel() {
@@ -240,7 +246,7 @@ export default {
       return `${now.getFullYear()}-${month}-${day}`
     },
     params(extra) {
-      return { range: RANGE_PARAM[this.segment] || 'today', ...(extra || {}) }
+      return { range: RANGE_TODAY, ...(extra || {}) }
     },
     async loadAll() {
       const p = this.params()
@@ -249,14 +255,12 @@ export default {
         loadOrDemo(() => getStationMap(p), { points: demo.stations, stats: demo.mapStats }),
         loadOrDemo(() => getAlerts(p), { items: demo.alerts, total: 9 }),
         loadOrDemo(() => getRank(this.params({ type: RANK_PARAM[this.rankTab] })), demo.rank),
-        loadOrDemo(() => getTrend(p), demo.trend),
         loadOrDemo(() => getDuty(p), demo.duty)
       ])
       if (this.destroyed) return
-      const [kpi, map, alerts, rank, trend, duty] = results
+      const [kpi, map, alerts, rank, duty] = results
       // 只要有一个接口降级就明确标注，避免"KPI 真实、其余演示"还挂着 LIVE 徽标
-      this.demoEndpoints = ['kpi', 'map', 'alerts', 'rank', 'trend', 'duty']
-        .filter((_, i) => results[i].demo)
+      this.demoEndpoints = DEMO_KEYS.filter((_, i) => results[i].demo)
 
       this.kpi = kpi.data || demo.kpi
       this.stations = (map.data && map.data.points) || demo.stations
@@ -264,9 +268,9 @@ export default {
       this.alerts = (alerts.data && alerts.data.items) || demo.alerts
       this.alertTotal = this.resolveTotal(alerts.data, this.alerts.length)
       this.rank = rank.data || demo.rank
-      this.trend = trend.data || demo.trend
       this.duty = duty.data || demo.duty
-      this.loadDetail(this.selectedId)
+      // 弹窗开着才需要刷新选中站枪位，别为看不见的弹窗多打一次接口
+      if (this.detailOpen) this.loadDetail(this.selectedId)
     },
     resolveTotal(payload, fallback) {
       // 后端返回 0 是有效值，不能用 || 兜底
@@ -283,17 +287,15 @@ export default {
       this.detail = res.data || EMPTY_DETAIL
     },
     onSelectStation(id) {
-      if (String(id) === String(this.selectedId)) return
-      this.selectedId = id
       const hit = this.stations.find(s => String(s.id) === String(id))
-      // 不清空成演示枪位：只占位站点名，枪位矩阵等真实详情返回
+      this.selectedId = id
+      // 弹窗先占位站点名，枪位等真实详情返回
       this.detail = { ...EMPTY_DETAIL, id, name: hit ? hit.name : '' }
+      this.detailOpen = true
       this.loadDetail(id)
     },
-    onSegment(seg) {
-      this.segment = seg
-      invalidate('station')
-      this.loadAll()
+    closeDetail() {
+      this.detailOpen = false
     },
     onRankTab(tab) {
       if (tab === this.rankTab) return
@@ -358,6 +360,12 @@ export default {
     },
     onVisibility() {
       if (!document.hidden) this.loadAll()
+    },
+    /** 弹窗支持 ESC 关闭（大屏常配遥控/键盘，别强制去点 ✕） */
+    onKeydown(e) {
+      if (e.key === 'Escape' && this.detailOpen) {
+        this.closeDetail()
+      }
     }
   }
 }
@@ -372,12 +380,187 @@ export default {
 	flex: 0 0 auto;
 }
 
-/* ---- 枪位矩阵面板 ---- */
+/* ---- 地图主舞台 ---- */
+.stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	border: 1px solid var(--sc-hair-soft);
+	border-radius: 3px;
+	overflow: hidden;
+	background: #0c1218;
+}
+
+.stage-overlay {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-columns: 320px 1fr 372px;
+	gap: 12px;
+	padding: 12px;
+	pointer-events: none;
+
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-height: 0;
+		pointer-events: auto;
+	}
+
+	.left {
+		grid-column: 1;
+		height: 100%;
+	}
+
+	.right {
+		grid-column: 3;
+		height: 100%;
+	}
+
+	.alerts-panel {
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+
+	.duty-panel {
+		flex: 0 0 424px;
+	}
+}
+
+/* 玻璃面板：左右两侧半透明，中间完整露出地图 */
+.stage ::v-deep .panel {
+	background: rgba(9, 12, 16, 0.72);
+	backdrop-filter: blur(7px);
+	-webkit-backdrop-filter: blur(7px);
+	border-color: rgba(255, 255, 255, 0.09);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.stage ::v-deep .left .panel {
+	flex: 1;
+}
+
+.alerts-scroll {
+	position: absolute;
+	inset: 0;
+	overflow-y: auto;
+
+	&::-webkit-scrollbar {
+		width: 0;
+	}
+}
+
+.stage-stats {
+	position: absolute;
+	left: 50%;
+	top: 12px;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 22px;
+	padding: 8px 16px;
+	background: rgba(10, 12, 15, 0.78);
+	border: 1px solid var(--sc-hair);
+	border-radius: 3px;
+	pointer-events: none;
+
+	div {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		font-size: 11px;
+		color: var(--sc-text-dim);
+	}
+
+	b {
+		font-family: var(--sc-mono);
+		font-weight: 500;
+		color: var(--sc-text);
+	}
+}
+
+.stage-legend {
+	position: absolute;
+	left: 50%;
+	bottom: 14px;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 14px;
+	font-size: 10px;
+	color: var(--sc-text-dim);
+	pointer-events: none;
+
+	i {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		margin-right: 5px;
+		vertical-align: 1px;
+
+		&.ok {
+			background: var(--sc-accent);
+		}
+		&.warn {
+			background: var(--sc-warn);
+		}
+		&.fault {
+			background: var(--sc-danger);
+		}
+	}
+}
+
+.map-note {
+	position: absolute;
+	left: 50%;
+	bottom: 40px;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	pointer-events: none;
+
+	b {
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		color: #d5dde5;
+	}
+
+	span {
+		font-size: 10px;
+		color: var(--sc-text-mute);
+	}
+}
+
+/* ---- 枪位弹窗 ---- */
+.gun-modal {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(4, 6, 8, 0.62);
+	backdrop-filter: blur(3px);
+}
+
+.gun-dialog {
+	width: 780px;
+	max-height: 76%;
+	display: flex;
+	flex-direction: column;
+	background: rgba(12, 16, 20, 0.97);
+	border: 1px solid rgba(47, 203, 119, 0.32);
+	border-radius: 4px;
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+	overflow: hidden;
+}
+
 .gun-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 11px 14px;
+	padding: 14px 16px;
 	border-bottom: 1px solid var(--sc-hair-soft);
 
 	.st {
@@ -387,7 +570,7 @@ export default {
 		min-width: 0;
 
 		b {
-			font-size: 13px;
+			font-size: 15px;
 			font-weight: 600;
 			white-space: nowrap;
 			overflow: hidden;
@@ -404,28 +587,48 @@ export default {
 	}
 }
 
-.gun-loading {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+.gun-close {
+	width: 26px;
+	height: 26px;
+	border: 1px solid var(--sc-hair);
+	border-radius: 2px;
+	background: transparent;
+	color: var(--sc-text-dim);
+	cursor: pointer;
 	font-size: 12px;
-	color: var(--sc-text-mute);
+	line-height: 1;
+
+	&:hover {
+		color: var(--sc-text);
+		border-color: var(--sc-accent);
+	}
 }
 
-.gun-foot {
+.gun-sum {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	padding: 8px 14px;
-	border-top: 1px solid var(--sc-hair-soft);
+	gap: 22px;
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--sc-hair-soft);
+	font-family: var(--sc-mono);
 	font-size: 11px;
 	color: var(--sc-text-dim);
+
+	b {
+		color: var(--sc-text);
+		font-weight: 500;
+	}
 
 	.lg {
 		display: flex;
 		gap: 14px;
+		margin-left: auto;
+
+		b {
+			color: var(--sc-text);
+			font-weight: 500;
+			margin-left: 2px;
+		}
 
 		i {
 			display: inline-block;
@@ -450,18 +653,27 @@ export default {
 			}
 		}
 	}
-	.kpis {
-		display: flex;
-		gap: 16px;
-		font-family: var(--sc-mono);
-		font-size: 11px;
-		margin: 0;
+}
 
-		b {
-			color: var(--sc-text);
-			font-weight: 500;
-		}
+.gun-body {
+	flex: 1;
+	min-height: 0;
+	position: relative;
+	overflow-y: auto;
+
+	&::-webkit-scrollbar {
+		width: 0;
 	}
+}
+
+.gun-loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+	color: var(--sc-text-mute);
 }
 
 /* ---- 排行 tab ---- */
@@ -580,18 +792,12 @@ export default {
 			&:nth-child(2) {
 				opacity: 0.62;
 			}
-			&:nth-child(3) {
-				opacity: 0.42;
-			}
-			&:nth-child(4) {
-				opacity: 0.26;
-			}
 		}
 	}
 	.comp-legend {
 		display: flex;
-		gap: 12px;
-		margin-top: 8px;
+		justify-content: space-between;
+		margin-top: 6px;
 		font-size: 10px;
 		color: var(--sc-text-mute);
 		font-family: var(--sc-mono);

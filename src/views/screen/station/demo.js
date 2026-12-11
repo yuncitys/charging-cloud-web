@@ -108,23 +108,6 @@ export const rank = {
   ]
 }
 
-const POWER = [52, 44, 38, 32, 28, 26, 24, 26, 30, 42, 68, 96, 124, 148, 162, 168, 158, 142, 128, 136, 152, 171,
-  186, 196, 204, 212, 206, 188, 166, 148, 132, 118, 104, 96, 124, 158, 192, 216, 238, 246, 232, 206, 174, 142, 112, 88, 70, 58]
-const MONEY = POWER.map((p, i) => Math.round(p * 0.72 + (i % 5) * 3))
-const AVG = POWER.map((p, i) => p * 0.86 + (i % 3) * 4)
-
-export const trend = {
-  power: POWER,
-  money: MONEY,
-  avg: AVG,
-  maxPower: 260,
-  maxMoney: 200,
-  markIndex: 24,
-  markTitle: '12:00',
-  markPowerLabel: '204 kW',
-  markMoneyLabel: '¥ 159'
-}
-
 export const duty = {
   segments: [
     { label: '充电中', pct: 42, color: 'accent', showText: true },
@@ -148,4 +131,4 @@ export const duty = {
   }
 }
 
-export default { kpi, stations, mapStats, detail, alerts, rank, trend, duty }
+export default { kpi, stations, mapStats, detail, alerts, rank, duty }

@@ -42,11 +42,6 @@ export function getRank(params) {
   return snapshotField('station', 'rank', params)
 }
 
-/** 24h 功率 / 收入走势 */
-export function getTrend(params) {
-  return snapshotField('station', 'trend', params)
-}
-
 /** 枪状态时长占比 + 零收入站点 + 故障构成 */
 export function getDuty(params) {
   return snapshotField('station', 'duty', params)

@@ -11,7 +11,7 @@
         :title="p.name"
         @click="$emit('select', p.id)"
       />
-      <div v-if="selected && cardPos" class="map-card" :style="{ left: cardPos.x + 'px', top: cardPos.y + 'px' }">
+      <div v-if="showCard && selected && cardPos" class="map-card" :style="{ left: cardPos.x + 'px', top: cardPos.y + 'px' }">
         <div class="t">{{ selected.name }}</div>
         <div v-for="row in cardRows" :key="row.label" class="r">
           <span>{{ row.label }}</span>
@@ -25,14 +25,14 @@
       <small>{{ error }}</small>
     </div>
 
-    <div v-if="stats && stats.length" class="map-stats">
+    <div v-if="showStats && stats && stats.length" class="map-stats">
       <div v-for="s in stats" :key="s.label">
         <span>{{ s.label }}</span>
         <b :style="s.tone ? { color: `var(--sc-${s.tone})` } : null">{{ s.value }}</b>
       </div>
     </div>
 
-    <div class="map-legend">
+    <div v-if="showLegend" class="map-legend">
       <span><i class="ok" />正常</span>
       <span><i class="warn" />预警 · 零收入/掉量</span>
       <span><i class="fault" />故障</span>
@@ -57,6 +57,11 @@ export default {
     selectedId: { type: [String, Number], default: '' },
     /** 右上角统计 [{ label, value, tone }] */
     stats: { type: Array, default: () => [] },
+    /** 点选站点时是否在标记旁显示小卡片（大屏改用弹窗时关掉，避免两份信息重叠） */
+    showCard: { type: Boolean, default: true },
+    /** 统计/图例是否由组件自己画（大屏要把它们挪到悬浮卡片之外时关掉，交给页面渲染） */
+    showStats: { type: Boolean, default: true },
+    showLegend: { type: Boolean, default: true },
     zoom: { type: Number, default: 11 },
     center: { type: Array, default: () => [113.95, 22.62] }
   },
@@ -124,6 +129,9 @@ export default {
           features: ['bg', 'road', 'point'],
           showLabel: true
         })
+        // 首屏 project() 可能在瓦片/投影就绪前跑，拿不到容器坐标（标记会全部缺失或飞到极远位置）；
+        // complete 是地图首帧完成的信号，这里再定位 + 适配一次视图
+        this.map.on('complete', this.onMapReady)
         this.map.on('moveend', this.project)
         this.map.on('zoomend', this.project)
         this.map.on('resize', this.project)
@@ -143,6 +151,15 @@ export default {
         this.error = (e && e.message) || '网络异常'
       }
     },
+    onMapReady() {
+      if (this.destroyed) return
+      this.project()
+      this.fitOnce()
+      // fitView 之后地图还会再动一帧，补一次定位，保证标记落在站点上
+      this.$nextTick(() => {
+        if (!this.destroyed) this.project()
+      })
+    },
     fitOnce() {
       if (!this.map || this.fitted || !this.points.length) return
       this.fitted = true
@@ -152,8 +169,12 @@ export default {
       if (!this.map || !this.AMap) return
       const list = []
       this.points.forEach(p => {
-        const px = this.map.lngLatToContainer(new this.AMap.LngLat(Number(p.lng), Number(p.lat)))
-        if (!px) return
+        const lng = Number(p.lng)
+        const lat = Number(p.lat)
+        // 脏数据（经纬度缺失/0）会算出极端像素值，把标记甩到屏幕外
+        if (!isFinite(lng) || !isFinite(lat) || (lng === 0 && lat === 0)) return
+        const px = this.map.lngLatToContainer(new this.AMap.LngLat(lng, lat))
+        if (!px || !isFinite(px.x) || !isFinite(px.y)) return
         list.push({
           ...p,
           x: px.x,

@@ -98,15 +98,6 @@ export function missingOf(body) {
   return body.data.missing
 }
 
-/** 手动失效（切区间 / 切站点时用，避免拿到旧参数下的缓存） */
-export function invalidate(code) {
-  cache.forEach((_, key) => {
-    if (key.startsWith(`${code}/`)) {
-      cache.delete(key)
-    }
-  })
-}
-
 /**
  * 把某个分块包装成旧的"单接口返回"形状，便于各屏 loadOrDemo 直接复用。
  */
