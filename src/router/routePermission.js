@@ -1,12 +1,14 @@
 import pathToRegexp from 'path-to-regexp'
 import { MENU_TYPE } from '@/views/permission/constants/menuType'
+import { SCREEN_GATED_PATHS } from '@/views/screen/screens'
 
 const PUBLIC_PATHS = new Set(['/dashboard', '/404', '/401', '/permission/setPwd', '/message/list'])
 const patternCache = new Map()
 
 /** 按钮权限 → 独立 hidden 路由（无菜单 href，靠按钮授权访问） */
 const BUTTON_GATED_PATHS = {
-  ':web:largeScreen:openWatch': '/largeScreen'
+  // 大屏按钮权限同时放行 /largeScreen 与各维度大屏，屏清单见 views/screen/screens.js
+  ':web:largeScreen:openWatch': ['/largeScreen', ...SCREEN_GATED_PATHS]
 }
 
 export function normalizePath(path) {
@@ -55,7 +57,8 @@ export function collectAllowedHrefs(authorizationList) {
       const perm = String(item.perms).trim()
       const gatedPath = BUTTON_GATED_PATHS[perm]
       if (gatedPath) {
-        hrefs.add(normalizePath(gatedPath))
+        const paths = Array.isArray(gatedPath) ? gatedPath : [gatedPath]
+        paths.forEach(p => hrefs.add(normalizePath(p)))
       }
     }
   })

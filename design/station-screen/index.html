@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>电站运营大屏 · Graphite Instrument</title>
+<link rel="stylesheet" href="../_shared/base.css">
+<style>
+.gun-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 14px;border-bottom:1px solid var(--hair-soft);
+  }
+  .gun-head .st{display:flex;align-items:baseline;gap:10px}
+  .gun-head .st b{font-size:13px;font-weight:600}
+  .gun-head .st em{font-style:normal;font-size:10px;color:var(--text-mute);font-family:var(--mono);letter-spacing:.08em}
+  .gun-matrix{
+    display:grid;grid-template-columns:repeat(8,1fr);gap:9px;padding:14px 14px 12px;
+  }
+  .gun{
+    height:84px;border:1px solid var(--hair);border-radius:2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    background:#0D1116;
+  }
+  .gun .gid{font-family:var(--mono);font-size:9px;color:var(--text-mute);letter-spacing:.02em}
+  .gun .gv{font-family:var(--mono);font-size:13px}
+  .gun .gt{font-family:var(--mono);font-size:9px;color:var(--text-mute);letter-spacing:.02em}
+  .gun.busy .gt{color:rgba(47,203,119,.55)}
+  .gun.busy{background:rgba(47,203,119,.13);border-color:rgba(47,203,119,.5)}
+  .gun.busy .gv{color:var(--accent)}
+  .gun.busy .gid{color:rgba(47,203,119,.7)}
+  .gun.fault{background:var(--red-soft);border-color:rgba(255,92,61,.55)}
+  .gun.fault .gv{color:var(--red)}
+  .gun.off{border-style:dashed;border-color:#2C3540}
+  .gun.off .gv{color:var(--text-mute)}
+  .gun-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 14px;border-top:1px solid var(--hair-soft);font-size:11px;color:var(--text-dim);
+  }
+  .gun-foot .lg{display:flex;gap:14px}
+  .gun-foot .lg i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:5px;vertical-align:0px}
+  .gun-foot .kpis{display:flex;gap:16px;font-family:var(--mono);font-size:11px}
+  .gun-foot .kpis b{color:var(--text);font-weight:500}
+
+  /* 曲线 */
+
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 左侧导航轨道：一眼知道这是"多屏体系里的一块" -->
+  <aside class="rail">
+    <div class="brand">S</div>
+    <div class="rail-div"></div>
+    <nav class="nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>总览</span>
+      </div>
+      <div class="nav-item on">
+        <svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
+        <span>电站</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v10h14V9"/><path d="M9 4h6l2 5H7l2-5z"/></svg>
+        <span>商户</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+        <span>运维</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>
+        <span>财务</span>
+      </div>
+    </nav>
+    <div class="rail-foot">
+      <div class="avatar">管</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="left">
+        <h1>电站运营</h1>
+        <div class="en">station operations</div>
+        <div class="sep"></div>
+        <div class="p-meta">SHENZHEN · 28 SITES</div>
+      </div>
+      <div class="right">
+        <div class="seg">
+          <button class="on">今日</button>
+          <button>近 7 天</button>
+          <button>近 30 天</button>
+        </div>
+        <div class="live"><span class="dot-live"></span>实时同步</div>
+        <div class="clock">12:04:11<small>2026-12-10 周四</small></div>
+      </div>
+    </header>
+
+    <!-- KPI -->
+    <section class="kpis">
+      <div class="kpi accent">
+        <div class="label"><span class="txt">在营站点</span> <i>SITES</i></div>
+        <div class="val">28<u>站</u></div>
+        <div class="sub"><span class="delta up">▲ 2</span> 较昨日 · 停用 1</div>
+        <svg class="spark" data-spark="28,28,27,28,28,29,28" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">在线枪</span> <i>GUNS ON</i></div>
+        <div class="val">1,842<u>/1,879</u></div>
+        <div class="sub"><span class="delta up">98.0%</span> 在线率 · 离线 37</div>
+        <svg class="spark" data-spark="96,97,97.5,98,97.2,98.4,98" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">充电中</span> <i>CHARGING</i></div>
+        <div class="val">216<u>单</u></div>
+        <div class="sub"><span class="delta up">▲ 12</span> 37 分钟平均时长</div>
+        <svg class="spark" data-spark="120,168,204,232,210,226,216" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">今日电量</span> <i>ENERGY kWh</i></div>
+        <div class="val">18,420</div>
+        <div class="sub"><span class="delta up">▲ 6.4%</span> 环比昨日 · 达成 82%</div>
+        <svg class="spark" data-spark="2,6,9,12,14.5,17,18.42" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">今日收入</span> <i>REVENUE ¥</i></div>
+        <div class="val">32,764</div>
+        <div class="sub"><span class="delta up">▲ 8.1%</span> 客单 15.2 元</div>
+        <svg class="spark" data-spark="3,9,15,21,26,30,32.7" data-color="accent"></svg>
+      </div>
+      <div class="kpi danger">
+        <div class="label"><span class="txt">故障离线</span> <i>FAULT</i></div>
+        <div class="val">37<u>把</u></div>
+        <div class="sub"><span class="delta down">▲ 5</span> 涉及 6 个站点</div>
+        <svg class="spark" data-spark="18,21,26,31,28,34,37" data-color="red"></svg>
+      </div>
+    </section>
+
+    <!-- 主网格 -->
+    <section class="grid">
+
+      <!-- A. 站点健康分布 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">站点健康分布</div>
+          <div class="p-meta">LIVE · 刷新 12s 前</div>
+        </div>
+        <div class="p-body">
+          <div class="map">
+            <svg id="map" viewBox="0 0 552 372" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="map-stats">
+            <div><span>正常</span><b>21</b></div>
+            <div><span>预警</span><b style="color:var(--amber)">5</b></div>
+            <div><span>故障</span><b style="color:var(--red)">2</b></div>
+          </div>
+          <div class="map-tip">
+            <div class="t">宝安机场汽车充电站</div>
+            <div class="r"><span>在线枪</span><b>12 / 12</b></div>
+            <div class="r"><span>今日收入</span><b>¥ 4,182</b></div>
+            <div class="r"><span>利用率</span><b>62.4%</b></div>
+            <div class="r"><span>状态</span><b style="color:var(--accent)">正常</b></div>
+          </div>
+          <div class="map-legend">
+            <span><i style="background:var(--accent)"></i>正常</span>
+            <span><i style="background:var(--amber)"></i>预警 · 零收入/掉量</span>
+            <span><i style="background:var(--red)"></i>故障</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- C. 枪位矩阵 -->
+      <div class="panel">
+        <div class="gun-head">
+          <div class="st"><b>深圳 · 宝安机场汽车充电站</b><em>ST-1403 / 12 PILES / 24 GUNS</em></div>
+          <div class="chip lime">跟随地图选中</div>
+        </div>
+        <div class="p-body">
+          <div class="gun-matrix" id="guns"></div>
+          <div class="gun-foot">
+            <div class="lg">
+              <span><i style="background:var(--accent)"></i>充电中</span>
+              <span><i style="background:#0D1116;border:1px solid var(--hair)"></i>空闲</span>
+              <span><i style="background:var(--red)"></i>故障</span>
+              <span><i style="background:#0D1116;border:1px dashed #2C3540"></i>离线</span>
+            </div>
+            <div class="kpis">
+              <span>当前功率 <b>486</b> kW</span>
+              <span>今日单量 <b>142</b></span>
+              <span>今日收入 <b>¥4,182</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- E. 告警流 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">告警与待办</div>
+          <div class="chip red">9 待处理</div>
+        </div>
+        <div class="p-body">
+          <div class="alerts" id="alerts"></div>
+          <div class="panel-foot"><span>查看全部 9 条告警与待办</span><span class="arrow">→</span></div>
+        </div>
+      </div>
+
+      <!-- B. 排行 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">站点排行</div>
+          <div class="rank-tabs">
+            <span class="on">收入</span><span>电量</span><span>利用率</span>
+          </div>
+        </div>
+        <div class="p-body">
+          <div class="rank-list" id="rank"></div>
+        </div>
+      </div>
+
+      <!-- D. 24h 曲线 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">今日功率 / 收入走势</div>
+          <div class="p-meta">24H · 30MIN 粒度</div>
+        </div>
+        <div class="p-body">
+          <div class="chart-legend">
+            <span><i style="background:var(--accent)"></i>功率 kW</span>
+            <span><i style="background:var(--blue)"></i>收入 ¥</span>
+            <span><i style="background:var(--text-mute);border-top:1px dashed var(--text-mute);height:0"></i>近 7 日均值</span>
+          </div>
+          <div class="chart-wrap"><svg id="curve" viewBox="0 0 660 336" preserveAspectRatio="none"></svg></div>
+          <div class="axis-x">
+            <span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- F. 枪状态时长 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">枪状态时长占比</div>
+          <div class="p-meta">近 24H</div>
+        </div>
+        <div class="p-body">
+          <div class="duty">
+            <div class="duty-bar">
+              <div style="width:42%;background:var(--accent)">42%</div>
+              <div style="width:51%;background:#2B3540;color:#A9B4C0">51%</div>
+              <div style="width:4%;background:var(--red);color:#0A0C0F;font-size:9px">4</div>
+              <div style="width:3%;background:var(--amber)"></div>
+            </div>
+            <div class="duty-legend">
+              <span><i style="background:var(--accent)"></i>充电中<b>42%</b></span>
+              <span><i style="background:#2B3540"></i>空闲<b>51%</b></span>
+              <span><i style="background:var(--red)"></i>故障<b>4%</b></span>
+              <span><i style="background:var(--amber)"></i>离线<b>3%</b></span>
+            </div>
+            <div class="zero">
+              <div class="lbl"><span class="chip amber">零收入</span>连续 3 天无订单</div>
+              <div class="zero-list">
+                <div><span>坪山测试站</span><b>3 天</b><em>≈ ¥1,240</em></div>
+                <div><span>龙华民治站</span><b>5 天</b><em>≈ ¥2,860</em></div>
+                <div><span>观澜站</span><b>3 天</b><em>≈ ¥980</em></div>
+              </div>
+            </div>
+            <div class="zero" style="border-top:1px solid var(--hair-soft)">
+              <div class="lbl"><span class="chip red">故障构成</span>37 把离线 / 故障枪</div>
+              <div class="comp">
+                <span style="width:46%"></span><span style="width:27%"></span><span style="width:16%"></span><span style="width:11%"></span>
+              </div>
+              <div class="comp-legend">
+                <span>通信超时 17</span><span>急停 10</span><span>计量异常 6</span><span>硬件 4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- 迷你走势线 ---------- */
+document.querySelectorAll('.spark').forEach(svg=>{
+  const vals = svg.dataset.spark.split(',').map(Number);
+  const c = svg.dataset.color==='red' ? '#FF5C3D' : '#2FCB77';
+  const w = 220, h = 34, min = Math.min(...vals), max = Math.max(...vals);
+  const pts = vals.map((v,i)=>{
+    const x = i/(vals.length-1)*w;
+    const y = h - 3 - (v-min)/((max-min)||1)*(h-10);
+    return [x,y];
+  });
+  const line = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area = line + ` L ${w} ${h} L 0 ${h} Z`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML = `
+    <defs><linearGradient id="g${Math.random().toString(36).slice(2,7)}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c}" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="${c}" fill-opacity=".14"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.2"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="2" fill="${c}"/>`;
+});
+
+/* ---------- 地图底图（高德 dark 观感） + 站点点位 ---------- */
+(function(){
+  const svg = document.getElementById('map');
+  const W = 552, H = 372;
+  let out = `<defs>
+    <linearGradient id="land" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10161C"/><stop offset="100%" stop-color="#0C1218"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1B26"/><stop offset="100%" stop-color="#0A141C"/>
+    </linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#land)"/>`;
+
+  // 水域：深圳湾 + 珠江口
+  out += `<path d="M0 372 L0 214 Q 46 226 84 250 Q 128 282 176 300 Q 236 322 300 342 Q 360 360 404 372 Z" fill="url(#water)"/>
+          <path d="M0 214 Q 46 226 84 250 Q 128 282 176 300 Q 236 322 300 342 Q 360 360 404 372"
+                fill="none" stroke="#1B2C38" stroke-width="1"/>`;
+
+  // 城区地块（比底图略亮，模拟高德 land parcel）
+  out += `<g fill="#131A21" opacity=".8">
+    <rect x="196" y="120" width="86" height="62" rx="2"/>
+    <rect x="300" y="86" width="74" height="54" rx="2"/>
+    <rect x="96" y="128" width="66" height="48" rx="2"/>
+    <rect x="252" y="196" width="92" height="58" rx="2"/>
+    <rect x="356" y="150" width="78" height="66" rx="2"/>
+    <rect x="150" y="212" width="70" height="44" rx="2"/>
+  </g>`;
+
+  // 主干道
+  out += `<g fill="none" stroke="#2A343E" stroke-width="2.6" stroke-linecap="round">
+    <path d="M-8 176 Q 120 168 232 182 T 560 164"/>
+    <path d="M120 -8 Q 132 110 118 210 T 140 380"/>
+    <path d="M-8 244 Q 150 238 268 252 T 560 238"/>
+  </g>`;
+  // 次干道
+  out += `<g fill="none" stroke="#1E262E" stroke-width="1.2">
+    <path d="M-8 76 Q 180 70 320 84 T 560 72"/>
+    <path d="M-8 308 Q 170 300 300 314 T 560 300"/>
+    <path d="M236 -8 Q 246 120 234 240 T 250 380"/>
+    <path d="M340 -8 Q 348 130 338 236 T 352 380"/>
+    <path d="M452 -8 Q 458 140 448 250 T 460 380"/>
+    <path d="M60 60 L 500 340"/>
+  </g>`;
+  // 高架/沿江高速（略亮 + 虚线中线）
+  out += `<g fill="none">
+    <path d="M-8 330 Q 120 300 240 306 T 560 286" stroke="#38434E" stroke-width="2"/>
+    <path d="M-8 330 Q 120 300 240 306 T 560 286" stroke="#5A6572" stroke-width="1" stroke-dasharray="5 7" stroke-opacity=".5"/>
+  </g>`;
+
+  // 路名 / 地名
+  out += `<g font-family="PingFang SC, sans-serif" font-size="9" fill="#4B5561" letter-spacing=".5">
+    <text x="300" y="171" transform="rotate(-4 300 171)">深南大道</text>
+    <text x="126" y="205" transform="rotate(88 126 205)">宝安大道</text>
+    <text x="70" y="240" transform="rotate(-3 70 240)">沿江高速</text>
+    <text x="392" y="182" transform="rotate(1 392 182)">龙岗大道</text>
+    <text x="150" y="106">前海 · 新安</text>
+  </g>
+  <text x="128" y="318" font-family="PingFang SC, sans-serif" font-size="10" fill="#3C5A6B" letter-spacing="2" font-style="italic">深圳湾</text>
+  <text x="24" y="30" font-family="JetBrains Mono, monospace" font-size="9" fill="#3C4753" letter-spacing="3">SHENZHEN · N22.55</text>
+  <text x="24" y="44" font-family="JetBrains Mono, monospace" font-size="9" fill="#3C4753" letter-spacing="3">E113.88 · Z11</text>`;
+
+  // 站点点位
+  const sites = [
+    [212,150,'ok',24,'宝安机场汽车充电站'],
+    [168,182,'ok',12,'宝安机场单车充电站'],
+    [252,196,'warn',8,'宝安测试电单车充电站'],
+    [288,214,'ok',16,'宝安区人民政府停车场'],
+    [386,96,'ok',20,'坪山测试汽车充电站'],
+    [330,246,'ok',12,'龙华壹方城充电站'],
+    [402,286,'fault',8,'龙华民治站'],
+    [110,268,'warn',10,'福永物流园站'],
+    [78,168,'ok',6,'西乡固戍站'],
+    [200,308,'ok',14,'南山科技园站'],
+    [452,196,'warn',8,'观澜站'],
+    [470,318,'fault',4,'龙岗大运站'],
+    [140,96,'ok',10,'沙井中心站'],
+    [366,330,'ok',6,'坂田站'],
+  ];
+  const color = {ok:'#2FCB77', warn:'#FFC24B', fault:'#FF5C3D'};
+  sites.forEach(([x,y,st,n])=>{
+    const r = 3 + Math.min(n,24)/12;
+    out += `<g>
+      <circle cx="${x}" cy="${y}" r="${r+8}" fill="${color[st]}" fill-opacity=".08"/>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${color[st]}" fill-opacity=".92"/>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color[st]}" stroke-opacity=".3"/>
+    </g>`;
+  });
+  // 选中站
+  out += `<g>
+    <circle cx="212" cy="150" r="19" fill="none" stroke="#2FCB77" stroke-opacity=".6" stroke-width="1"/>
+    <circle cx="212" cy="150" r="27" fill="none" stroke="#2FCB77" stroke-opacity=".2" stroke-width="1" stroke-dasharray="3 4"/>
+    <path d="M228 160 L243 168" stroke="#2FCB77" stroke-opacity=".5" stroke-width="1"/>
+  </g>`;
+  svg.innerHTML = out;
+})();
+
+/* ---------- 枪位矩阵 ---------- */
+(function(){
+  const box = document.getElementById('guns');
+  // 状态：b=busy f=fault o=offline i=idle
+  const seq = ['b','b','i','b','b','i','f','b','i','b','b','o',
+               'b','i','b','b','i','i','b','f','b','i','b','i'];
+  let out = '';
+  seq.forEach((s,i)=>{
+    const pile = String(Math.floor(i/2)+1).padStart(2,'0');
+    const gun = (i%2===0?'A':'B');
+    const id = pile+gun;
+    let cls='gun', val='空闲', gt='—';
+    if(s==='b'){
+      cls+=' busy'; val=(40+Math.floor((i*37)%60))+'kW';
+      const m = 12+Math.floor((i*17)%48);
+      gt = String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    }
+    if(s==='f'){cls+=' fault'; val='故障'; gt='待维修';}
+    if(s==='o'){cls+=' off'; val='离线'; gt='无心跳';}
+    out += `<div class="${cls}"><span class="gid">${id}</span><span class="gv">${val}</span><span class="gt">${gt}</span></div>`;
+  });
+  box.innerHTML = out;
+})();
+
+/* ---------- 告警流 ---------- */
+(function(){
+  const rows = [
+    ['12:03','f','龙华民治站','<em>#A03 枪</em> 上报急停，已生成工单 WO-20261210-0412 · 待派单'],
+    ['11:58','w','观澜站','<em>今日收入</em> 为 0，连续 3 天无订单 · 掉量规则触发'],
+    ['11:41','f','龙岗大运站','<em>#B02 枪</em> 通信超时 6 次 / 10min · 最近心跳 11:35'],
+    ['11:20','w','宝安测试电单车站','<em>在线率</em> 62.5%，低于阈值 80% · 8 枪中 3 枪离线'],
+    ['10:52','i','坪山测试站','计量异常告警已自愈，无需处理 · 恢复于 11:04'],
+    ['10:37','w','福永物流园站','<em>利用率</em> 环比下降 41% · 对比近 7 日同时段'],
+  ];
+  document.getElementById('alerts').innerHTML = rows.map((r,i)=>`
+    <div class="alert ${i<2?'new':''}">
+      <span class="t">${r[0]}</span>
+      <span class="sev ${r[1]}">${r[1]==='f'?'故障':r[1]==='w'?'预警':'信息'}</span>
+      <div class="msg">${r[2]}<span class="why">${r[3]}</span></div>
+    </div>`).join('');
+})();
+
+/* ---------- 排行 ---------- */
+(function(){
+  const rows = [
+    ['宝安机场汽车充电站','4,182','▲ 8.2%',100],
+    ['南山科技园站','3,940','▲ 3.1%',94],
+    ['宝安区人民政府停车场','3,268','▼ 1.4%',78],
+    ['坪山测试汽车充电站','2,915','▲ 12.6%',70],
+    ['沙井中心站','2,204','▲ 2.8%',53],
+    ['龙华壹方城充电站','1,986','▼ 6.3%',47],
+    ['福永物流园站','1,472','▼ 9.1%',35],
+    ['西乡固戍站','1,108','▲ 0.9%',26],
+  ];
+  document.getElementById('rank').innerHTML = rows.map((r,i)=>`
+    <div class="rank-row ${i<3?'top':''}">
+      <span class="no">${String(i+1).padStart(2,'0')}</span>
+      <div><div class="nm">${r[0]}</div><div class="bar"><i style="width:${r[3]}%"></i></div></div>
+      <div class="num">¥ ${r[1]}<small>${r[2]}</small></div>
+    </div>`).join('');
+})();
+
+/* ---------- 24h 曲线 ---------- */
+(function(){
+  const svg = document.getElementById('curve');
+  const W = 660, H = 336, PL = 34, PR = 8, PT = 26, PB = 26;
+  const iw = W-PL-PR, ih = H-PT-PB;
+  // 48 个半小时点：凌晨低谷、8-10 与 14-17 双峰
+  const power = [52,44,38,32,28,26,24,26,30,42,68,96,124,148,162,168,158,142,128,136,152,171,186,196,204,212,206,188,166,148,132,118,104,96,124,158,192,216,238,246,232,206,174,142,112,88,70,58];
+  const money = power.map((p,i)=> Math.round(p*0.72 + (i%5)*3));
+  const maxP = 260, maxM = 200;
+  const x = i => PL + i/(power.length-1)*iw;
+  const yP = v => PT + ih - v/maxP*ih;
+  const yM = v => PT + ih - v/maxM*ih;
+
+  const line = (arr,f)=>arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+f(v).toFixed(1)).join(' ');
+  const areaP = line(power,yP) + ` L ${PL+iw} ${PT+ih} L ${PL} ${PT+ih} Z`;
+  // 近 7 日均值（虚线）
+  const avg = power.map((v,i)=> v*0.86 + (i%3)*4);
+
+  let out = `<defs>
+    <linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2FCB77" stop-opacity=".30"/>
+      <stop offset="100%" stop-color="#2FCB77" stop-opacity="0"/>
+    </linearGradient>
+  </defs>`;
+
+  // 水平辅助线 + Y 轴刻度
+  [0,65,130,195,260].forEach(v=>{
+    const y = yP(v);
+    out += `<line x1="${PL}" y1="${y}" x2="${PL+iw}" y2="${y}" stroke="#1A2128" stroke-width="1"/>
+            <text x="${PL-8}" y="${y+3}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#4A5563">${v}</text>`;
+  });
+
+  out += `<path d="${areaP}" fill="url(#areaG)"/>`;
+  out += `<path d="${line(power,yP)}" fill="none" stroke="#2FCB77" stroke-width="1.8" stroke-linejoin="round"/>`;
+  out += `<path d="${line(money,yM)}" fill="none" stroke="#5EA9FF" stroke-width="1.2" stroke-opacity=".85"/>`;
+  out += `<path d="${line(avg,yP)}" fill="none" stroke="#5A6572" stroke-width="1" stroke-dasharray="3 4"/>`;
+
+  // 当前时刻标记（12:00 位置）
+  const mark = 24;
+  out += `<line x1="${x(mark)}" y1="${PT}" x2="${x(mark)}" y2="${PT+ih}" stroke="#2FCB77" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 4"/>
+          <circle cx="${x(mark)}" cy="${yP(power[mark])}" r="3.4" fill="#0A0C0F" stroke="#2FCB77" stroke-width="2"/>`;
+
+  // 悬浮卡片
+  const bx = x(mark)+10, by = yP(power[mark])-84;
+  out += `<g>
+    <rect x="${bx}" y="${by}" width="112" height="66" rx="3" fill="#0D1116" stroke="#2C3540"/>
+    <text x="${bx+10}" y="${by+16}" font-family="JetBrains Mono, monospace" font-size="9" fill="#5A6572" letter-spacing="1">12:00</text>
+    <circle cx="${bx+13}" cy="${by+32}" r="2.4" fill="#2FCB77"/>
+    <text x="${bx+22}" y="${by+35}" font-family="JetBrains Mono, monospace" font-size="11" fill="#E6ECF2">${power[mark]} kW</text>
+    <circle cx="${bx+13}" cy="${by+50}" r="2.4" fill="#5EA9FF"/>
+    <text x="${bx+22}" y="${by+53}" font-family="JetBrains Mono, monospace" font-size="11" fill="#E6ECF2">¥ ${money[mark]}</text>
+  </g>`;
+
+  svg.innerHTML = out;
+})();
+</script>
+</body>
+</html>

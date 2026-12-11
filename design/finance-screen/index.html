@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>收益结算大屏 · Graphite Instrument</title>
+<link rel="stylesheet" href="../_shared/base.css">
+<style>
+  /* ---- 分账流向 ---- */
+  .flow{padding:12px 14px 8px}
+  .flow .sum{display:flex;align-items:baseline;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-bottom:7px}
+  .flow .sum b{font-family:var(--mono);font-size:16px;color:var(--text);font-weight:500}
+  .flow .full{height:26px;border-radius:2px;background:var(--accent);display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:10px;color:#0A0C0F;margin-bottom:10px}
+  .flow .seg-bar{display:flex;height:26px;border-radius:2px;overflow:hidden;gap:2px;margin-bottom:14px}
+  .flow .seg-bar div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:#0A0C0F}
+  .flow .seg-bar div.dark{color:#A9B4C0}
+  .flow .frow{display:grid;grid-template-columns:10px 1fr 96px 46px;align-items:center;gap:9px;padding:7px 0;border-top:1px dashed var(--hair-soft)}
+  .flow .frow i{width:7px;height:7px;border-radius:1px}
+  .flow .frow span{font-size:11px;color:var(--text-dim)}
+  .flow .frow b{text-align:right;font-family:var(--mono);font-size:12px;font-weight:500}
+  .flow .frow em{text-align:right;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--text-mute)}
+  /* ---- 环形 ---- */
+  .donut-wrap{display:flex;align-items:center;gap:18px;padding:12px 14px 6px}
+  .donut{position:relative;width:140px;height:140px;flex:0 0 140px}
+  .donut svg{transform:rotate(-90deg)}
+  .donut .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .donut .ctr b{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.02em}
+  .donut .ctr span{font-size:10px;color:var(--text-mute)}
+  .dl{flex:1;display:flex;flex-direction:column;gap:9px}
+  .dl .it{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-dim);gap:8px}
+  .dl .it span:first-child{display:flex;align-items:center;gap:7px}
+  .dl .it i{width:7px;height:7px;border-radius:1px}
+  .dl .it .v{display:flex;align-items:baseline;gap:8px}
+  .dl .it b{font-family:var(--mono);font-weight:500;color:var(--text)}
+  .dl .it em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--text-mute);min-width:36px;text-align:right}
+  /* ---- 退款 / 电损 ---- */
+  .risk{padding:2px 14px 8px}
+  .risk .rr{display:grid;grid-template-columns:1fr 78px 82px;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair-soft);font-size:12px}
+  .risk .rr:last-child{border-bottom:0}
+  .risk .rr .dim{color:var(--text-mute);font-family:var(--mono);font-size:10px;margin-top:2px}
+  .risk .rr .v{text-align:right;font-family:var(--mono);font-size:12px}
+  .risk .sec{padding:10px 14px 0;font-size:11px;color:var(--text-dim);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="rail">
+    <div class="brand">S</div>
+    <div class="rail-div"></div>
+    <nav class="nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>总览</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
+        <span>电站</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v10h14V9"/><path d="M9 4h6l2 5H7l2-5z"/></svg>
+        <span>商户</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+        <span>运维</span>
+      </div>
+      <div class="nav-item on">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>
+        <span>财务</span>
+      </div>
+    </nav>
+    <div class="rail-foot"><div class="avatar">财</div></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="left">
+        <h1>收益结算</h1>
+        <div class="en">settlement &amp; revenue</div>
+        <div class="sep"></div>
+        <div class="p-meta">2026-12 · 账期 12-01 ~ 12-31</div>
+      </div>
+      <div class="right">
+        <div class="seg">
+          <button>今日</button>
+          <button class="on">本月</button>
+          <button>近 30 天</button>
+        </div>
+        <div class="live"><span class="dot-live"></span>实时同步</div>
+        <div class="clock">12:04:11<small>2026-12-10 周四</small></div>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi accent">
+        <div class="label"><span class="txt">今日收入</span> <i>REVENUE ¥</i></div>
+        <div class="val">32,764</div>
+        <div class="sub"><span class="delta up">▲ 8.1%</span> 客单 15.2 元</div>
+        <svg class="spark" data-spark="3,9,15,21,26,30,32.7" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">本月收入</span> <i>MTD ¥</i></div>
+        <div class="val">1,284,600</div>
+        <div class="sub"><span class="delta up">▲ 12.4%</span> 达成 84.2%</div>
+        <svg class="spark" data-spark="62,71,68,84,92,88,100,108,96,114,121,128.5" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">平台抽成</span> <i>COMMISSION</i></div>
+        <div class="val">96,340</div>
+        <div class="sub"><span class="delta up">7.5%</span> 抽成率</div>
+        <svg class="spark" data-spark="6,7,6.8,8,8.6,8.2,9.1,9.4,8.9,9.2,9.5,9.63" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">商户分成</span> <i>MERCHANT</i></div>
+        <div class="val">742,860</div>
+        <div class="sub"><span class="delta up">57.5%</span> 已结算 81.0%</div>
+        <svg class="spark" data-spark="52,58,55,62,66,64,70,74,72,76,79,81" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">三方分账</span> <i>THIRD PARTY</i></div>
+        <div class="val">118,420</div>
+        <div class="sub"><span class="delta flat">9.2%</span> 4 家渠道</div>
+        <svg class="spark" data-spark="8,9,8.6,9.4,9.8,9.6,10.2,10.6,10.4,11,11.4,11.8" data-color="accent"></svg>
+      </div>
+      <div class="kpi danger">
+        <div class="label"><span class="txt">退款</span> <i>REFUND ¥</i></div>
+        <div class="val">8,420</div>
+        <div class="sub"><span class="delta down">▲ 12 笔</span> 占收入 0.65%</div>
+        <svg class="spark" data-spark="0.3,0.5,0.4,0.6,0.7,0.6,0.8,0.9,0.75,0.9,1.0,1.1" data-color="red"></svg>
+      </div>
+    </section>
+
+    <section class="grid">
+
+      <!-- 收入趋势 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">收入趋势</div>
+          <div class="p-meta">近 30 天 · 日收入 / 累计达成</div>
+        </div>
+        <div class="p-body">
+          <div class="chart-legend">
+            <span><i style="background:var(--accent);height:8px"></i>日收入</span>
+            <span><i style="background:var(--blue)"></i>累计达成</span>
+          </div>
+          <div class="chart-wrap"><svg id="trend" viewBox="0 0 660 336" preserveAspectRatio="none"></svg></div>
+          <div class="axis-x" id="axis"></div>
+        </div>
+      </div>
+
+      <!-- 收入构成 + 支付方式 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">收入构成 · 支付渠道</div>
+          <div class="p-meta">本月</div>
+        </div>
+        <div class="p-body" style="display:flex;flex-direction:column">
+          <div class="donut-wrap">
+            <div class="donut" id="donut"></div>
+            <div class="dl" id="dl"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 14px 0;font-size:11px;color:var(--text-dim)">
+            <span>支付渠道</span><span class="mono">金额 / 占比</span>
+          </div>
+          <div class="tbl" style="padding-top:0;flex:1;justify-content:space-between" id="pay"></div>
+        </div>
+      </div>
+
+      <!-- 待对账期次 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">对账期次 · 开票</div>
+          <div class="chip amber">4 期待处理</div>
+        </div>
+        <div class="p-body">
+          <div class="tbl" id="period"></div>
+          <div class="panel-foot"><span>进入收益中心 · 对账单</span><span class="arrow">→</span></div>
+        </div>
+      </div>
+
+      <!-- 分账流向 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">分账流向</div>
+          <div class="p-meta">本月 · 用户实付拆解</div>
+        </div>
+        <div class="p-body">
+          <div class="flow" id="flow" style="display:flex;flex-direction:column;height:100%;padding-bottom:0"></div>
+        </div>
+      </div>
+
+      <!-- 站点收益与电损 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">站点收益 · 电损</div>
+          <div class="rank-tabs"><span class="on">收入</span><span>电损率</span></div>
+        </div>
+        <div class="p-body">
+          <div class="tbl" id="site"></div>
+        </div>
+      </div>
+
+      <!-- 退款与电损异常 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">退款与异常</div>
+          <div class="p-meta">待处理 5 笔</div>
+        </div>
+        <div class="p-body">
+          <div class="risk" id="risk"></div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- 迷你走势 ---------- */
+document.querySelectorAll('.spark').forEach(svg=>{
+  const vals=svg.dataset.spark.split(',').map(Number);
+  const c=svg.dataset.color==='red'?'#FF5C3D':'#2FCB77';
+  const w=220,h=34,min=Math.min(...vals),max=Math.max(...vals);
+  const pts=vals.map((v,i)=>[i/(vals.length-1)*w, h-3-(v-min)/((max-min)||1)*(h-10)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML=`<path d="${line} L ${w} ${h} L 0 ${h} Z" fill="${c}" fill-opacity=".14"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.2"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="2" fill="${c}"/>`;
+});
+
+/* ---------- 收入趋势（柱 + 累计线） ---------- */
+(function(){
+  const svg=document.getElementById('trend');
+  const W=660,H=336,PL=40,PR=10,PT=22,PB=24;
+  const iw=W-PL-PR, ih=H-PT-PB;
+  const day=[31,34,29,36,41,44,38,33,42,47,52,49,44,51,58,63,57,54,61,68,74,71,66,75,82,88,83,79,86,96];
+  const max=105;
+  const step=iw/day.length, bw=step*0.58;
+  const y=v=>PT+ih-v/max*ih;
+  const x=i=>PL+step*(i+0.5);
+  let out='';
+  [0,26,52,78,104].forEach(v=>{
+    const yy=y(v);
+    out+=`<line x1="${PL}" y1="${yy}" x2="${PL+iw}" y2="${yy}" stroke="#1A2128"/>
+          <text x="${PL-8}" y="${yy+3}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#4A5563">${v===104?'':v}</text>`;
+  });
+  day.forEach((v,i)=>{
+    out+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${PT+ih-y(v)}" rx="1"
+      fill="#2FCB77" fill-opacity="${i===29?'.95':'.5'}"/>`;
+  });
+  // 累计达成（目标线）
+  const target=day.map((_,i)=> (i+1)/day.length*100);
+  const line=target.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  out+=`<path d="${line}" fill="none" stroke="#5EA9FF" stroke-width="1.3" stroke-dasharray="4 4" stroke-opacity=".9"/>
+        <text x="${x(11)}" y="${y(target[11])-6}" font-family="JetBrains Mono, monospace" font-size="9" fill="#5EA9FF">目标进度 84.2%</text>`;
+  // 今日标记
+  const mi=29, tx=x(mi);
+  out+=`<line x1="${tx}" y1="${PT}" x2="${tx}" y2="${PT+ih}" stroke="#2FCB77" stroke-opacity=".3" stroke-dasharray="2 4"/>
+        <g><rect x="${tx-208}" y="${PT+8}" width="118" height="48" rx="3" fill="#0D1116" stroke="#2C3540"/>
+        <text x="${tx-198}" y="${PT+24}" font-family="JetBrains Mono, monospace" font-size="9" fill="#5A6572">12-10</text>
+        <text x="${tx-198}" y="${PT+38}" font-family="JetBrains Mono, monospace" font-size="11" fill="#E6ECF2">日收入 ¥ 32,764</text>
+        <text x="${tx-198}" y="${PT+50}" font-family="JetBrains Mono, monospace" font-size="9" fill="#5EA9FF">累计 128.5 万</text></g>`;
+  svg.innerHTML=out;
+  document.getElementById('axis').innerHTML=['11-11','11-16','11-21','11-26','12-01','12-06','12-10']
+    .map(t=>`<span>${t}</span>`).join('');
+})();
+
+/* ---------- 收入构成环形 ---------- */
+(function(){
+  const data=[
+    ['电费','¥ 782,400',60.9,'#2FCB77'],
+    ['服务费','¥ 386,220',30.1,'#5BE39B'],
+    ['停车费','¥ 78,640',6.1,'#5EA9FF'],
+    ['其他','¥ 37,340',2.9,'#3A4550'],
+  ];
+  const host=document.getElementById('donut');
+  const R=54,C=2*Math.PI*R;
+  let off=0,svg=`<svg viewBox="0 0 140 140" width="140" height="140">`;
+  data.forEach(d=>{
+    const len=C*d[2]/100;
+    svg+=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${d[3]}" stroke-width="15"
+      stroke-dasharray="${len-2} ${C-len+2}" stroke-dashoffset="${-off}"/>`;
+    off+=len;
+  });
+  host.innerHTML=svg+`<div class="ctr"><b>¥128.5万</b><span>本月收入</span></div>`;
+  document.getElementById('dl').innerHTML=data.map(d=>`
+    <div class="it"><span><i style="background:${d[3]}"></i>${d[0]}</span>
+      <span class="v"><b>${d[1]}</b><em>${d[2]}%</em></span></div>`).join('');
+})();
+
+/* ---------- 支付渠道 ---------- */
+(function(){
+  const rows=[
+    ['微信支付','¥ 802,140','62.4%'],
+    ['支付宝','¥ 279,940','21.8%'],
+    ['账户余额','¥ 123,320','9.6%'],
+    ['互联互通','¥ 53,960','4.2%'],
+  ];
+  document.getElementById('pay').innerHTML=rows.map(r=>`
+    <div class="tr" style="grid-template-columns:1fr 110px 56px;padding:7px 0">
+      <span>${r[0]}</span><span class="r">${r[1]}</span><span class="dim" style="text-align:right">${r[2]}</span>
+    </div>`).join('');
+})();
+
+/* ---------- 对账期次 ---------- */
+(function(){
+  const rows=[
+    ['深圳市城投充电运营','2026-11 期','已结算','¥ 386,420','ok'],
+    ['宝安交投新能源','2026-11 期','待确认','¥ 274,180','amber'],
+    ['龙华智慧停车','2026-11 期','差异待核','¥ 208,640','red'],
+    ['前海绿色出行','2026-11 期','待确认','¥ 164,980','amber'],
+    ['坪山城发能源','2026-11 期','已开票','¥ 96,420','ok'],
+    ['光明公交充电','2026-10 期','已逾期','¥ 72,180','red'],
+  ];
+  const cls={ok:'chip',amber:'chip amber',red:'chip red'};
+  document.getElementById('period').innerHTML=
+    `<div class="tr th" style="grid-template-columns:1fr 84px 84px"><span>商户 / 期次</span><span>状态</span><span style="text-align:right">金额</span></div>`+
+    rows.map(r=>`
+      <div class="tr" style="grid-template-columns:1fr 84px 84px">
+        <div><div>${r[0]}</div><div class="dim">${r[1]}</div></div>
+        <div><span class="${cls[r[4]]}">${r[2]}</span></div>
+        <div class="r">${r[3]}</div>
+      </div>`).join('');
+})();
+
+/* ---------- 分账流向 ---------- */
+(function(){
+  const segs=[
+    ['商户分成','¥ 742,860',57.5,'#2FCB77'],
+    ['电费成本','¥ 335,260',25.9,'#2A343E',1],
+    ['三方分账','¥ 118,420',9.2,'#5EA9FF'],
+    ['平台抽成','¥ 96,340',7.4,'#5BE39B'],
+  ];
+  const host=document.getElementById('flow');
+  host.innerHTML=`
+    <div class="sum"><span>用户实付合计</span><b>¥ 1,292,880</b></div>
+    <div class="full">100%</div>
+    <div class="seg-bar">${segs.map(s=>`<div class="${s[4]?'dark':''}" style="width:${s[2]}%;background:${s[3]}">${s[2]>=9?s[2]+'%':''}</div>`).join('')}</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">${segs.map(s=>`<div class="frow"><i style="background:${s[3]}"></i><span>${s[0]}</span><b>${s[1]}</b><em>${s[2]}%</em></div>`).join('')}</div>`;
+})();
+
+/* ---------- 站点收益 ---------- */
+(function(){
+  const rows=[
+    ['宝安机场汽车充电站','4,182','¥ 65,420','2.1%',''],
+    ['南山科技园站','3,940','¥ 61,880','2.4%',''],
+    ['宝安区人民政府停车场','3,268','¥ 51,260','4.8%','chip amber'],
+    ['坪山测试汽车充电站','2,915','¥ 45,780','3.2%',''],
+    ['沙井中心站','2,204','¥ 34,620','9.6%','chip red'],
+    ['龙华壹方城充电站','1,986','¥ 31,180','3.9%',''],
+    ['福永物流园站','1,472','¥ 23,140','5.2%','chip amber'],
+    ['西乡固戍站','1,108','¥ 17,420','2.8%',''],
+  ];
+  document.getElementById('site').innerHTML=
+    `<div class="tr th" style="grid-template-columns:1fr 62px 84px 62px"><span>站点</span><span style="text-align:right">订单</span><span style="text-align:right">收入</span><span style="text-align:right">电损率</span></div>`+
+    rows.map(r=>`
+      <div class="tr" style="grid-template-columns:1fr 62px 84px 62px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r[0]}</span>
+        <span class="r">${r[1]}</span>
+        <span class="r">${r[2]}</span>
+        <span style="text-align:right"><span class="${r[4]||'dim'}">${r[3]}</span></span>
+      </div>`).join('');
+})();
+
+/* ---------- 退款与异常 ---------- */
+(function(){
+  const refund=[
+    ['南山科技园站','订单退款','¥420','12-10 11:20'],
+    ['宝安机场汽车充电站','订单退款','¥180','12-10 09:46'],
+    ['龙华壹方城充电站','结算冲正','¥1,260','12-09 18:02'],
+  ];
+  const loss=[
+    ['沙井中心站','9.6%','阈值 5%'],
+    ['福永物流园站','5.2%','阈值 5%'],
+    ['宝安区人民政府停车场','4.8%','接近阈值'],
+  ];
+  document.getElementById('risk').innerHTML=`
+    <div style="font-size:11px;color:var(--text-dim);letter-spacing:.06em;padding:4px 0 2px">退款待处理</div>
+    ${refund.map(r=>`<div class="rr"><div>${r[0]}<div class="dim">${r[3]}</div></div>
+      <div class="dim">${r[1]}</div><div class="v" style="color:var(--red)">-${r[2]}</div></div>`).join('')}
+    <div class="sec" style="padding-left:0">电损率异常</div>
+    ${loss.map(r=>`<div class="rr"><div>${r[0]}<div class="dim">${r[2]}</div></div>
+      <div class="dim">电损率</div><div class="v" style="color:var(--amber)">${r[1]}</div></div>`).join('')}`;
+})();
+</script>
+</body>
+</html>
