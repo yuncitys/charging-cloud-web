@@ -158,7 +158,7 @@ export default {
           ...p,
           x: px.x,
           y: px.y,
-          size: 8 + Math.min(Number(p.guns || 0), 24) / 3
+          size: 8 + Math.min(Number(p.weight != null ? p.weight : p.guns || 0), 24) / 3
         })
       })
       this.projected = list

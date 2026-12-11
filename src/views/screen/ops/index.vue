@@ -1,52 +1,263 @@
 <template>
-  <ScreenShell active="ops" title="运维值班" :en="en" :segments="segments" :active-segment="segment" @segment="segment = $event">
-    <section class="placeholder">
-      <div class="t">运维值班 大屏</div>
-      <p>视觉稿已完成：design/ops-screen/preview.png</p>
-      <p>当前为占位页，接口与面板实现中。</p>
-      <p class="hint">复用电站屏同一套组件：ScreenPanel / KpiTile / RankList / AlertStream / PowerTrendChart</p>
+  <ScreenShell
+    active="ops"
+    :demo="demoText"
+    title="运维值班"
+    en="ops duty · 7×24"
+    :meta="`值班 ${dutyName} · ${dutyShift}`"
+    :segments="segments"
+    :active-segment="segment"
+    @segment="onSegment"
+  >
+    <section class="kpis">
+      <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
+    </section>
+
+    <section class="grid">
+      <!-- 故障站点分布 -->
+      <ScreenPanel title="故障站点分布" meta="点大小 = 故障枪数">
+        <ScreenMap
+          :points="mapPoints"
+          :selected-id="selectedId"
+          :stats="mapStats"
+          @select="selectedId = $event"
+        />
+      </ScreenPanel>
+
+      <!-- 工单流转 -->
+      <ScreenPanel title="工单流转" meta="今日新增 14 · 关闭 9">
+        <KanbanBoard :columns="tickets.columns" />
+      </ScreenPanel>
+
+      <!-- 超时 / 高风险工单 -->
+      <ScreenPanel title="超时 / 高风险工单" meta="SLA 4h">
+        <BarList :rows="slaRows" />
+      </ScreenPanel>
+
+      <!-- 告警实时流 -->
+      <ScreenPanel title="告警实时流" :foot="`进入告警监控 · 共 ${alertTotal} 条待处理`" @foot="goFaultMonitor">
+        <template #head>
+          <div class="chip red">{{ alertTotal }} 待处理</div>
+        </template>
+        <AlertStream :items="alerts" />
+      </ScreenPanel>
+
+      <!-- 告警类型分布 + 24h 趋势 -->
+      <ScreenPanel title="告警类型分布" :meta="`今日 ${alarmTotal} 条`">
+        <BarList :rows="typeRows" />
+        <div class="trend-head">
+          <span>24H 告警量</span><span>{{ alarmStat.peak }}</span>
+        </div>
+        <div class="mini-chart">
+          <BarLineChart
+            :line="alarmStat.hourly"
+            :max-line="hourlyMax"
+            area
+            line-color="#FF5C3D"
+            hide-ticks
+            :width="686"
+            :height="140"
+            :mark-index="8"
+            mark-title="08:00"
+            mark-value="7 条"
+            mark-sub="峰值时段"
+          />
+        </div>
+      </ScreenPanel>
+
+      <!-- 故障影响面 -->
+      <ScreenPanel title="故障影响面" meta="近 7 日">
+        <StatTiles :items="impact.tiles" />
+        <div class="mini-chart" style="height: 168px">
+          <BarLineChart
+            :bars="impactBars"
+            :max-bar="impact.maxBar"
+            :axis-labels="impact.axisLabels"
+            :width="514"
+            :height="168"
+          />
+        </div>
+      </ScreenPanel>
     </section>
   </ScreenShell>
 </template>
 
 <script>
 import ScreenShell from '../components/ScreenShell'
+import ScreenPanel from '../components/ScreenPanel'
+import KpiTile from '../components/KpiTile'
+import ScreenMap from '../components/ScreenMap'
+import AlertStream from '../components/AlertStream'
+import KanbanBoard from '../components/KanbanBoard'
+import BarList from '../components/BarList'
+import BarLineChart from '../components/BarLineChart'
+import StatTiles from '../components/StatTiles'
+import demo from './demo'
+import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadOrDemo } from '@/api/screen/ops'
+import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
+
+const REALTIME_MS = 20000
+const MOCK_MS = 5000
+const RANGE_PARAM = { 今日: 'today', '近 7 天': '7d', '近 30 天': '30d' }
 
 export default {
   name: 'ScreenOps',
-  components: { ScreenShell },
+  components: {
+    ScreenShell, ScreenPanel, KpiTile, ScreenMap, AlertStream, KanbanBoard, BarList, BarLineChart, StatTiles
+  },
   data() {
     return {
-      en: 'ops operations',
       segments: ['今日', '近 7 天', '近 30 天'],
-      segment: '今日'
+      segment: '今日',
+      dutyName: '张伟',
+      dutyShift: '早班 08:00-20:00',
+      demoEndpoints: [],
+      kpi: demo.kpi,
+      stations: demo.stations,
+      mapStats: demo.mapStats,
+      selectedId: '',
+      alerts: demo.alerts,
+      alertTotal: demo.alerts.length,
+      tickets: demo.tickets,
+      sla: demo.sla,
+      alarmStat: demo.alarmStat,
+      impact: demo.impact,
+      timer: null,
+      destroyed: false,
+      loadSeq: 0
+    }
+  },
+  computed: {
+    slaRows() {
+      return (this.sla.rows || []).map(r => ({
+        label: r.label,
+        meta: r.meta,
+        value: r.pct,
+        pct: r.pct,
+        display: r.display,
+        tone: r.tone
+      }))
+    },
+    typeRows() {
+      const max = Math.max(...(this.alarmStat.types || []).map(t => t.value), 1)
+      return (this.alarmStat.types || []).map(t => ({
+        label: t.label,
+        value: t.value,
+        pct: (t.value / max) * 100,
+        tone: 'red'
+      }))
+    },
+    demoText() {
+      const n = this.demoEndpoints.length
+      return n ? `DEMO · ${n} 个接口降级` : ''
+    },
+    alarmTotal() {
+      return (this.alarmStat.types || []).reduce((sum, t) => sum + Number(t.value || 0), 0)
+    },
+    mapPoints() {
+      // 运维屏点大小按故障枪数，不是总枪数
+      return (this.stations || []).map(p => ({ ...p, weight: p.faults != null ? p.faults : p.guns }))
+    },
+    hourlyMax() {
+      return Math.max(...(this.alarmStat.hourly || [0]), 1)
+    },
+    impactBars() {
+      const bars = this.impact.bars || []
+      return bars.map((v, i) => ({ value: v, dim: i < bars.length - 1 }))
+    }
+  },
+  created() {
+    this.loadAll()
+  },
+  mounted() {
+    this.startTimer()
+    document.addEventListener('visibilitychange', this.onVisibility)
+  },
+  beforeDestroy() {
+    this.destroyed = true
+    this.clearTimer()
+    document.removeEventListener('visibilitychange', this.onVisibility)
+  },
+  methods: {
+    params() {
+      return { range: RANGE_PARAM[this.segment] || 'today' }
+    },
+    async loadAll() {
+      const seq = ++this.loadSeq
+      const p = this.params()
+      const results = await Promise.all([
+        loadOrDemo(() => getKpi(p), demo.kpi),
+        loadOrDemo(() => getStationMap(p), { points: demo.stations, stats: demo.mapStats }),
+        loadOrDemo(() => getAlerts(p), { items: demo.alerts, total: demo.alerts.length }),
+        loadOrDemo(() => getTickets(p), demo.tickets),
+        loadOrDemo(() => getSla(p), demo.sla),
+        loadOrDemo(() => getAlarmStat(p), demo.alarmStat),
+        loadOrDemo(() => getImpact(p), demo.impact)
+      ])
+      if (this.destroyed || seq !== this.loadSeq) return
+      const names = ['kpi', 'map', 'alerts', 'tickets', 'sla', 'alarmStat', 'impact']
+      this.demoEndpoints = names.filter((_, i) => results[i].demo)
+      const [kpi, map, alerts, tickets, sla, alarmStat, impact] = results
+      this.kpi = kpi.data || demo.kpi
+      this.stations = (map.data && map.data.points) || demo.stations
+      this.mapStats = (map.data && map.data.stats) || demo.mapStats
+      this.alerts = (alerts.data && alerts.data.items) || demo.alerts
+      this.alertTotal = alerts.data && typeof alerts.data.total === 'number' ? alerts.data.total : this.alerts.length
+      this.tickets = tickets.data || demo.tickets
+      this.sla = sla.data || demo.sla
+      this.alarmStat = alarmStat.data || demo.alarmStat
+      this.impact = impact.data || demo.impact
+    },
+    onSegment(seg) {
+      this.segment = seg
+      this.loadAll()
+    },
+    goFaultMonitor() {
+      this.$router.push('/device/faultMonitor').catch(() => {})
+    },
+    async startTimer() {
+      const mock = await getVisualMockStatus({ silent: true })
+        .then(res => (res && res.code === 200 ? res.data : null))
+        .catch(() => null)
+      if (this.destroyed) return
+      const ms = mock && mock.mockEnabled ? (mock.tickIntervalMs || MOCK_MS) : REALTIME_MS
+      this.clearTimer()
+      this.timer = setInterval(() => {
+        if (document.hidden) return
+        this.loadAll()
+      }, Math.max(3000, ms))
+    },
+    clearTimer() {
+      if (this.timer) clearInterval(this.timer)
+      this.timer = null
+    },
+    onVisibility() {
+      if (!document.hidden) this.loadAll()
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.placeholder {
-	flex: 1;
+.kpis {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 12px;
+	margin: 16px 0;
+	flex: 0 0 auto;
+}
+.trend-head {
 	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	color: var(--sc-text-dim);
-
-	.t {
-		font-size: 20px;
-		color: var(--sc-text);
-	}
-	p {
-		font-size: 12px;
-		color: var(--sc-text-mute);
-		margin: 0;
-	}
-	.hint {
-		font-family: var(--sc-mono);
-		font-size: 10px;
-	}
+	justify-content: space-between;
+	padding: 6px 14px;
+	font-size: 10px;
+	color: var(--sc-text-mute);
+	font-family: var(--sc-mono);
+	border-top: 1px solid var(--sc-hair-soft);
+	margin-top: 6px;
+}
+.mini-chart {
+	position: relative;
+	height: 140px;
 }
 </style>

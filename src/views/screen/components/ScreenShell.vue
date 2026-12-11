@@ -30,6 +30,7 @@
                 <div class="sep" />
                 <div class="p-meta">{{ meta }}</div>
               </template>
+              <span v-if="demo" class="chip amber">{{ demo }}</span>
             </div>
             <div class="right">
               <div v-if="segments && segments.length" class="seg">
@@ -68,6 +69,8 @@ export default {
     title: { type: String, default: '' },
     en: { type: String, default: '' },
     meta: { type: String, default: '' },
+    /** 演示数据标注，如 'DEMO · 3 个接口降级'，空则不显示 */
+    demo: { type: String, default: '' },
     /** 时间区间切换，如 ['今日','近 7 天','近 30 天'] */
     segments: { type: Array, default: () => [] },
     activeSegment: { type: String, default: '' },

@@ -1,6 +1,7 @@
 <template>
   <ScreenShell
     active="station"
+    :demo="demoText"
     title="电站运营"
     en="station operations"
     :meta="`SHENZHEN · ${kpi[0] ? kpi[0].value : '--'} SITES`"
