@@ -56,7 +56,8 @@
 
 <script>
 import Frame from '@/components/Common/Frame'
-import { SCREENS } from '../screens'
+import { resolveScreens, SCREEN_ALL_PERM } from '../screens'
+import { getLoginUserRoleTypeMin } from '@/utils/adminRoleTypeOptions'
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -79,10 +80,19 @@ export default {
   },
   data() {
     return {
-      screens: SCREENS.map(s => ({ key: s.key, label: s.label, icon: s.icon })),
       clock: '',
       dateText: '',
       timer: null
+    }
+  },
+  computed: {
+    /** 左栏只显示当前账号有权进入的屏：否则点进没权限的屏会被路由守卫打到 /401 */
+    screens() {
+      return resolveScreens({
+        hasAll: this.btnAuthen.permsVerifAuthention(SCREEN_ALL_PERM),
+        hasPerm: perm => this.btnAuthen.permsVerifAuthention(perm),
+        roleType: getLoginUserRoleTypeMin(this.$store.getters.adminUser)
+      }).map(s => ({ key: s.key, label: s.label, icon: s.icon }))
     }
   },
   mounted() {

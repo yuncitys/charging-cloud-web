@@ -1,14 +1,19 @@
 import pathToRegexp from 'path-to-regexp'
 import { MENU_TYPE } from '@/views/permission/constants/menuType'
-import { SCREEN_GATED_PATHS } from '@/views/screen/screens'
+import { SCREEN_GATED_PATHS, SCREEN_PERM_PATHS, SCREEN_ALL_PERM } from '@/views/screen/screens'
 
 const PUBLIC_PATHS = new Set(['/dashboard', '/404', '/401', '/permission/setPwd', '/message/list'])
 const patternCache = new Map()
 
 /** 按钮权限 → 独立 hidden 路由（无菜单 href，靠按钮授权访问） */
 const BUTTON_GATED_PATHS = {
-  // 大屏按钮权限同时放行 /largeScreen 与各维度大屏，屏清单见 views/screen/screens.js
-  ':web:largeScreen:openWatch': ['/largeScreen', ...SCREEN_GATED_PATHS]
+  // 粗粒度：同时放行 /largeScreen 与四块维度大屏；屏清单见 views/screen/screens.js
+  [SCREEN_ALL_PERM]: ['/largeScreen', ...SCREEN_GATED_PATHS],
+  // 细粒度：每个屏一个权限点，可单独授予（不必给 openWatch）
+  ...Object.keys(SCREEN_PERM_PATHS).reduce((acc, perm) => {
+    acc[perm] = [SCREEN_PERM_PATHS[perm]]
+    return acc
+  }, {})
 }
 
 export function normalizePath(path) {

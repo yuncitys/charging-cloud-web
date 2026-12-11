@@ -62,7 +62,7 @@ export const screenRoutes = SCREENS.map(screen => ({
   hidden: true,
   meta: {
     title: '',
-    authPerm: ':web:largeScreen:openWatch'
+    authPerm: screen.perm
   }
 }))
 

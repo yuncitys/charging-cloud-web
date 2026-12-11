@@ -77,7 +77,7 @@
       </ScreenPanel>
 
       <!-- 功率 / 收入走势 -->
-      <ScreenPanel title="今日功率 / 收入走势" meta="24H · 30MIN 粒度">
+      <ScreenPanel title="今日功率 / 收入走势" :meta="trendMeta">
         <PowerTrendChart
           :power="trend.power"
           :money="trend.money"
@@ -92,7 +92,7 @@
       </ScreenPanel>
 
       <!-- 枪状态时长占比 -->
-      <ScreenPanel title="枪状态时长占比" meta="近 24H">
+      <ScreenPanel title="枪状态时长占比" :meta="dutyMeta">
         <div class="duty">
           <div class="stackbar">
             <div
@@ -205,6 +205,18 @@ export default {
     mapMeta() {
       if (!this.demoMode) return 'LIVE · 实时同步'
       return this.demoEndpoints.length >= 6 ? 'DEMO · 接口未就绪' : `DEMO · ${this.demoEndpoints.length} 个接口降级`
+    },
+    /** 趋势锚点日：今日无订单时后端会回退到最近有数据的一天，面板标题要跟着显示日期 */
+    trendMeta() {
+      const asOf = this.trend && this.trend.asOf
+      if (!asOf || asOf === this.todayLabel()) return '24H · 30MIN 粒度'
+      return `${String(asOf).slice(5, 10)} · 30MIN 粒度`
+    },
+    /** 枪状态时长锚点日：状态日表可能滞后，同样把日期标出来 */
+    dutyMeta() {
+      const asOf = this.duty && this.duty.asOf
+      if (!asOf || asOf === this.todayLabel()) return '近 24H'
+      return `${String(asOf).slice(5, 10)} · 近 24H`
     }
   },
   created() {
@@ -221,6 +233,12 @@ export default {
     document.removeEventListener('visibilitychange', this.onVisibility)
   },
   methods: {
+    todayLabel() {
+      const now = new Date()
+      const month = String(now.getMonth() + 1).padStart(2, '0')
+      const day = String(now.getDate()).padStart(2, '0')
+      return `${now.getFullYear()}-${month}-${day}`
+    },
     params(extra) {
       return { range: RANGE_PARAM[this.segment] || 'today', ...(extra || {}) }
     },
