@@ -118,8 +118,8 @@
       <el-table-column label="商户确认" width="130" align="center">
         <template slot-scope="scope">
           <el-tooltip
-            v-if="scope.row.confirmRemark"
-            :content="scope.row.confirmRemark"
+            v-if="scope.row.confirmRemark || scope.row.confirmUser"
+            :content="confirmTip(scope.row)"
             placement="top"
           >
             <el-tag :type="confirmTag(scope.row.confirmStatus)" size="small" effect="plain">
@@ -148,7 +148,7 @@
           <span v-else class="pi-muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="320" align="center" fixed="right">
+      <el-table-column label="操作" width="430" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:adjust') && scope.row.status === 1"
@@ -158,6 +158,22 @@
             class="pi-op-btn"
             @click="openAdjust(scope.row)"
           >核对金额</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:confirm') && scope.row.status === 1 && Number(scope.row.confirmStatus) !== 1"
+            size="mini"
+            type="success"
+            icon="el-icon-check"
+            class="pi-op-btn"
+            @click="onMerchantConfirm(scope.row)"
+          >确认金额</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:confirm') && scope.row.status === 1 && Number(scope.row.confirmStatus) !== 2"
+            size="mini"
+            type="warning"
+            icon="el-icon-question"
+            class="pi-op-btn"
+            @click="onMerchantObject(scope.row)"
+          >有异议</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue') && (scope.row.status === 1 || scope.row.status === 4)"
             size="mini"
@@ -340,7 +356,7 @@
 </template>
 
 <script>
-import { batchPage, generateBatch, voidBatch, issueBatches, adjustBatch, adjustLogs } from '@/api/platformInvoice'
+import { batchPage, generateBatch, voidBatch, issueBatches, adjustBatch, adjustLogs, confirmBatch } from '@/api/platformInvoice'
 
 const REASON_TEXT = {
   INFO_NOT_EFFECTIVE: '商户收票资料未生效，请先让商户在端内提交，平台到「商户收票资料」审核通过',
@@ -625,6 +641,49 @@ export default {
         .catch(() => {
           this.preview.generating = false
         })
+    },
+    confirmTip(row) {
+      const parts = []
+      if (row.confirmUser) parts.push('确认人：' + row.confirmUser)
+      if (row.confirmRemark) parts.push(row.confirmRemark)
+      return parts.join('；')
+    },
+    onMerchantConfirm(row) {
+      this.$confirm(
+        `确认「${this.merchantName(row.merchantId)} · ${row.invoiceMonth}」应开票金额 ¥${this.money(row.invoiceAmount)} 无误？确认后将以当前账号记录确认人。`,
+        '确认账单',
+        { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' }
+      )
+        .then(() => confirmBatch(row.id, true, undefined, row.merchantId))
+        .then(res => {
+          if (res && res.code === 200) {
+            this.$message.success(res.msg || '已确认')
+            this.reload()
+            this.$emit('changed')
+          } else if (res) {
+            this.$message.error(res.msg || '确认失败')
+          }
+        })
+        .catch(() => {})
+    },
+    onMerchantObject(row) {
+      this.$prompt('请填写异议说明（必填），平台会核对后重新推送账单', '提出异议', {
+        inputType: 'textarea',
+        inputValidator: value => !!(value && String(value).trim()) || '请填写异议说明',
+        confirmButtonText: '提交异议',
+        cancelButtonText: '取消'
+      })
+        .then(({ value }) => confirmBatch(row.id, false, String(value).trim(), row.merchantId))
+        .then(res => {
+          if (res && res.code === 200) {
+            this.$message.success(res.msg || '已提交异议')
+            this.reload()
+            this.$emit('changed')
+          } else if (res) {
+            this.$message.error(res.msg || '提交失败')
+          }
+        })
+        .catch(() => {})
     },
     onIssue(row) {
       this.$confirm(

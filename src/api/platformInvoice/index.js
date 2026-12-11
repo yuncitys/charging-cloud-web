@@ -92,6 +92,21 @@ export function voidBatch(batchId) {
 
 // ---------------- 记录 ----------------
 
+/**
+ * 确认账单 / 提出异议（与商户端同源；平台角色代确认需传 merchantId）
+ * @param {Number} batchId 账单ID
+ * @param {Boolean} pass true=确认无误 false=有异议
+ * @param {String} remark 异议说明（pass=false 必填）
+ * @param {Number} merchantId 账单所属商户（平台账号代确认必传）
+ */
+export function confirmBatch(batchId, pass, remark, merchantId) {
+  return request({
+    url: `${BASE}/batch/confirm`,
+    method: 'post',
+    params: { batchId, pass, remark, merchantId }
+  })
+}
+
 /** 提交开票（批次ID数组） */
 export function issueBatches(batchIds) {
   return request({ url: `${BASE}/record/issue`, method: 'post', data: batchIds })
