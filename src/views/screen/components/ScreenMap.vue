@@ -73,7 +73,8 @@ export default {
       cardPos: null,
       error: '',
       fitted: false,
-      destroyed: false
+      destroyed: false,
+      framePending: false
     }
   },
   computed: {
@@ -132,6 +133,9 @@ export default {
         // 首屏 project() 可能在瓦片/投影就绪前跑，拿不到容器坐标（标记会全部缺失或飞到极远位置）；
         // complete 是地图首帧完成的信号，这里再定位 + 适配一次视图
         this.map.on('complete', this.onMapReady)
+        // 拖拽/缩放过程中也要跟着重新投影，否则 DOM 覆盖层的站点标记会停在原地
+        this.map.on('mapmove', this.onMapMove)
+        this.map.on('zoomchange', this.onMapMove)
         this.map.on('moveend', this.project)
         this.map.on('zoomend', this.project)
         this.map.on('resize', this.project)
@@ -158,6 +162,20 @@ export default {
       // fitView 之后地图还会再动一帧，补一次定位，保证标记落在站点上
       this.$nextTick(() => {
         if (!this.destroyed) this.project()
+      })
+    },
+    /** 拖拽/连续缩放时按帧节流，避免每个事件都触发一次全量投影 */
+    onMapMove() {
+      if (this.destroyed || this.framePending) return
+      this.framePending = true
+      const raf = window.requestAnimationFrame
+        ? window.requestAnimationFrame.bind(window)
+        : cb => setTimeout(cb, 16)
+      raf(() => {
+        this.framePending = false
+        if (!this.destroyed && this.map) {
+          this.project()
+        }
       })
     },
     fitOnce() {

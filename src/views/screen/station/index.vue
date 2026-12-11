@@ -131,7 +131,7 @@
 
           <!-- 近 7 日电量 / 金额 -->
           <section class="sd-trend">
-            <div class="sd-t">近 7 日充电数据</div>
+            <div class="sd-t">近 7 日充电数据<em>点击日期查看单日</em></div>
             <svg
               v-if="trendChart.hasData"
               class="sd-trend-svg"
@@ -179,6 +179,61 @@
                 text-anchor="middle"
                 class="tick"
               >{{ item.text }}</text>
+
+              <!-- 选中某天：竖线 + 高亮点 + 数值提示 -->
+              <g v-if="trendTip" style="pointer-events: all" @click.stop>
+                <line
+                  :x1="trendTip.xPoint"
+                  :y1="trendChart.PT"
+                  :x2="trendTip.xPoint"
+                  :y2="trendChart.PT + trendChart.IH"
+                  stroke="var(--sc-accent)"
+                  stroke-opacity="0.45"
+                  stroke-dasharray="3 4"
+                />
+                <circle
+                  :cx="trendTip.xPoint"
+                  :cy="trendChart.kwhPoints[trendActive].y"
+                  r="4"
+                  fill="#0A0C0F"
+                  stroke="#2FCB77"
+                  stroke-width="2"
+                />
+                <circle
+                  :cx="trendTip.xPoint"
+                  :cy="trendTip.moneyY"
+                  r="4"
+                  fill="#0A0C0F"
+                  stroke="#FFA94B"
+                  stroke-width="2"
+                />
+                <rect
+                  :x="trendTip.x"
+                  :y="trendTip.y"
+                  :width="trendTip.width"
+                  :height="trendTip.height"
+                  rx="3"
+                  class="sd-tip-box"
+                />
+                <text :x="trendTip.x + 10" :y="trendTip.y + 17" class="sd-tip-day">{{ trendTip.day }}</text>
+                <text :x="trendTip.x + 10" :y="trendTip.y + 36" class="sd-tip-kwh">电量 {{ trendTip.kwh }} kWh</text>
+                <text :x="trendTip.x + 10" :y="trendTip.y + 53" class="sd-tip-money">金额 ¥{{ trendTip.money }}</text>
+              </g>
+
+              <!-- 命中区：每天一条竖带，点击切换选中日 -->
+              <g class="sd-hit">
+                <rect
+                  v-for="(band, bi) in trendChart.bands"
+                  :key="`hit-${bi}`"
+                  :x="band.x"
+                  :y="0"
+                  :width="band.w"
+                  :height="trendChart.H"
+                  fill="transparent"
+                  style="pointer-events: all"
+                  @click="selectTrendDay(bi)"
+                />
+              </g>
             </svg>
             <div v-else class="sd-empty">近 7 日暂无充电数据</div>
             <div v-if="trendChart.hasData" class="sd-legend">
@@ -257,6 +312,7 @@ export default {
       detail: demo.detail,
       detailOpen: false,
       detailLoading: false,
+      trendActive: -1,
       alerts: demo.alerts,
       alertTotal: 9,
       rank: demo.rank,
@@ -349,6 +405,12 @@ export default {
       const tickStep = niceStep((max * 1.15) / 5)
       const axisMax = tickStep * 5
       const xOf = index => PL + (kwh.length <= 1 ? IW / 2 : (index / (kwh.length - 1)) * IW)
+      // 点击命中带：每个数据点占一格，首尾按图表区裁剪
+      const spacing = kwh.length > 1 ? IW / (kwh.length - 1) : IW
+      const bands = kwh.map((value, index) => ({
+        x: Math.max(PL, xOf(index) - spacing / 2),
+        w: Math.max(1, Math.min(PL + IW, xOf(index) + spacing / 2) - Math.max(PL, xOf(index) - spacing / 2))
+      }))
       const yOf = value => PT + IH - (Number(value) / axisMax) * IH
       const pathOf = series => series
         .map((value, index) => `${index ? 'L' : 'M'}${xOf(index).toFixed(1)} ${yOf(value).toFixed(1)}`)
@@ -361,8 +423,13 @@ export default {
         W,
         H,
         PL,
+        PT,
         IW,
+        IH,
         hasData,
+        kwh,
+        money,
+        bands,
         ticks,
         kwhPath: hasData ? pathOf(kwh) : '',
         moneyPath: hasData ? pathOf(money) : '',
@@ -371,6 +438,32 @@ export default {
         xLabels: kwh.map((value, index) => ({ x: xOf(index), text: days[index] || '' }))
       }
     },
+    /** 点击某天的提示框：日期 + 电量 + 金额，位置贴着数据点并夹在图表内 */
+    trendTip() {
+      const chart = this.trendChart
+      const index = this.trendActive
+      if (index < 0 || !chart.hasData || !chart.kwhPoints[index]) return null
+      const width = 158
+      const height = 62
+      const point = chart.kwhPoints[index]
+      // 右侧放不下就翻到点左侧，避免提示框盖住高亮点/竖线
+      const rightX = point.x + 12
+      const x = rightX + width <= chart.W - 4
+        ? rightX
+        : Math.max(chart.PL, point.x - width - 12)
+      return {
+        x,
+        y: Math.max(6, Math.min(chart.H - height - 6, point.y - 56)),
+        width,
+        height,
+        xPoint: point.x,
+        moneyY: chart.moneyPoints[index] ? chart.moneyPoints[index].y : point.y,
+        day: this.trendDays[index] || '',
+        kwh: Number(chart.kwh[index] || 0),
+        money: Number(chart.money[index] || 0)
+      }
+    },
+
     summary() {
       return (this.detail && this.detail.summary) || { power: 0, orders: 0, income: 0 }
     },
@@ -451,6 +544,7 @@ export default {
       this.detail = res.data || EMPTY_DETAIL
     },
     onSelectStation(id) {
+      this.trendActive = -1
       const hit = this.stations.find(s => String(s.id) === String(id))
       this.selectedId = id
       // 弹窗先占位站点名，枪位等真实详情返回
@@ -460,6 +554,11 @@ export default {
     },
     closeDetail() {
       this.detailOpen = false
+      this.trendActive = -1
+    },
+    /** 点击日期切换选中（再点一次取消） */
+    selectTrendDay(index) {
+      this.trendActive = this.trendActive === index ? -1 : index
     },
     onRankTab(tab) {
       if (tab === this.rankTab) return
@@ -892,6 +991,33 @@ export default {
 .tick {
 	font-size: 9px;
 	fill: var(--sc-text-mute);
+	font-family: var(--sc-mono);
+}
+
+.sd-hit rect {
+	cursor: pointer;
+}
+
+.sd-tip-box {
+	fill: #0d1116;
+	stroke: #2c3540;
+}
+
+.sd-tip-day {
+	fill: var(--sc-text-dim);
+	font-size: 10px;
+	font-family: var(--sc-mono);
+}
+
+.sd-tip-kwh {
+	fill: #2fcb77;
+	font-size: 11px;
+	font-family: var(--sc-mono);
+}
+
+.sd-tip-money {
+	fill: #ffa94b;
+	font-size: 11px;
 	font-family: var(--sc-mono);
 }
 
