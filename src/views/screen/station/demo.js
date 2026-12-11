@@ -59,16 +59,59 @@ export const stations = [
 export const mapStats = [
   { label: '正常', value: '21' },
   { label: '预警', value: '5', tone: 'warn' },
-  { label: '故障', value: '2', tone: 'danger' }
+  { label: '故障', value: '2', tone: 'danger' },
+  // 与后端 mapStats 对齐：饼图中心的总枪数从这里取
+  { label: '枪数', value: '24' }
 ]
+
+const DEMO_GUNS = buildGuns()
+
+/** 按充电类型切一段枪位，拼成弹窗需要的「类型 + 设备」结构 */
+function demoGroup(key, label, start, count, devices) {
+  const guns = DEMO_GUNS.slice(start, start + count)
+  const chunk = Math.ceil(count / devices.length)
+  const countBy = status => guns.filter(gun => gun.status === status).length
+  return {
+    key,
+    label,
+    total: guns.length,
+    charging: countBy('busy'),
+    idle: countBy('idle'),
+    fault: countBy('fault'),
+    offline: countBy('off'),
+    devices: devices.map((device, index) => ({
+      code: device.code,
+      typeLabel: label,
+      powerKw: device.powerKw,
+      guns: guns.slice(index * chunk, (index + 1) * chunk)
+    }))
+  }
+}
 
 export const detail = {
   id: 1403,
   name: '深圳 · 宝安机场汽车充电站',
   code: 'ST-1403',
   piles: 12,
-  guns: buildGuns(),
-  summary: { power: 486, orders: 142, income: 4182 }
+  guns: DEMO_GUNS,
+  summary: { power: 486 },
+  groups: [
+    demoGroup('fast', '快充', 0, 12, [
+      { code: '00002024030256', powerKw: 120 },
+      { code: '00002024030257', powerKw: 120 }
+    ]),
+    demoGroup('slow', '慢充', 12, 8, [
+      { code: '00002024030260', powerKw: 7 }
+    ]),
+    demoGroup('super', '超充', 20, 4, [
+      { code: '00002024030261', powerKw: 480 }
+    ])
+  ],
+  trend7d: {
+    days: ['12-05', '12-06', '12-07', '12-08', '12-09', '12-10', '12-11'],
+    kwh: [312, 268, 340, 296, 358, 402, 386],
+    money: [280, 244, 310, 268, 326, 368, 352]
+  }
 }
 
 export const alerts = [

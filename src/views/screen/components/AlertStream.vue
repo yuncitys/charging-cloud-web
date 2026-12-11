@@ -1,6 +1,6 @@
 <template>
   <div class="alerts">
-    <div v-for="(it, i) in items" :key="`${it.time}-${i}`" :class="['alert', { new: i < 2 }]">
+    <div v-for="(it, i) in items" :key="`${it.time}-${i}`" class="alert">
       <span class="t">{{ it.time }}</span>
       <span :class="['sev', it.level]">{{ levelText(it.level) }}</span>
       <div class="msg">
@@ -47,17 +47,7 @@ export default {
   align-items: start;
   padding: 10px 14px;
   border-bottom: 1px solid var(--sc-hair-soft);
-  position: relative;
 
-  &.new::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 2px;
-    background: var(--sc-accent);
-  }
   .t {
     font-family: var(--sc-mono);
     font-size: 10px;

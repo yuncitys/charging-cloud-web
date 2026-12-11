@@ -3,7 +3,7 @@
     <div class="donut" :style="{ width: size + 'px', height: size + 'px', flex: `0 0 ${size}px` }">
       <svg :viewBox="`0 0 ${size} ${size}`" :width="size" :height="size">
         <circle
-          v-for="seg in segments"
+          v-for="seg in visibleSegments"
           :key="seg.label"
           :cx="size / 2"
           :cy="size / 2"
@@ -55,6 +55,10 @@ export default {
         acc += len
         return seg
       })
+    },
+    /** 0% 或弧长不足 2px 的段不画：dasharray 出现负长度时浏览器会画出一整圈错误颜色 */
+    visibleSegments() {
+      return this.segments.filter(seg => seg.len >= 2)
     }
   }
 }

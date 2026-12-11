@@ -65,45 +65,28 @@
             <template #head>
               <div class="chip red">{{ alertTotal }} 待处理</div>
             </template>
-            <div class="alerts-scroll">
+            <div
+              ref="alertsScroll"
+              class="alerts-scroll"
+              @mouseenter="alertsPaused = true"
+              @mouseleave="alertsPaused = false"
+            >
               <AlertStream :items="alerts" />
             </div>
           </ScreenPanel>
 
           <ScreenPanel title="枪状态时长占比" :meta="dutyMeta" class="glass duty-panel">
             <div class="duty">
-              <div class="stackbar">
-                <div
-                  v-for="seg in duty.segments"
-                  :key="seg.label"
-                  :style="segStyle(seg)"
-                >{{ seg.showText ? seg.pct + '%' : seg.text || '' }}</div>
-              </div>
-              <div class="legend">
-                <span v-for="seg in duty.segments" :key="seg.label">
-                  <i :style="{ background: segColor(seg) }" />{{ seg.label }}<b>{{ seg.pct }}%</b>
-                </span>
-              </div>
-
-              <div class="zero">
-                <div class="lbl"><span class="chip amber">零收入</span>连续 3 天无订单</div>
-                <div class="zero-list">
-                  <div v-for="z in duty.zero" :key="z.name">
-                    <span>{{ z.name }}</span><b>{{ z.days }}</b><em>{{ z.loss }}</em>
-                  </div>
-                </div>
-              </div>
-
-              <div class="zero">
-                <div class="lbl">
-                  <span class="chip red">故障构成</span>{{ duty.faults.total }} 把离线 / 故障枪
-                </div>
-                <div class="comp">
-                  <span v-for="p in duty.faults.parts" :key="p.label" :style="{ width: p.pct + '%' }" />
-                </div>
-                <div class="comp-legend">
-                  <span v-for="p in duty.faults.parts" :key="p.label">{{ p.label }} {{ p.count }}</span>
-                </div>
+              <DonutChart
+                :data="dutyDonut"
+                :size="152"
+                :thickness="18"
+                :center-value="gunTotal"
+                center-label="枪位"
+              />
+              <div class="duty-chips">
+                <span class="chip amber">零收入 {{ dutyZeroTotal }} 站</span>
+                <span class="chip red">故障+离线 {{ (duty.faults && duty.faults.total) || 0 }} 把</span>
               </div>
             </div>
           </ScreenPanel>
@@ -116,29 +99,115 @@
       </div>
     </section>
 
-    <!-- 站点枪位弹窗：点地图站点时弹出，不再常驻占屏 -->
-    <div v-if="detailOpen" class="gun-modal" @click.self="closeDetail">
-      <div class="gun-dialog">
-        <header class="gun-head">
+    <!-- 站点详情弹窗：点地图站点时弹出，不做毛玻璃，直接展示数据 -->
+    <div v-if="detailOpen" class="station-modal" @click.self="closeDetail">
+      <div class="station-dialog">
+        <header class="sd-head">
           <div class="st">
             <b>{{ detail.name || '--' }}</b>
-            <em>{{ detail.code || '--' }} / {{ detail.piles || 0 }} PILES / {{ guns.length }} GUNS</em>
+            <em>{{ detail.code || '--' }} · {{ detail.piles || 0 }} PILES · {{ guns.length }} GUNS</em>
           </div>
-          <button class="gun-close" type="button" @click="closeDetail">✕</button>
+          <button class="sd-close" type="button" @click="closeDetail">✕</button>
         </header>
-        <div class="gun-sum">
-          <span>当前功率 <b>{{ summary.power }}</b> kW</span>
-          <span>枪位 <b>{{ guns.length }}</b> 把</span>
-          <div class="lg">
-            <span><i class="busy" />充电中 <b>{{ gunCounts.busy }}</b></span>
-            <span><i class="idle" />空闲 <b>{{ gunCounts.idle }}</b></span>
-            <span><i class="fault" />故障 <b>{{ gunCounts.fault }}</b></span>
-            <span><i class="off" />离线 <b>{{ gunCounts.off }}</b></span>
+
+        <div class="sd-body">
+          <div class="sd-sum">
+            <span>当前功率 <b>{{ summary.power }}</b> kW</span>
+            <span>枪位 <b>{{ guns.length }}</b> 把</span>
           </div>
-        </div>
-        <div class="gun-body">
-          <div v-if="detailLoading && !guns.length" class="gun-loading">加载站点详情…</div>
-          <GunMatrix v-else :guns="guns" />
+
+          <!-- 快充 / 慢充 / 超充：每类四态计数 -->
+          <section class="sd-groups">
+            <div v-for="g in detailGroups" :key="g.key" class="sd-group">
+              <div class="sd-group-name">{{ g.label }}<b>{{ g.total }}</b></div>
+              <div class="sd-states">
+                <div class="st charging"><span>充电</span><b>{{ g.charging }}</b></div>
+                <div class="st fault"><span>故障</span><b>{{ g.fault }}</b></div>
+                <div class="st idle"><span>空闲</span><b>{{ g.idle }}</b></div>
+                <div class="st off"><span>离线</span><b>{{ g.offline }}</b></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 近 7 日电量 / 金额 -->
+          <section class="sd-trend">
+            <div class="sd-t">近 7 日充电数据</div>
+            <svg
+              v-if="trendChart.hasData"
+              class="sd-trend-svg"
+              :viewBox="`0 0 ${trendChart.W} ${trendChart.H}`"
+              preserveAspectRatio="none"
+            >
+              <g v-for="(tick, ti) in trendChart.ticks" :key="`tick-${ti}`">
+                <line
+                  :x1="trendChart.PL"
+                  :y1="tick.y"
+                  :x2="trendChart.PL + trendChart.IW"
+                  :y2="tick.y"
+                  stroke="var(--sc-hair-soft)"
+                />
+                <text :x="trendChart.PL - 8" :y="tick.y + 3" text-anchor="end" class="tick">{{ tick.v }}</text>
+              </g>
+              <path :d="trendChart.kwhPath" fill="none" stroke="#2FCB77" stroke-width="1.8" />
+              <path :d="trendChart.moneyPath" fill="none" stroke="#FFA94B" stroke-width="1.8" />
+              <circle
+                v-for="(p, pi) in trendChart.kwhPoints"
+                :key="`k-${pi}`"
+                :cx="p.x"
+                :cy="p.y"
+                r="2.6"
+                fill="#0A0C0F"
+                stroke="#2FCB77"
+                stroke-width="1.6"
+              />
+              <circle
+                v-for="(p, pi) in trendChart.moneyPoints"
+                :key="`m-${pi}`"
+                :cx="p.x"
+                :cy="p.y"
+                r="2.6"
+                fill="#0A0C0F"
+                stroke="#FFA94B"
+                stroke-width="1.6"
+              />
+              <!-- 日期画在 SVG 里，与数据点用同一个 x 公式，首尾也对齐 -->
+              <text
+                v-for="(item, xi) in trendChart.xLabels"
+                :key="`x-${xi}`"
+                :x="item.x"
+                :y="trendChart.H - 8"
+                text-anchor="middle"
+                class="tick"
+              >{{ item.text }}</text>
+            </svg>
+            <div v-else class="sd-empty">近 7 日暂无充电数据</div>
+            <div v-if="trendChart.hasData" class="sd-legend">
+              <span><i class="kwh" />电量 kWh</span>
+              <span><i class="money" />金额 ¥</span>
+            </div>
+          </section>
+
+          <!-- 枪位明细：按设备分组，一眼看清枪属于哪台桩 -->
+          <section class="sd-guns">
+            <div class="sd-t">枪位明细<em>按设备分组</em></div>
+            <div v-for="(dev, di) in deviceRows" :key="`dev-${di}`" class="sd-device">
+              <div class="sd-device-head">
+                <b>{{ dev.code }}</b>
+                <span class="chip">{{ dev.typeLabel }}</span>
+                <em>{{ dev.powerKw }} kW · {{ dev.guns.length }} 枪</em>
+              </div>
+              <div class="sd-device-guns">
+                <span v-for="gun in dev.guns" :key="gun.code" :class="['sd-gun', gun.status]">
+                  <b>{{ gun.code }}</b>
+                  <span>{{ gun.value }}</span>
+                  <em>{{ gun.note }}</em>
+                </span>
+              </div>
+            </div>
+            <div v-if="!deviceRows.length && !detailLoading" class="sd-empty">暂无枪位数据</div>
+          </section>
+
+          <div v-if="detailLoading && !guns.length" class="sd-loading">加载站点详情…</div>
         </div>
       </div>
     </div>
@@ -150,9 +219,9 @@ import ScreenShell from '../components/ScreenShell'
 import ScreenPanel from '../components/ScreenPanel'
 import KpiTile from '../components/KpiTile'
 import ScreenMap from '../components/ScreenMap'
-import GunMatrix from '../components/GunMatrix'
 import AlertStream from '../components/AlertStream'
 import RankList from '../components/RankList'
+import DonutChart from '../components/DonutChart'
 import screenStream from '../mixins/screenStream'
 import demo from './demo'
 import {
@@ -173,7 +242,7 @@ const EMPTY_DETAIL = { id: '', name: '', code: '', piles: 0, guns: [], summary: 
 export default {
   name: 'ScreenStation',
   components: {
-    ScreenShell, ScreenPanel, KpiTile, ScreenMap, GunMatrix, AlertStream, RankList
+    ScreenShell, ScreenPanel, KpiTile, ScreenMap, AlertStream, RankList, DonutChart
   },
   mixins: [screenStream],
   data() {
@@ -193,6 +262,8 @@ export default {
       rank: demo.rank,
       duty: demo.duty,
       timer: null,
+      alertsTimer: null,
+      alertsPaused: false,
       destroyed: false,
       detailSeq: 0
     }
@@ -201,13 +272,104 @@ export default {
     guns() {
       return (this.detail && this.detail.guns) || []
     },
-    /** 枪位按状态计数：弹窗顶部直接给出四态分布，比列一堆“0”更有用 */
-    gunCounts() {
-      const counts = { busy: 0, idle: 0, fault: 0, off: 0 }
-      this.guns.forEach(gun => {
-        if (counts[gun.status] !== undefined) counts[gun.status]++
+    /** 枪状态时长饼图：只给 label + pct，别在面板里堆文字 */
+    dutyDonut() {
+      // 空闲用可见的灰蓝：深色背景上 #2b3540 的 100% 饼图几乎看不见
+      const colors = { accent: '#2FCB77', danger: '#FF5C3D', warn: '#FFC24B' }
+      const idleColor = '#58697A'
+      return ((this.duty && this.duty.segments) || []).map(seg => ({
+        label: seg.label,
+        value: '',
+        pct: seg.pct,
+        color: seg.color === '#2b3540' ? idleColor : (colors[seg.color] || seg.color || idleColor)
+      }))
+    },
+    dutyZeroTotal() {
+      if (this.duty && typeof this.duty.zeroTotal === 'number') return this.duty.zeroTotal
+      return ((this.duty && this.duty.zero) || []).length
+    },
+    /** 饼图中心的总枪数取地图统计里的「枪数」，拿不到再退回当前站点枪数 */
+    gunTotal() {
+      const hit = (this.mapStats || []).find(stat => stat.label === '枪数')
+      return hit ? String(hit.value) : String(this.guns.length || '—')
+    },
+    detailGroups() {
+      return (this.detail && this.detail.groups) || []
+    },
+    trendDays() {
+      return (this.detail && this.detail.trend7d && this.detail.trend7d.days) || []
+    },
+    /** 枪位明细按「设备 + 充电类型」合并：同一台桩的快充/超充枪分开成行，归属一眼可见 */
+    deviceRows() {
+      const rows = new Map()
+      this.detailGroups.forEach(group => {
+        (group.devices || []).forEach(dev => {
+          const key = `${dev.code}|${dev.typeLabel}`
+          if (!rows.has(key)) {
+            rows.set(key, {
+              code: dev.code,
+              typeLabel: dev.typeLabel,
+              powerKw: dev.powerKw,
+              guns: []
+            })
+          }
+          rows.get(key).guns.push(...(dev.guns || []))
+        })
       })
-      return counts
+      if (!rows.size && this.guns.length) {
+        // 后端旧版/局部降级时没有 groups：退回 flat guns，别显示「24 GUNS + 暂无枪位数据」
+        return [{ code: (this.detail && this.detail.code) || '枪位', typeLabel: '', powerKw: '--', guns: this.guns }]
+      }
+      return Array.from(rows.values())
+    },
+    /** 近 7 日双折线：电量 + 金额共用一个 Y 轴（对不上单位时看趋势，不求精确比例） */
+    trendChart() {
+      const W = 884
+      const H = 172
+      const PL = 46
+      const PR = 12
+      const PT = 12
+      const PB = 30
+      const IW = W - PL - PR
+      const IH = H - PT - PB
+      const trend = (this.detail && this.detail.trend7d) || {}
+      const days = trend.days || []
+      const kwh = (trend.kwh || []).map(Number)
+      const money = (trend.money || []).map(Number)
+      const max = Math.max(0, ...kwh, ...money)
+      const hasData = max > 0
+      // 刻度步长取「1/2/5 × 10^n」，5 等分；避免 118/235/353 这种怪刻度和 0/3/5/8/10 的不均匀
+      const niceStep = raw => {
+        if (raw <= 0) return 1
+        const exp = Math.pow(10, Math.floor(Math.log10(raw)))
+        const n = raw / exp
+        const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10
+        return step * exp
+      }
+      const tickStep = niceStep((max * 1.15) / 5)
+      const axisMax = tickStep * 5
+      const xOf = index => PL + (kwh.length <= 1 ? IW / 2 : (index / (kwh.length - 1)) * IW)
+      const yOf = value => PT + IH - (Number(value) / axisMax) * IH
+      const pathOf = series => series
+        .map((value, index) => `${index ? 'L' : 'M'}${xOf(index).toFixed(1)} ${yOf(value).toFixed(1)}`)
+        .join(' ')
+      const ticks = [0, 1, 2, 3, 4, 5].map(i => ({
+        v: tickStep * i,
+        y: PT + IH - (i / 5) * IH
+      }))
+      return {
+        W,
+        H,
+        PL,
+        IW,
+        hasData,
+        ticks,
+        kwhPath: hasData ? pathOf(kwh) : '',
+        moneyPath: hasData ? pathOf(money) : '',
+        kwhPoints: kwh.map((value, index) => ({ x: xOf(index), y: yOf(value) })),
+        moneyPoints: money.map((value, index) => ({ x: xOf(index), y: yOf(value) })),
+        xLabels: kwh.map((value, index) => ({ x: xOf(index), text: days[index] || '' }))
+      }
     },
     summary() {
       return (this.detail && this.detail.summary) || { power: 0, orders: 0, income: 0 }
@@ -229,12 +391,14 @@ export default {
   mounted() {
     this.subscribeAlerts()
     this.startTimer()
+    this.startAlertsScroll()
     document.addEventListener('visibilitychange', this.onVisibility)
     document.addEventListener('keydown', this.onKeydown)
   },
   beforeDestroy() {
     this.destroyed = true
     this.clearTimer()
+    this.clearAlertsScroll()
     document.removeEventListener('visibilitychange', this.onVisibility)
     document.removeEventListener('keydown', this.onKeydown)
   },
@@ -313,18 +477,20 @@ export default {
     goFaultMonitor() {
       this.$router.push('/device/faultMonitor').catch(() => {})
     },
-    segColor(seg) {
-      if (seg.color === 'accent') return 'var(--sc-accent)'
-      if (seg.color === 'danger') return 'var(--sc-danger)'
-      if (seg.color === 'warn') return 'var(--sc-warn)'
-      return seg.color
+    /** 告警面板缓慢自动滚动：滚到底回顶部，鼠标悬停暂停 */
+    startAlertsScroll() {
+      this.clearAlertsScroll()
+      this.alertsTimer = setInterval(() => {
+        const el = this.$refs.alertsScroll
+        if (!el || this.alertsPaused || document.hidden) return
+        if (el.scrollHeight <= el.clientHeight + 1) return
+        const next = el.scrollTop + 1
+        el.scrollTop = next + el.clientHeight >= el.scrollHeight - 1 ? 0 : next
+      }, 60)
     },
-    segStyle(seg) {
-      return {
-        width: `${seg.pct}%`,
-        background: this.segColor(seg),
-        color: seg.textColor || undefined
-      }
+    clearAlertsScroll() {
+      if (this.alertsTimer) clearInterval(this.alertsTimer)
+      this.alertsTimer = null
     },
     async startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
@@ -424,7 +590,7 @@ export default {
 	}
 
 	.duty-panel {
-		flex: 0 0 424px;
+		flex: 0 0 306px;
 	}
 }
 
@@ -532,35 +698,34 @@ export default {
 	}
 }
 
-/* ---- 枪位弹窗 ---- */
-.gun-modal {
+/* ---- 站点详情弹窗（实底，不做毛玻璃） ---- */
+.station-modal {
 	position: absolute;
 	inset: 0;
 	z-index: 30;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: rgba(4, 6, 8, 0.62);
-	backdrop-filter: blur(3px);
+	background: rgba(4, 6, 8, 0.6);
 }
 
-.gun-dialog {
-	width: 780px;
-	max-height: 76%;
+.station-dialog {
+	width: 920px;
+	max-height: 84%;
 	display: flex;
 	flex-direction: column;
-	background: rgba(12, 16, 20, 0.97);
-	border: 1px solid rgba(47, 203, 119, 0.32);
+	background: #0c1014;
+	border: 1px solid rgba(47, 203, 119, 0.3);
 	border-radius: 4px;
-	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
 	overflow: hidden;
 }
 
-.gun-head {
+.sd-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 14px 16px;
+	padding: 14px 18px;
 	border-bottom: 1px solid var(--sc-hair-soft);
 
 	.st {
@@ -570,7 +735,7 @@ export default {
 		min-width: 0;
 
 		b {
-			font-size: 15px;
+			font-size: 16px;
 			font-weight: 600;
 			white-space: nowrap;
 			overflow: hidden;
@@ -587,7 +752,7 @@ export default {
 	}
 }
 
-.gun-close {
+.sd-close {
 	width: 26px;
 	height: 26px;
 	border: 1px solid var(--sc-hair);
@@ -604,12 +769,21 @@ export default {
 	}
 }
 
-.gun-sum {
+.sd-body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 14px 18px 18px;
+
+	&::-webkit-scrollbar {
+		width: 0;
+	}
+}
+
+.sd-sum {
 	display: flex;
 	align-items: center;
 	gap: 22px;
-	padding: 10px 16px;
-	border-bottom: 1px solid var(--sc-hair-soft);
 	font-family: var(--sc-mono);
 	font-size: 11px;
 	color: var(--sc-text-dim);
@@ -618,60 +792,238 @@ export default {
 		color: var(--sc-text);
 		font-weight: 500;
 	}
+}
 
-	.lg {
+.sd-groups {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.sd-group {
+	border: 1px solid var(--sc-hair-soft);
+	background: rgba(255, 255, 255, 0.015);
+	border-radius: 3px;
+	padding: 10px 12px;
+}
+
+.sd-group-name {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-bottom: 8px;
+	font-size: 12px;
+	color: #d5dde5;
+
+	b {
+		font-family: var(--sc-mono);
+		font-size: 16px;
+		color: var(--sc-text);
+	}
+}
+
+.sd-states {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 6px;
+
+	.st {
 		display: flex;
-		gap: 14px;
-		margin-left: auto;
+		flex-direction: column;
+		gap: 3px;
+		padding: 6px 8px;
+		border: 1px solid var(--sc-hair-soft);
+		border-radius: 2px;
+		background: rgba(255, 255, 255, 0.03);
 
+		span {
+			font-size: 10px;
+			color: var(--sc-text-mute);
+		}
 		b {
+			font-family: var(--sc-mono);
+			font-size: 15px;
 			color: var(--sc-text);
-			font-weight: 500;
-			margin-left: 2px;
 		}
-
-		i {
-			display: inline-block;
-			width: 7px;
-			height: 7px;
-			border-radius: 1px;
-			margin-right: 5px;
-
-			&.busy {
-				background: var(--sc-accent);
-			}
-			&.idle {
-				background: #0d1116;
-				border: 1px solid var(--sc-hair);
-			}
-			&.fault {
-				background: var(--sc-danger);
-			}
-			&.off {
-				background: #0d1116;
-				border: 1px dashed #2c3540;
-			}
+		&.charging b {
+			color: var(--sc-accent);
+		}
+		&.fault b {
+			color: var(--sc-danger);
+		}
+		&.idle b {
+			color: var(--sc-info);
+		}
+		&.off b {
+			color: var(--sc-text-mute);
 		}
 	}
 }
 
-.gun-body {
-	flex: 1;
-	min-height: 0;
-	position: relative;
-	overflow-y: auto;
+.sd-trend {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px dashed var(--sc-hair-soft);
+}
 
-	&::-webkit-scrollbar {
-		width: 0;
+.sd-t {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-bottom: 6px;
+	font-size: 12px;
+	color: #d5dde5;
+
+	em {
+		font-style: normal;
+		font-size: 10px;
+		font-family: var(--sc-mono);
+		color: var(--sc-text-mute);
 	}
 }
 
-.gun-loading {
-	position: absolute;
-	inset: 0;
+.sd-trend-svg {
+	display: block;
+	width: 100%;
+	height: 172px;
+}
+
+.tick {
+	font-size: 9px;
+	fill: var(--sc-text-mute);
+	font-family: var(--sc-mono);
+}
+
+.sd-legend {
+	display: flex;
+	justify-content: center;
+	gap: 18px;
+	margin-top: 6px;
+	font-size: 10px;
+	color: var(--sc-text-dim);
+
+	i {
+		display: inline-block;
+		width: 12px;
+		height: 2px;
+		margin-right: 5px;
+		vertical-align: 3px;
+
+		&.kwh {
+			background: #2fcb77;
+		}
+		&.money {
+			background: #ffa94b;
+		}
+	}
+}
+
+.sd-guns {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px dashed var(--sc-hair-soft);
+}
+
+.sd-device {
+	margin-bottom: 8px;
+	border: 1px solid var(--sc-hair-soft);
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+.sd-device-head {
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	gap: 10px;
+	padding: 7px 12px;
+	background: rgba(255, 255, 255, 0.03);
+	border-bottom: 1px solid var(--sc-hair-soft);
+
+	b {
+		font-family: var(--sc-mono);
+		font-size: 12px;
+	}
+
+	em {
+		margin-left: auto;
+		font-style: normal;
+		font-family: var(--sc-mono);
+		font-size: 10px;
+		color: var(--sc-text-mute);
+	}
+}
+
+.sd-device-guns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 9px 12px;
+}
+
+.sd-gun {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 4px 8px;
+	border: 1px solid var(--sc-hair-soft);
+	border-radius: 2px;
+	background: #0d1116;
+
+	b {
+		font-family: var(--sc-mono);
+		font-size: 10px;
+	}
+	span {
+		font-size: 10px;
+	}
+	em {
+		font-style: normal;
+		font-family: var(--sc-mono);
+		font-size: 9px;
+		color: var(--sc-text-mute);
+	}
+
+	&.busy {
+		border-color: rgba(47, 203, 119, 0.5);
+		background: rgba(47, 203, 119, 0.12);
+
+		b,
+		span {
+			color: var(--sc-accent);
+		}
+	}
+	&.fault {
+		border-color: rgba(255, 92, 61, 0.5);
+		background: rgba(255, 92, 61, 0.12);
+
+		span {
+			color: var(--sc-danger);
+		}
+	}
+	&.off {
+		border-style: dashed;
+		border-color: #2c3540;
+
+		span {
+			color: var(--sc-text-mute);
+		}
+	}
+	&.idle span {
+		color: var(--sc-text-dim);
+	}
+}
+
+.sd-empty {
+	padding: 24px 0;
+	text-align: center;
+	font-size: 12px;
+	color: var(--sc-text-mute);
+}
+
+.sd-loading {
+	padding: 18px 0;
+	text-align: center;
 	font-size: 12px;
 	color: var(--sc-text-mute);
 }
@@ -694,113 +1046,19 @@ export default {
 	}
 }
 
-/* ---- 枪状态时长 ---- */
+/* ---- 枪状态时长（饼图） ---- */
 .duty {
-	padding: 12px 14px 0;
-
-	.stackbar {
-		display: flex;
-		height: 26px;
-		border-radius: 2px;
-		overflow: hidden;
-		gap: 2px;
-
-		div {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			font-family: var(--sc-mono);
-			font-size: 10px;
-			color: #0a0c0f;
-		}
-	}
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		margin-top: 10px;
-		font-size: 10px;
-		color: var(--sc-text-dim);
-
-		i {
-			display: inline-block;
-			width: 7px;
-			height: 7px;
-			border-radius: 1px;
-			margin-right: 5px;
-		}
-		b {
-			font-family: var(--sc-mono);
-			color: var(--sc-text);
-			font-weight: 500;
-			margin-left: 5px;
-		}
-	}
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 6px 12px 10px;
 }
 
-.zero {
-	margin-top: 12px;
-	padding-top: 10px;
-	border-top: 1px dashed var(--sc-hair-soft);
-
-	&:last-child {
-		border-top: 1px solid var(--sc-hair-soft);
-	}
-	.lbl {
-		font-size: 11px;
-		color: var(--sc-text-dim);
-		display: flex;
-		align-items: center;
-		gap: 7px;
-		margin-bottom: 8px;
-	}
-	.zero-list {
-		display: flex;
-		flex-direction: column;
-		gap: 7px;
-
-		div {
-			display: grid;
-			grid-template-columns: 1fr 52px 84px;
-			align-items: center;
-			font-size: 11px;
-			color: var(--sc-text-dim);
-		}
-		b {
-			font-family: var(--sc-mono);
-			font-weight: 500;
-			color: var(--sc-warn);
-		}
-		em {
-			font-style: normal;
-			font-family: var(--sc-mono);
-			text-align: right;
-			color: var(--sc-text-mute);
-		}
-	}
-	.comp {
-		display: flex;
-		height: 8px;
-		border-radius: 2px;
-		overflow: hidden;
-		gap: 2px;
-
-		span {
-			display: block;
-			background: var(--sc-danger);
-
-			&:nth-child(2) {
-				opacity: 0.62;
-			}
-		}
-	}
-	.comp-legend {
-		display: flex;
-		justify-content: space-between;
-		margin-top: 6px;
-		font-size: 10px;
-		color: var(--sc-text-mute);
-		font-family: var(--sc-mono);
-	}
+.duty-chips {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 6px;
 }
 </style>
