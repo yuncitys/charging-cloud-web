@@ -1,47 +1,46 @@
-import request from '@/utils/request'
+import { fetchSnapshot, snapshotField, pick, loadOrDemo } from './snapshot'
 
-const BASE = '/api/web/visual/screen/ops'
+export { loadOrDemo }
 
-/** 顶部 KPI（range: today|7d|30d） */
+/** 运维屏取数：/visual/screen/ops/snapshot，一屏一次 */
 export function getKpi(params) {
-  return request({ url: `${BASE}/kpi`, method: 'post', silent: true, data: params || {}})
+  return snapshotField('ops', 'kpi', params)
 }
 
-/** 故障站点分布（点位：按故障枪数决定点大小） */
+/** 故障站点分布（点位 + 统计） */
 export function getStationMap(params) {
-  return request({ url: `${BASE}/map`, method: 'post', silent: true, data: params || {}})
+  return fetchSnapshot('ops', params).then(body => {
+    const points = pick(body, 'stations')
+    const stats = pick(body, 'mapStats')
+    return { code: 200, data: points || stats ? { points, stats } : null }
+  })
 }
 
-/** 告警实时流 */
 export function getAlerts(params) {
-  return request({ url: `${BASE}/alerts`, method: 'post', silent: true, data: params || {}})
+  return snapshotField('ops', 'alerts', params).then(res => {
+    const items = res.data
+    return { code: 200, data: items ? { items, total: items.length } : null }
+  })
 }
 
-/** 工单流转看板 */
 export function getTickets(params) {
-  return request({ url: `${BASE}/tickets`, method: 'post', silent: true, data: params || {}})
+  return snapshotField('ops', 'tickets', params).then(res => {
+    const columns = res.data
+    return { code: 200, data: columns ? { columns } : null }
+  })
 }
 
-/** 超时 / 高风险工单 */
 export function getSla(params) {
-  return request({ url: `${BASE}/sla`, method: 'post', silent: true, data: params || {}})
+  return snapshotField('ops', 'sla', params).then(res => {
+    const rows = res.data
+    return { code: 200, data: rows ? { rows } : null }
+  })
 }
 
-/** 告警类型分布 + 24h 告警量 */
 export function getAlarmStat(params) {
-  return request({ url: `${BASE}/alarmStat`, method: 'post', silent: true, data: params || {}})
+  return snapshotField('ops', 'alarmStat', params)
 }
 
-/** 故障影响面（订单/电量/损失 + 近 7 日） */
 export function getImpact(params) {
-  return request({ url: `${BASE}/impact`, method: 'post', silent: true, data: params || {}})
-}
-
-export function loadOrDemo(task, demo) {
-  return task()
-    .then(res => {
-      const payload = res && res.code === 200 ? res.data : null
-      return payload ? { data: payload, demo: false } : { data: demo, demo: true }
-    })
-    .catch(() => ({ data: demo, demo: true }))
+  return snapshotField('ops', 'impact', params)
 }

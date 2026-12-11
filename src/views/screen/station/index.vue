@@ -1,6 +1,7 @@
 <template>
   <ScreenShell
     active="station"
+    :live-text="streamConnected ? '实时推送' : '轮询同步'"
     :demo="demoText"
     title="电站运营"
     en="station operations"
@@ -141,10 +142,12 @@ import GunMatrix from '../components/GunMatrix'
 import AlertStream from '../components/AlertStream'
 import RankList from '../components/RankList'
 import PowerTrendChart from '../components/PowerTrendChart'
+import screenStream from '../mixins/screenStream'
 import demo from './demo'
 import {
   getKpi, getStationMap, getStationDetail, getAlerts, getRank, getTrend, getDuty, loadOrDemo
 } from '@/api/screen/station'
+import { invalidate } from '@/api/screen/snapshot'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 30000
@@ -161,6 +164,7 @@ export default {
   components: {
     ScreenShell, ScreenPanel, KpiTile, ScreenMap, GunMatrix, AlertStream, RankList, PowerTrendChart
   },
+  mixins: [screenStream],
   data() {
     return {
       segments: ['今日', '近 7 天', '近 30 天'],
@@ -194,6 +198,10 @@ export default {
     demoMode() {
       return this.demoEndpoints.length > 0
     },
+    demoText() {
+      const n = this.demoEndpoints.length
+      return n ? `DEMO · ${n} 个接口降级` : ''
+    },
     mapMeta() {
       if (!this.demoMode) return 'LIVE · 实时同步'
       return this.demoEndpoints.length >= 6 ? 'DEMO · 接口未就绪' : `DEMO · ${this.demoEndpoints.length} 个接口降级`
@@ -203,6 +211,7 @@ export default {
     this.loadAll()
   },
   mounted() {
+    this.subscribeAlerts()
     this.startTimer()
     document.addEventListener('visibilitychange', this.onVisibility)
   },
@@ -265,6 +274,7 @@ export default {
     },
     onSegment(seg) {
       this.segment = seg
+      invalidate('station')
       this.loadAll()
     },
     onRankTab(tab) {
@@ -309,6 +319,16 @@ export default {
         this.loadAll()
       }, Math.max(3000, ms))
     },
+    subscribeAlerts() {
+      // SSE 只推告警增量：到达即覆盖面板，定时轮询继续兜底
+      this.startScreenStream('station', (event, data) => {
+        if (event === 'alerts' && Array.isArray(data)) {
+          this.alerts = data
+          this.alertTotal = data.length
+        }
+      })
+    },
+
     clearTimer() {
       if (this.timer) clearInterval(this.timer)
       this.timer = null

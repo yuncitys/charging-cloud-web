@@ -1,6 +1,7 @@
 <template>
   <ScreenShell
     active="ops"
+    :live-text="streamConnected ? '实时推送' : '轮询同步'"
     :demo="demoText"
     title="运维值班"
     en="ops duty · 7×24"
@@ -92,6 +93,7 @@ import KanbanBoard from '../components/KanbanBoard'
 import BarList from '../components/BarList'
 import BarLineChart from '../components/BarLineChart'
 import StatTiles from '../components/StatTiles'
+import screenStream from '../mixins/screenStream'
 import demo from './demo'
 import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadOrDemo } from '@/api/screen/ops'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
@@ -105,6 +107,7 @@ export default {
   components: {
     ScreenShell, ScreenPanel, KpiTile, ScreenMap, AlertStream, KanbanBoard, BarList, BarLineChart, StatTiles
   },
+  mixins: [screenStream],
   data() {
     return {
       segments: ['今日', '近 7 天', '近 30 天'],
@@ -170,6 +173,7 @@ export default {
     this.loadAll()
   },
   mounted() {
+    this.subscribeAlerts()
     this.startTimer()
     document.addEventListener('visibilitychange', this.onVisibility)
   },
@@ -227,6 +231,16 @@ export default {
         this.loadAll()
       }, Math.max(3000, ms))
     },
+    subscribeAlerts() {
+      // SSE 只推告警增量：到达即覆盖面板，定时轮询继续兜底
+      this.startScreenStream('ops', (event, data) => {
+        if (event === 'alerts' && Array.isArray(data)) {
+          this.alerts = data
+          this.alertTotal = data.length
+        }
+      })
+    },
+
     clearTimer() {
       if (this.timer) clearInterval(this.timer)
       this.timer = null

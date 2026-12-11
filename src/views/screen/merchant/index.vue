@@ -146,6 +146,10 @@ export default {
     demoMode() {
       return this.demoEndpoints.length > 0
     },
+    demoText() {
+      const n = this.demoEndpoints.length
+      return n ? `DEMO · ${n} 个接口降级` : ''
+    },
     footText() {
       return `查看全部 ${this.todo.total} 项待对账与开票`
     }
