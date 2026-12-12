@@ -75,7 +75,7 @@
           </ScreenPanel>
 
           <ScreenPanel title="枪状态时长占比" :meta="dutyMeta" class="glass duty-panel">
-            <div class="duty">
+            <div v-if="duty" class="duty">
               <DonutChart
                 :data="dutyDonut"
                 :size="152"
@@ -88,6 +88,7 @@
                 <span class="chip red">故障+离线 {{ (duty && duty.faults && duty.faults.total) || 0 }} 把</span>
               </div>
             </div>
+            <div v-else class="duty-empty">今日暂无枪状态时长数据</div>
           </ScreenPanel>
         </div>
       </div>
@@ -685,6 +686,15 @@ export default {
 	.duty-panel {
 		flex: 0 0 306px;
 	}
+
+	.duty-empty {
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 12px;
+		color: var(--sc-text-mute);
+	}
 }
 
 /* 玻璃面板：左右两侧半透明，中间完整露出地图 */
@@ -692,7 +702,7 @@ export default {
 	background: var(--sc-glass);
 	backdrop-filter: blur(7px);
 	-webkit-backdrop-filter: blur(7px);
-	border-color: var(--sc-hair);
+	border-color: var(--sc-glass-border);
 	box-shadow: 0 12px 32px var(--sc-shadow);
 }
 
