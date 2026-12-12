@@ -15,7 +15,7 @@
       <!-- 工单流转 -->
       <ScreenPanel
         title="工单流转"
-        :meta="`今日新增 ${tickets.openedToday || 0} · 关闭 ${tickets.closedToday || 0}`"
+        :meta="`${tickets.asOf || '当日'} · 新增 ${tickets.openedToday || 0} · 关闭 ${tickets.closedToday || 0}`"
       >
         <KanbanBoard :columns="tickets.columns" />
       </ScreenPanel>
@@ -40,7 +40,14 @@
         <template #head>
           <div class="chip red">{{ alertTotal }} 条告警</div>
         </template>
-        <AlertStream :items="alerts" />
+        <div
+          ref="alertsScroll"
+          class="alerts-scroll"
+          @mouseenter="alertsPaused = true"
+          @mouseleave="alertsPaused = false"
+        >
+          <AlertStream :items="alerts" />
+        </div>
       </ScreenPanel>
 
       <!-- 告警类型分布 + 24h 趋势 -->
@@ -119,6 +126,8 @@ export default {
       selectedId: '',
       alerts: demo.alerts,
       alertTotal: demo.alerts.length,
+      alertsPaused: false,
+      alertsTimer: null,
       tickets: demo.tickets,
       sla: demo.sla,
       alarmStat: demo.alarmStat,
@@ -204,11 +213,13 @@ export default {
   },
   mounted() {
     this.startTimer()
+    this.startAlertsScroll()
     document.addEventListener('visibilitychange', this.onVisibility)
   },
   beforeDestroy() {
     this.destroyed = true
     this.clearTimer()
+    this.clearAlertsScroll()
     document.removeEventListener('visibilitychange', this.onVisibility)
   },
   methods: {
@@ -257,6 +268,21 @@ export default {
     },
     goFaultMonitor() {
       this.$router.push('/device/faultMonitor').catch(() => {})
+    },
+    /** 告警面板缓慢自动滚动：滚到底回顶部，鼠标悬停暂停 */
+    startAlertsScroll() {
+      this.clearAlertsScroll()
+      this.alertsTimer = setInterval(() => {
+        const el = this.$refs.alertsScroll
+        if (!el || this.alertsPaused || document.hidden) return
+        if (el.scrollHeight <= el.clientHeight + 1) return
+        const next = el.scrollTop + 1
+        el.scrollTop = next + el.clientHeight >= el.scrollHeight - 1 ? 0 : next
+      }, 60)
+    },
+    clearAlertsScroll() {
+      if (this.alertsTimer) clearInterval(this.alertsTimer)
+      this.alertsTimer = null
     },
     async startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
@@ -307,5 +333,14 @@ export default {
 .mini-chart {
 	position: relative;
 	height: 140px;
+}
+.alerts-scroll {
+	position: absolute;
+	inset: 0;
+	overflow-y: auto;
+
+	&::-webkit-scrollbar {
+		width: 0;
+	}
 }
 </style>

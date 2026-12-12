@@ -8,7 +8,7 @@ export const kpi = [
   { label: '待处理工单', en: 'OPEN TICKETS', value: '12', unit: '单', delta: '待派 5', deltaTone: 'warn', sub: '处理中 7', spark: [16, 15, 14, 13, 15, 13, 12] },
   { label: '超时工单', en: 'OVERDUE', value: '2', unit: '单', delta: '最长 6.4h', deltaTone: 'down', sub: 'SLA 4h', danger: true, spark: [1, 1, 0, 1, 2, 1, 2] },
   { label: '平均处理时长', en: 'MTTR', value: '2.4', unit: 'h', delta: '▼ 0.5h', deltaTone: 'up', sub: '较上周', spark: [3.4, 3.2, 3.0, 2.9, 2.7, 2.6, 2.4] },
-  { label: '今日告警', en: 'ALARMS', value: '46', unit: '条', delta: '故障 17', deltaTone: 'warn', sub: '预警 21 · 信息 8', spark: [6, 12, 18, 24, 28, 32, 38, 41, 44, 46] }
+  { label: '最近 24H 告警', en: 'ALARMS', value: '46', unit: '条', delta: '故障 17', deltaTone: 'warn', sub: '预警 21 · 信息 8', spark: [6, 12, 18, 24, 28, 32, 38, 41, 44, 46] }
 ]
 
 export const stations = [

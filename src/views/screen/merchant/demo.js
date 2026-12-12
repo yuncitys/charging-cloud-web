@@ -20,7 +20,7 @@ function buildDays(count) {
 }
 
 const TREND_DAYS = buildDays(30)
-const USER_DAYS = buildDays(14)
+const USER_DAYS = buildDays(30)
 
 export const kpi = [
   { label: '商户数', en: 'MERCHANTS', value: '18', unit: '家', sub: '近 30 天有账单', accent: true },
@@ -80,7 +80,7 @@ const USER_NEW_SUM = USER_NEW.reduce((a, b) => a + b, 0)
 export const users = {
   chart: { days: USER_DAYS, bars: USER_BARS, line: USER_NEW },
   tiles: [
-    { label: '近 14 天新增', value: String(USER_NEW_SUM), meta: '首次充电用户' },
+    { label: '近 30 天新增', value: String(USER_NEW_SUM), meta: '首次充电用户' },
     { label: '活跃用户', value: USER_SUM.toLocaleString('en-US'), meta: '日去重之和' },
     { label: '日均活跃', value: (USER_SUM / USER_DAYS.length).toFixed(1), meta: '人/天' },
     { label: '峰值活跃', value: String(Math.max(...USER_BARS)), meta: '单日最高' }

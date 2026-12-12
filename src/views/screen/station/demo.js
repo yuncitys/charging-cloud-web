@@ -28,8 +28,8 @@ export const kpi = [
   { label: '在营站点', en: 'SITES', value: '28', unit: '站', delta: '▲ 2', deltaTone: 'up', sub: '较昨日 · 停用 1', accent: true, spark: [28, 28, 27, 28, 28, 29, 28] },
   { label: '在线枪', en: 'GUNS ON', value: '1,842', unit: '/1,879', delta: '98.0%', deltaTone: 'up', sub: '在线率 · 离线 37', spark: [96, 97, 97.5, 98, 97.2, 98.4, 98] },
   { label: '充电中', en: 'CHARGING', value: '216', unit: '单', delta: '▲ 12', deltaTone: 'up', sub: '37 分钟平均时长', spark: [120, 168, 204, 232, 210, 226, 216] },
-  { label: '今日电量', en: 'ENERGY kWh', value: '18,420', unit: '', delta: '▲ 6.4%', deltaTone: 'up', sub: '环比昨日 · 达成 82%', spark: [2, 6, 9, 12, 14.5, 17, 18.42] },
-  { label: '今日收入', en: 'REVENUE ¥', value: '32,764', unit: '', delta: '▲ 8.1%', deltaTone: 'up', sub: '客单 15.2 元', spark: [3, 9, 15, 21, 26, 30, 32.7] },
+  { label: '当日电量', en: 'ENERGY kWh', value: '18,420', unit: '', delta: '▲ 6.4%', deltaTone: 'up', sub: '环比昨日 · 达成 82%', spark: [2, 6, 9, 12, 14.5, 17, 18.42] },
+  { label: '当日收入', en: 'REVENUE ¥', value: '32,764', unit: '', delta: '▲ 8.1%', deltaTone: 'up', sub: '客单 15.2 元', spark: [3, 9, 15, 21, 26, 30, 32.7] },
   { label: '故障离线', en: 'FAULT', value: '37', unit: '把', delta: '▲ 5', deltaTone: 'down', sub: '涉及 6 个站点', danger: true, spark: [18, 21, 26, 31, 28, 34, 37] }
 ]
 
@@ -39,7 +39,7 @@ export const stations = [
   { id: 1403, name: '宝安机场汽车充电站', lng: 113.79819, lat: 22.650926, level: 'ok', guns: 24, income: 4182,
     card: [
       { label: '在线枪', value: '12 / 12' },
-      { label: '今日收入', value: '¥ 4,182' },
+      { label: '当日收入', value: '¥ 4,182' },
       { label: '利用率', value: '62.4%' },
       { label: '状态', value: '正常', tone: 'accent' }
     ] },

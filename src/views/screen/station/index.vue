@@ -5,7 +5,7 @@
     :demo="demoText"
     title="电站运营"
     en="station operations"
-    :meta="`SHENZHEN · ${stations.length} SITES`"
+    :meta="`${dataDate} · ${stations.length} SITES`"
   >
     <section class="kpis">
       <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
@@ -325,6 +325,13 @@ export default {
     }
   },
   computed: {
+    dataDate() {
+      const sub = (this.kpi[0] && this.kpi[0].sub) || ''
+      const matched = sub.match(/\d{1,2}-\d{1,2}/)
+      if (matched) return matched[0]
+      const asOf = this.duty && this.duty.asOf
+      return asOf ? String(asOf).slice(5, 10) : '—'
+    },
     guns() {
       return (this.detail && this.detail.guns) || []
     },

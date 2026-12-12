@@ -58,7 +58,7 @@
       </ScreenPanel>
 
       <!-- 充电用户增长 -->
-      <ScreenPanel title="充电用户增长" meta="近 14 天">
+      <ScreenPanel title="充电用户增长" meta="近 30 天">
         <div class="mini-chart" style="height: 236px">
           <BarLineChart
             :bars="usersChart.bars"
