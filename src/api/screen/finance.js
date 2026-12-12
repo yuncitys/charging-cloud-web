@@ -1,6 +1,6 @@
-import { snapshotField, loadOrDemo } from './snapshot'
+import { snapshotField, loadField } from './snapshot'
 
-export { loadOrDemo }
+export { loadField }
 
 /** 财务屏取数：/visual/screen/finance/snapshot，一屏一次 */
 export function getKpi(params) {

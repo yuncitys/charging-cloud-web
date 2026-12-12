@@ -1,6 +1,6 @@
-import { fetchSnapshot, snapshotField, pick, loadOrDemo } from './snapshot'
+import { fetchSnapshot, snapshotField, pick, loadField } from './snapshot'
 
-export { loadOrDemo }
+export { loadField }
 
 /** 运维屏取数：/visual/screen/ops/snapshot，一屏一次 */
 export function getKpi(params) {

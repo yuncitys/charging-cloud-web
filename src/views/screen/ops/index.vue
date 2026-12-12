@@ -2,7 +2,6 @@
   <ScreenShell
     active="ops"
     live-text="轮询同步"
-    :demo="demoText"
     title="运维值班"
     en="ops duty · 7×24"
     meta="7×24 值守"
@@ -103,8 +102,7 @@ import KanbanBoard from '../components/KanbanBoard'
 import BarList from '../components/BarList'
 import BarLineChart from '../components/BarLineChart'
 import StatTiles from '../components/StatTiles'
-import demo from './demo'
-import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadOrDemo } from '@/api/screen/ops'
+import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadField } from '@/api/screen/ops'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 20000
@@ -117,19 +115,18 @@ export default {
   },
   data() {
     return {
-      demoEndpoints: [],
-      kpi: demo.kpi,
-      stations: demo.stations,
-      mapStats: demo.mapStats,
+      kpi: [],
+      stations: [],
+      mapStats: [],
       selectedId: '',
-      alerts: demo.alerts,
-      alertTotal: demo.alerts.length,
+      alerts: [],
+      alertTotal: 0,
       alertsPaused: false,
       alertsTimer: null,
-      tickets: demo.tickets,
-      sla: demo.sla,
-      alarmStat: demo.alarmStat,
-      impact: demo.impact,
+      tickets: { columns: [], openedToday: null, closedToday: null, asOf: '' },
+      sla: [],
+      alarmStat: { types: [], hourly: [], total: 0, peak: '—', asOf: '' },
+      impact: { tiles: [], bars: [], axisLabels: [], maxBar: 10, asOf: '' },
       timer: null,
       destroyed: false,
       loadSeq: 0
@@ -166,10 +163,6 @@ export default {
     impactMeta() {
       const asOf = this.impact.asOf ? ` · ${this.impact.asOf.slice(5)}` : ''
       return `近 7 日${asOf}`
-    },
-    demoText() {
-      const n = this.demoEndpoints.length
-      return n ? `DEMO · ${n} 个接口降级` : ''
     },
     alarmTotal() {
       return this.alarmStat.total != null
@@ -229,27 +222,24 @@ export default {
     async loadAll() {
       const seq = ++this.loadSeq
       const p = this.params()
-      const results = await Promise.all([
-        loadOrDemo(() => getKpi(p), demo.kpi),
-        loadOrDemo(() => getStationMap(p), { points: demo.stations, stats: demo.mapStats }),
-        loadOrDemo(() => getAlerts(p), { items: demo.alerts, total: demo.alerts.length }),
-        loadOrDemo(() => getTickets(p), demo.tickets),
-        loadOrDemo(() => getSla(p), demo.sla),
-        loadOrDemo(() => getAlarmStat(p), demo.alarmStat),
-        loadOrDemo(() => getImpact(p), demo.impact)
+      const [kpi, map, alerts, tickets, sla, alarmStat, impact] = await Promise.all([
+        loadField(() => getKpi(p)),
+        loadField(() => getStationMap(p)),
+        loadField(() => getAlerts(p)),
+        loadField(() => getTickets(p)),
+        loadField(() => getSla(p)),
+        loadField(() => getAlarmStat(p)),
+        loadField(() => getImpact(p))
       ])
       if (this.destroyed || seq !== this.loadSeq) return
-      const names = ['kpi', 'map', 'alerts', 'tickets', 'sla', 'alarmStat', 'impact']
-      this.demoEndpoints = names.filter((_, i) => results[i].demo)
-      const [kpi, map, alerts, tickets, sla, alarmStat, impact] = results
-      this.kpi = kpi.data || demo.kpi
-      this.stations = (map.data && map.data.points) || demo.stations
-      this.mapStats = (map.data && map.data.stats) || demo.mapStats
-      this.alerts = (alerts.data && alerts.data.items) || demo.alerts
-      this.tickets = tickets.data || demo.tickets
-      this.sla = sla.data || demo.sla
-      this.alarmStat = alarmStat.data || demo.alarmStat
-      this.impact = impact.data || demo.impact
+      this.kpi = kpi || []
+      this.stations = (map && map.points) || []
+      this.mapStats = (map && map.stats) || []
+      this.alerts = (alerts && alerts.items) || []
+      this.tickets = tickets || { columns: [], openedToday: null, closedToday: null, asOf: '' }
+      this.sla = sla || []
+      this.alarmStat = alarmStat || { types: [], hourly: [], total: 0, peak: '—', asOf: '' }
+      this.impact = impact || { tiles: [], bars: [], axisLabels: [], maxBar: 10, asOf: '' }
       this.alertTotal = this.alarmTotal
     },
     /** 点击 24H 告警某个小时 */

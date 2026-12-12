@@ -1,7 +1,6 @@
 <template>
   <ScreenShell
     active="finance"
-    :demo="demoText"
     title="收益结算"
     en="settlement &amp; revenue"
     :meta="`${asOf} · 近 30 天用户实付口径`"
@@ -95,9 +94,8 @@ import DataTable from '../components/DataTable'
 import FlowBar from '../components/FlowBar'
 import StatTiles from '../components/StatTiles'
 import RankList from '../components/RankList'
-import demo from './demo'
 import {
-  getKpi, getRank, getTrend, getComposition, getSplit, getSettlement, loadOrDemo
+  getKpi, getRank, getTrend, getComposition, getSplit, getSettlement, loadField
 } from '@/api/screen/finance'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
@@ -122,13 +120,12 @@ export default {
       rankTabs: RANK_TABS,
       rankTab: '收入',
       payColumns: PAY_COLUMNS,
-      demoEndpoints: [],
-      kpi: demo.kpi,
-      trend: demo.trend,
-      composition: demo.composition,
-      split: demo.split,
-      settlement: demo.settlement,
-      rank: demo.rank,
+      kpi: [],
+      trend: { days: [], bars: [], line: [] },
+      composition: { donut: [], centerValue: '', centerLabel: '', pay: [] },
+      split: { donut: [], centerValue: '', centerLabel: '' },
+      settlement: { totalValue: '', tiles: [], segments: [], asOf: '' },
+      rank: { tabs: RANK_TABS, rows: [] },
       timer: null,
       destroyed: false,
       loadSeq: 0
@@ -151,10 +148,6 @@ export default {
         ...seg,
         pct: Number(seg.pct) || 0
       }))
-    },
-    demoText() {
-      const n = this.demoEndpoints.length
-      return n ? `DEMO · ${n} 个接口降级` : ''
     },
     /** 收入/抽成同为金额：够 10 万按万元，二者共用倍数 */
     trendChart() {
@@ -226,42 +219,36 @@ export default {
       const seq = ++this.loadSeq
       const p = this.params()
       const rankTabAtLoad = this.rankTab
-      const rankFallback = rankTabAtLoad === '平台抽成' ? demo.rankCommission : demo.rank
       // 收入榜就是默认分块，不额外带 type，避免同一轮刷新算两份整快照
       const rankParams = rankTabAtLoad === '收入'
         ? p
         : this.params({ type: RANK_PARAM[rankTabAtLoad] })
-      const results = await Promise.all([
-        loadOrDemo(() => getKpi(p), demo.kpi),
-        loadOrDemo(() => getRank(rankParams), rankFallback),
-        loadOrDemo(() => getTrend(p), demo.trend),
-        loadOrDemo(() => getComposition(p), demo.composition),
-        loadOrDemo(() => getSplit(p), demo.split),
-        loadOrDemo(() => getSettlement(p), demo.settlement)
+      const [kpi, rank, trend, composition, split, settlement] = await Promise.all([
+        loadField(() => getKpi(p)),
+        loadField(() => getRank(rankParams)),
+        loadField(() => getTrend(p)),
+        loadField(() => getComposition(p)),
+        loadField(() => getSplit(p)),
+        loadField(() => getSettlement(p))
       ])
       if (this.destroyed || seq !== this.loadSeq) return
-      const names = ['kpi', 'rank', 'trend', 'composition', 'split', 'settlement']
-      this.demoEndpoints = names.filter((_, i) => results[i].demo)
-      const [kpi, rank, trend, composition, split, settlement] = results
-      this.kpi = kpi.data || demo.kpi
+      this.kpi = kpi || []
       if (this.rankTab === rankTabAtLoad) {
-        this.rank = rank.data || rankFallback
+        this.rank = rank || { tabs: RANK_TABS, rows: [] }
       }
-      this.trend = trend.data || demo.trend
-      this.composition = composition.data || demo.composition
-      this.split = split.data || demo.split
-      this.settlement = settlement.data || demo.settlement
+      this.trend = trend || { days: [], bars: [], line: [] }
+      this.composition = composition || { donut: [], centerValue: '', centerLabel: '', pay: [] }
+      this.split = split || { donut: [], centerValue: '', centerLabel: '' }
+      this.settlement = settlement || { totalValue: '', tiles: [], segments: [], asOf: '' }
     },
     async onRankTab(tab) {
       if (tab === this.rankTab) return
       this.rankTab = tab
-      const fallback = tab === '平台抽成' ? demo.rankCommission : demo.rank
-      const res = await loadOrDemo(
-        () => getRank(this.params({ type: RANK_PARAM[tab] })),
-        fallback
+      const res = await loadField(
+        () => getRank(this.params({ type: RANK_PARAM[tab] }))
       )
       if (this.destroyed || tab !== this.rankTab) return
-      this.rank = res.data || fallback
+      this.rank = res || { tabs: RANK_TABS, rows: [] }
     },
     async startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住

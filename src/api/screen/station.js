@@ -1,6 +1,6 @@
-import { fetchSnapshot, snapshotField, pick, loadOrDemo } from './snapshot'
+import { fetchSnapshot, snapshotField, pick, loadField } from './snapshot'
 
-export { loadOrDemo }
+export { loadField }
 
 /**
  * 电站屏取数：整屏快照 /visual/screen/station/snapshot + 实时块 /live。

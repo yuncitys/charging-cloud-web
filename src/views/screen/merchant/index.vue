@@ -1,7 +1,6 @@
 <template>
   <ScreenShell
     active="merchant"
-    :demo="demoText"
     title="商户经营"
     en="merchant operations"
     :meta="`${kpi[0] ? kpi[0].value : '--'} MERCHANTS`"
@@ -114,9 +113,8 @@ import DataTable from '../components/DataTable'
 import DonutChart from '../components/DonutChart'
 import StatTiles from '../components/StatTiles'
 import BarList from '../components/BarList'
-import demo from './demo'
 import {
-  getKpi, getRank, getTrend, getComposition, getUsers, getMarketing, getHealth, loadOrDemo
+  getKpi, getRank, getTrend, getComposition, getUsers, getMarketing, getHealth, loadField
 } from '@/api/screen/merchant'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
@@ -140,24 +138,19 @@ export default {
       rankTabs: RANK_TABS,
       rankTab: '收入',
       payColumns: PAY_COLUMNS,
-      demoEndpoints: [],
-      kpi: demo.kpi,
-      rank: demo.rank,
-      trend: demo.trend,
-      composition: demo.composition,
-      users: demo.users,
-      marketing: demo.marketing,
-      health: demo.health,
+      kpi: [],
+      rank: { tabs: RANK_TABS, rows: [] },
+      trend: { days: [], bars: [], line: [] },
+      composition: { donut: [], centerValue: '', centerLabel: '', pay: [] },
+      users: { chart: { days: [], bars: [], line: [] }, tiles: [] },
+      marketing: { tiles: [], topActivities: [] },
+      health: { donut: [], tiles: [] },
       timer: null,
       destroyed: false,
       loadSeq: 0
     }
   },
   computed: {
-    demoText() {
-      const n = this.demoEndpoints.length
-      return n ? `DEMO · ${n} 个接口降级` : ''
-    },
     /** GMV 走势：后端给的是元，图上按“万元”展示；最近 7 天高亮 */
     trendChart() {
       const days = this.trend.days || []
@@ -252,33 +245,30 @@ export default {
     async loadAll() {
       const seq = ++this.loadSeq
       const p = this.params()
-      const results = await Promise.all([
-        loadOrDemo(() => getKpi(p), demo.kpi),
-        loadOrDemo(() => getRank(this.params({ type: RANK_PARAM[this.rankTab] })), demo.rank),
-        loadOrDemo(() => getTrend(p), demo.trend),
-        loadOrDemo(() => getComposition(p), demo.composition),
-        loadOrDemo(() => getUsers(p), demo.users),
-        loadOrDemo(() => getMarketing(p), demo.marketing),
-        loadOrDemo(() => getHealth(p), demo.health)
+      const [kpi, rank, trend, composition, users, marketing, health] = await Promise.all([
+        loadField(() => getKpi(p)),
+        loadField(() => getRank(this.params({ type: RANK_PARAM[this.rankTab] }))),
+        loadField(() => getTrend(p)),
+        loadField(() => getComposition(p)),
+        loadField(() => getUsers(p)),
+        loadField(() => getMarketing(p)),
+        loadField(() => getHealth(p))
       ])
       if (this.destroyed || seq !== this.loadSeq) return
-      const names = ['kpi', 'rank', 'trend', 'composition', 'users', 'marketing', 'health']
-      this.demoEndpoints = names.filter((_, i) => results[i].demo)
-      const [kpi, rank, trend, composition, users, marketing, health] = results
-      this.kpi = kpi.data || demo.kpi
-      this.rank = rank.data || demo.rank
-      this.trend = trend.data || demo.trend
-      this.composition = composition.data || demo.composition
-      this.users = users.data || demo.users
-      this.marketing = marketing.data || demo.marketing
-      this.health = health.data || demo.health
+      this.kpi = kpi || []
+      this.rank = rank || { tabs: RANK_TABS, rows: [] }
+      this.trend = trend || { days: [], bars: [], line: [] }
+      this.composition = composition || { donut: [], centerValue: '', centerLabel: '', pay: [] }
+      this.users = users || { chart: { days: [], bars: [], line: [] }, tiles: [] }
+      this.marketing = marketing || { tiles: [], topActivities: [] }
+      this.health = health || { donut: [], tiles: [] }
     },
     async onRankTab(tab) {
       if (tab === this.rankTab) return
       this.rankTab = tab
-      const res = await loadOrDemo(() => getRank(this.params({ type: RANK_PARAM[tab] })), demo.rank)
+      const res = await loadField(() => getRank(this.params({ type: RANK_PARAM[tab] })))
       if (this.destroyed) return
-      this.rank = res.data || demo.rank
+      this.rank = res || { tabs: RANK_TABS, rows: [] }
     },
     async startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住

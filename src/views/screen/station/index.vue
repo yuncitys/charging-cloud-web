@@ -2,7 +2,6 @@
   <ScreenShell
     active="station"
     :live-text="streamConnected ? '实时推送' : '轮询同步'"
-    :demo="demoText"
     title="电站运营"
     en="station operations"
     :meta="`${dataDate} · ${stations.length} SITES`"
@@ -86,7 +85,7 @@
               />
               <div class="duty-chips">
                 <span class="chip amber">零收入 {{ dutyZeroTotal }} 站</span>
-                <span class="chip red">故障+离线 {{ (duty.faults && duty.faults.total) || 0 }} 把</span>
+                <span class="chip red">故障+离线 {{ (duty && duty.faults && duty.faults.total) || 0 }} 把</span>
               </div>
             </div>
           </ScreenPanel>
@@ -278,9 +277,8 @@ import AlertStream from '../components/AlertStream'
 import RankList from '../components/RankList'
 import DonutChart from '../components/DonutChart'
 import screenStream from '../mixins/screenStream'
-import demo from './demo'
 import {
-  getKpi, getStationMap, getStationDetail, getAlerts, getRank, getDuty, loadOrDemo
+  getKpi, getStationMap, getStationDetail, getAlerts, getRank, getDuty, loadField
 } from '@/api/screen/station'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
@@ -290,7 +288,6 @@ const MOCK_MS = 5000
 const RANGE_TODAY = 'today'
 const RANK_TABS = ['收入', '电量', '利用率']
 const RANK_PARAM = { 收入: 'income', 电量: 'energy', 利用率: 'utilization' }
-const DEMO_KEYS = ['kpi', 'map', 'alerts', 'rank', 'duty']
 
 const EMPTY_DETAIL = { id: '', name: '', code: '', piles: 0, guns: [], summary: { power: 0, orders: 0, income: 0 }}
 
@@ -304,19 +301,18 @@ export default {
     return {
       rankTabs: RANK_TABS,
       rankTab: '收入',
-      demoEndpoints: [],
-      kpi: demo.kpi,
-      stations: demo.stations,
-      mapStats: demo.mapStats,
-      selectedId: demo.detail.id,
-      detail: demo.detail,
+      kpi: [],
+      stations: [],
+      mapStats: [],
+      selectedId: '',
+      detail: EMPTY_DETAIL,
       detailOpen: false,
       detailLoading: false,
       trendActive: -1,
-      alerts: demo.alerts,
-      alertTotal: 9,
-      rank: demo.rank,
-      duty: demo.duty,
+      alerts: [],
+      alertTotal: 0,
+      rank: { tabs: RANK_TABS, rows: [] },
+      duty: null,
       timer: null,
       alertsTimer: null,
       alertsPaused: false,
@@ -474,10 +470,6 @@ export default {
     summary() {
       return (this.detail && this.detail.summary) || { power: 0, orders: 0, income: 0 }
     },
-    demoText() {
-      const n = this.demoEndpoints.length
-      return n ? `DEMO · ${n} 个接口降级` : ''
-    },
     /** 枪状态时长锚点日：状态日表可能滞后，把实际日期标在标题上 */
     dutyMeta() {
       const asOf = this.duty && this.duty.asOf
@@ -514,25 +506,21 @@ export default {
     },
     async loadAll() {
       const p = this.params()
-      const results = await Promise.all([
-        loadOrDemo(() => getKpi(p), demo.kpi),
-        loadOrDemo(() => getStationMap(p), { points: demo.stations, stats: demo.mapStats }),
-        loadOrDemo(() => getAlerts(p), { items: demo.alerts, total: 9 }),
-        loadOrDemo(() => getRank(this.params({ type: RANK_PARAM[this.rankTab] })), demo.rank),
-        loadOrDemo(() => getDuty(p), demo.duty)
+      const [kpi, map, alerts, rank, duty] = await Promise.all([
+        loadField(() => getKpi(p)),
+        loadField(() => getStationMap(p)),
+        loadField(() => getAlerts(p)),
+        loadField(() => getRank(this.params({ type: RANK_PARAM[this.rankTab] }))),
+        loadField(() => getDuty(p))
       ])
       if (this.destroyed) return
-      const [kpi, map, alerts, rank, duty] = results
-      // 只要有一个接口降级就明确标注，避免"KPI 真实、其余演示"还挂着 LIVE 徽标
-      this.demoEndpoints = DEMO_KEYS.filter((_, i) => results[i].demo)
-
-      this.kpi = kpi.data || demo.kpi
-      this.stations = (map.data && map.data.points) || demo.stations
-      this.mapStats = (map.data && map.data.stats) || demo.mapStats
-      this.alerts = (alerts.data && alerts.data.items) || demo.alerts
-      this.alertTotal = this.resolveTotal(alerts.data, this.alerts.length)
-      this.rank = rank.data || demo.rank
-      this.duty = duty.data || demo.duty
+      this.kpi = kpi || []
+      this.stations = (map && map.points) || []
+      this.mapStats = (map && map.stats) || []
+      this.alerts = (alerts && alerts.items) || []
+      this.alertTotal = this.resolveTotal(alerts, this.alerts.length)
+      this.rank = rank || { tabs: RANK_TABS, rows: [] }
+      this.duty = duty || null
       // 弹窗开着才需要刷新选中站枪位，别为看不见的弹窗多打一次接口
       if (this.detailOpen) this.loadDetail(this.selectedId)
     },
@@ -544,11 +532,11 @@ export default {
       if (!stationId) return
       const seq = ++this.detailSeq
       this.detailLoading = true
-      const res = await loadOrDemo(() => getStationDetail(stationId), demo.detail)
+      const res = await loadField(() => getStationDetail(stationId))
       // 快速连点站点时，只认最后一次请求
       if (this.destroyed || seq !== this.detailSeq) return
       this.detailLoading = false
-      this.detail = res.data || EMPTY_DETAIL
+      this.detail = res || EMPTY_DETAIL
     },
     onSelectStation(id) {
       this.trendActive = -1
@@ -573,12 +561,11 @@ export default {
       this.loadRank()
     },
     async loadRank() {
-      const res = await loadOrDemo(
-        () => getRank(this.params({ type: RANK_PARAM[this.rankTab] })),
-        demo.rank
+      const res = await loadField(
+        () => getRank(this.params({ type: RANK_PARAM[this.rankTab] }))
       )
       if (this.destroyed) return
-      this.rank = res.data || demo.rank
+      this.rank = res || { tabs: RANK_TABS, rows: [] }
     },
     goFaultMonitor() {
       this.$router.push('/device/faultMonitor').catch(() => {})

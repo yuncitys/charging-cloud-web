@@ -1,6 +1,6 @@
-import { snapshotField, loadOrDemo } from './snapshot'
+import { snapshotField, loadField } from './snapshot'
 
-export { loadOrDemo }
+export { loadField }
 
 /** 商户屏取数：/visual/screen/merchant/snapshot，一屏一次（平台视角，跨商户） */
 export function getKpi(params) {

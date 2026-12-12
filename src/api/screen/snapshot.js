@@ -99,7 +99,7 @@ export function missingOf(body) {
 }
 
 /**
- * 把某个分块包装成旧的"单接口返回"形状，便于各屏 loadOrDemo 直接复用。
+ * 把某个分块包装成旧的"单接口返回"形状，便于各屏直接复用。
  */
 export function snapshotField(code, field, params, path) {
   return fetchSnapshot(code, params, path).then(body => ({
@@ -109,14 +109,11 @@ export function snapshotField(code, field, params, path) {
 }
 
 /**
- * 统一取数：接口不可用或该分块未接时退回演示数据
- * 返回 { data, demo }
+ * 统一取数：只返回真实分块；接口失败/该块 missing 返回 null，由页面显示空态。
+ * 不再回落 demo.js。
  */
-export function loadOrDemo(task, demo) {
+export function loadField(task) {
   return task()
-    .then(res => {
-      const payload = res && res.code === 200 ? res.data : null
-      return payload ? { data: payload, demo: false } : { data: demo, demo: true }
-    })
-    .catch(() => ({ data: demo, demo: true }))
+    .then(res => (res && res.code === 200 ? res.data : null))
+    .catch(() => null)
 }
