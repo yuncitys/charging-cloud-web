@@ -52,10 +52,11 @@
         <div class="mini-chart">
           <BarLineChart
             :line="alarmStat.hourly"
-            :max-line="hourlyMax"
+            :max-line="hourlyScale.max"
+            :y-ticks-config="hourlyScale.ticks"
+            :axis-labels="hourAxisLabels"
             area
             line-color="#FF5C3D"
-            hide-ticks
             :clickable="hourly.length > 1"
             :tip-titles="hourTitles"
             :tip-lines="alarmTipLines"
@@ -173,8 +174,25 @@ export default {
       // 运维屏点大小按故障枪数，不是总枪数
       return (this.stations || []).map(p => ({ ...p, weight: p.faults != null ? p.faults : p.guns }))
     },
-    hourlyMax() {
-      return Math.max(...(this.alarmStat.hourly || [0]), 1)
+    /** 24 小时 X 轴：0~23 每小时一个刻度，和 24 个数据点一一对齐 */
+    hourAxisLabels() {
+      return (this.alarmStat.hourly || []).map((_, i) => String(i).padStart(2, '0'))
+    },
+    /** Y 轴按“条数”取整数刻度（0/2/4/…），上限取整到刻度整数倍 */
+    hourlyScale() {
+      const values = (this.alarmStat.hourly || []).map(Number)
+      const max = Math.max(0, ...values)
+      const rawStep = Math.max(1, max / 4)
+      const pow = Math.pow(10, Math.floor(Math.log10(rawStep)))
+      const n = rawStep / pow
+      const steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+      const step = Math.max(1, Math.ceil((steps.find(s => n <= s) || 10) * pow))
+      const top = Math.max(step, Math.ceil(max / step) * step)
+      const ticks = []
+      for (let value = 0; value <= top; value += step) {
+        ticks.push(value)
+      }
+      return { max: top, ticks }
     },
     impactBars() {
       const bars = this.impact.bars || []

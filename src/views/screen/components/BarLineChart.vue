@@ -7,8 +7,8 @@
     </div>
     <svg :viewBox="`0 0 ${width} ${height - 18}`" preserveAspectRatio="none">
       <g v-for="t in yTicks" :key="t.v">
-        <line :x1="PL" :y1="y(t.v)" :x2="width - PR" :y2="y(t.v)" stroke="var(--sc-hair-soft)" />
-        <text v-if="!hideTicks" :x="PL - 8" :y="y(t.v) + 3" text-anchor="end" class="axis">{{ t.label }}</text>
+        <line :x1="PL" :y1="tickY(t.v)" :x2="width - PR" :y2="tickY(t.v)" stroke="var(--sc-hair-soft)" />
+        <text v-if="!hideTicks" :x="PL - 8" :y="tickY(t.v) + 3" text-anchor="end" class="axis">{{ t.label }}</text>
       </g>
 
       <g v-if="bars.length">
@@ -100,7 +100,11 @@
       </g>
     </svg>
     <div v-if="axisLabels.length" class="blc-axis">
-      <span v-for="(a, i) in axisLabels" :key="i">{{ a }}</span>
+      <span
+        v-for="(a, i) in axisLabels"
+        :key="i"
+        :style="{ left: axisLeft(i) + '%' }"
+      >{{ a }}</span>
     </div>
   </div>
 </template>
@@ -257,6 +261,24 @@ export default {
     y(v) {
       return this.PT + (this.chartBottom - this.PT) * (1 - v / (this.maxBar || 1))
     },
+    /** 网格/刻度跟数据走：有柱按 maxBar，纯折线按 maxLine（否则轴和线对不上） */
+    tickY(v) {
+      return this.bars.length ? this.y(v) : this.yLine(v)
+    },
+    /** X 轴标签位置：柱图对柱中心，折线对数据点；抽样标签先映射回数据下标 */
+    axisLeft(index) {
+      const n = this.axisLabels.length
+      if (n <= 1) {
+        return 50
+      }
+      const count = this.bars.length || this.line.length || n
+      const dataIndex = n === count ? index : Math.round(index * (count - 1) / (n - 1))
+      const plot = this.width - this.PL - this.PR
+      const x = this.bars.length
+        ? this.barX(dataIndex)
+        : this.PL + (dataIndex / Math.max(1, count - 1)) * plot
+      return (x / this.width) * 100
+    },
     yLine(v) {
       return this.PT + (this.chartBottom - this.PT) * (1 - v / (this.maxLine || 1))
     },
@@ -351,13 +373,20 @@ export default {
 }
 .blc-axis {
 	position: absolute;
+	/* 覆盖与 SVG 相同的内容宽度；每个标签按 viewBox 位置绝对定位，宽高比变化也不偏位 */
 	left: 14px;
 	right: 14px;
 	bottom: 2px;
-	display: flex;
-	justify-content: space-between;
+	height: 12px;
+	pointer-events: none;
 	font-family: var(--sc-mono);
 	font-size: 9px;
 	color: var(--sc-text-mute);
+
+	span {
+		position: absolute;
+		transform: translateX(-50%);
+		white-space: nowrap;
+	}
 }
 </style>
