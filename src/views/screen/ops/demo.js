@@ -63,7 +63,7 @@ export const tickets = {
       count: 5,
       cards: [
         { title: '龙华民治站 #A03 急停', meta: 'WO-0412 · 超时 26.4h', tone: 'f' },
-        { title: '龙岗大运站 7 枪断连', meta: 'WO-0418 · 超时 5.1h', tone: 'f' },
+        { title: '龙岗大运站 7 枪断连', meta: 'WO-0418 · 超时 25.1h', tone: 'f' },
         { title: '观澜站 #A11 计量异常', meta: 'WO-0421' },
         { title: '坪山站 #B04 离线', meta: 'WO-0424' },
         { title: '沙井站 #A02 通信', meta: 'WO-0427' }

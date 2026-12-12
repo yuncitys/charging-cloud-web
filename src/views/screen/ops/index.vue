@@ -15,7 +15,7 @@
       <!-- 工单流转 -->
       <ScreenPanel
         title="工单流转"
-        :meta="`${tickets.asOf || '当日'} · 新增 ${tickets.openedToday || 0} · 关闭 ${tickets.closedToday || 0}`"
+        :meta="`实时列 · ${tickets.asOf || '当日'} 新增 ${countText(tickets.openedToday)} · 关闭 ${countText(tickets.closedToday)}`"
       >
         <KanbanBoard :columns="tickets.columns" />
       </ScreenPanel>
@@ -222,7 +222,10 @@ export default {
   },
   methods: {
     params() {
-      return { range: 'today' }
+      return {}
+    },
+    countText(value) {
+      return value == null ? '--' : value
     },
     async loadAll() {
       const seq = ++this.loadSeq

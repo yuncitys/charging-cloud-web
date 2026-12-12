@@ -91,7 +91,6 @@ function demoGroup(key, label, start, count, devices) {
 export const detail = {
   id: 1403,
   name: '深圳 · 宝安机场汽车充电站',
-  code: 'ST-1403',
   piles: 12,
   guns: DEMO_GUNS,
   summary: { power: 486 },

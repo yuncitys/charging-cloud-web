@@ -105,7 +105,7 @@
         <header class="sd-head">
           <div class="st">
             <b>{{ detail.name || '--' }}</b>
-            <em>{{ detail.code || '--' }} · {{ detail.piles || 0 }} PILES · {{ guns.length }} GUNS</em>
+            <em>{{ detail.piles || 0 }} PILES · {{ guns.length }} GUNS</em>
           </div>
           <button class="sd-close" type="button" @click="closeDetail">✕</button>
         </header>
@@ -381,7 +381,7 @@ export default {
       })
       if (!rows.size && this.guns.length) {
         // 后端旧版/局部降级时没有 groups：退回 flat guns，别显示「24 GUNS + 暂无枪位数据」
-        return [{ code: (this.detail && this.detail.code) || '枪位', typeLabel: '', powerKw: '--', guns: this.guns }]
+        return [{ code: '枪位', typeLabel: '', powerKw: '--', guns: this.guns }]
       }
       return Array.from(rows.values())
     },

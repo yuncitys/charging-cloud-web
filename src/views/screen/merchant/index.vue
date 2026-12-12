@@ -204,7 +204,7 @@ export default {
   },
   methods: {
     params(extra) {
-      return { range: 'month', ...(extra || {}) }
+      return { ...(extra || {}) }
     },
     /** 1/2/5 × 10^n 的轴上限，避免 113/227 这种刻度 */
     niceMax(value) {
