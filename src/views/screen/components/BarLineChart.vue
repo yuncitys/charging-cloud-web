@@ -29,7 +29,7 @@
       <path v-if="area && linePath" :d="areaPath" :fill="lineColor" fill-opacity="0.12" />
       <path v-if="line2Path" :d="line2Path" fill="none" stroke="var(--sc-info)" stroke-width="1.3" stroke-dasharray="4 4" />
 
-      <g v-if="markIndex >= 0 && markIndex < markCount">
+      <g v-if="!clickable && markIndex >= 0 && markIndex < markCount">
         <line
           :x1="barX(markIndex)"
           :y1="PT"
@@ -45,6 +45,58 @@
           <text :x="markX + 10" :y="PT + 36" class="tip-val">{{ markValue }}</text>
           <text :x="markX + 10" :y="PT + 49" class="tip-sub">{{ markSub }}</text>
         </g>
+      </g>
+      <!-- 可点击模式：点某天显示该天数据 -->
+      <g v-if="clickable && tip" style="pointer-events: none">
+        <line
+          :x1="tip.xPoint"
+          :y1="PT"
+          :x2="tip.xPoint"
+          :y2="chartBottom"
+          stroke="var(--sc-accent)"
+          stroke-opacity="0.35"
+          stroke-dasharray="2 4"
+        />
+        <circle
+          v-for="(c, ci) in tip.circles"
+          :key="`c-${ci}`"
+          :cx="tip.xPoint"
+          :cy="c.y"
+          r="3.6"
+          fill="#0A0C0F"
+          :stroke="c.color"
+          stroke-width="2"
+        />
+        <rect
+          :x="tip.x"
+          :y="tip.y"
+          :width="tip.width"
+          :height="tip.height"
+          rx="3"
+          fill="#0D1116"
+          stroke="#2C3540"
+        />
+        <text :x="tip.x + 10" :y="tip.y + 16" class="tip-dim">{{ tip.title }}</text>
+        <text
+          v-for="(ln, li) in tip.lines"
+          :key="`ln-${li}`"
+          :x="tip.x + 10"
+          :y="tip.y + 34 + li * 16"
+          :class="['tip-val', ln.tone]"
+        >{{ ln.text }}</text>
+      </g>
+      <g v-if="clickable">
+        <rect
+          v-for="(b, bi) in hitBands"
+          :key="`hit-${bi}`"
+          :x="b.x"
+          :y="0"
+          :width="b.w"
+          :height="height"
+          fill="transparent"
+          style="pointer-events: all"
+          @click="selectPoint(bi)"
+        />
       </g>
     </svg>
     <div v-if="axisLabels.length" class="blc-axis">
@@ -79,11 +131,17 @@ export default {
     markTitle: { type: String, default: '' },
     markValue: { type: String, default: '' },
     markSub: { type: String, default: '' },
+    /** 可点击：点某天高亮并展示 tooltip（再次点击取消） */
+    clickable: { type: Boolean, default: false },
+    /** 点击 tooltip 的标题数组（与数据点等长，如日期） */
+    tipTitles: { type: Array, default: () => [] },
+    /** (index) => [{ text, tone?: 'accent'|'info' }] */
+    tipLines: { type: Function, default: null },
     width: { type: Number, default: 686 },
     height: { type: Number, default: 374 }
   },
   data() {
-    return { PL: 40, PR: 10, PT: 22, PB: 10, accent: ACCENT }
+    return { PL: 40, PR: 10, PT: 22, PB: 10, accent: ACCENT, activeIndex: -1 }
   },
   computed: {
     chartBottom() {
@@ -116,6 +174,61 @@ export default {
       const x = this.barX(this.markIndex) + 12
       return Math.min(x, this.width - 128)
     },
+    /** 数据点 x：有柱时用柱中心，纯折线时首尾铺满 */
+    pointX() {
+      const n = this.line.length
+      return i => (this.bars.length || n <= 1
+        ? this.barX(i)
+        : this.PL + (i / (n - 1)) * (this.width - this.PL - this.PR))
+    },
+    /** 每日点击命中带：按数据点中心切格，首尾裁剪 */
+    hitBands() {
+      const count = this.count
+      const plotWidth = this.width - this.PL - this.PR
+      const n = this.line.length
+      const slot = this.bars.length ? this.step : (n > 1 ? plotWidth / (n - 1) : this.step)
+      const bands = []
+      for (let i = 0; i < count; i++) {
+        const center = this.pointX(i)
+        const left = Math.max(this.PL, center - slot / 2)
+        const right = Math.min(this.PL + plotWidth, center + slot / 2)
+        bands.push({ x: left, w: Math.max(1, right - left) })
+      }
+      return bands
+    },
+    tip() {
+      const index = this.activeIndex
+      if (!this.clickable || index < 0 || index >= this.count) return null
+      const width = 156
+      const lines = this.tipLines
+        ? this.tipLines(index)
+        : [
+          { text: this.markValue, tone: 'default' },
+          { text: this.markSub, tone: 'info' }
+        ].filter(l => l.text)
+      const height = 30 + Math.max(1, lines.length) * 16
+      const xPoint = this.pointX(index)
+      const rightX = xPoint + 12
+      const x = rightX + width <= this.width - 4 ? rightX : Math.max(this.PL, xPoint - width - 12)
+      const y = Math.max(this.PT + 4, Math.min(this.chartBottom - height - 4, this.PT + 10))
+      const circles = []
+      if (this.line.length > index) {
+        circles.push({ y: this.yLine(this.line[index]), color: this.lineColor })
+      }
+      if (this.line2.length > index) {
+        circles.push({ y: this.yLine(this.line2[index]), color: '#5EA9FF' })
+      }
+      return {
+        x,
+        y,
+        width,
+        height,
+        xPoint,
+        circles,
+        title: this.tipTitles[index] || this.markTitle || '',
+        lines
+      }
+    },
     linePath() {
       return this.pathOf(this.line, v => this.yLine(v))
     },
@@ -127,7 +240,20 @@ export default {
       return `${this.linePath} L ${this.barX(this.count - 1)} ${this.chartBottom} L ${this.barX(0)} ${this.chartBottom} Z`
     }
   },
+  watch: {
+    // 轮询刷新后同一 index 指向新的一天，重置选中避免标题/位置错位
+    tipTitles() {
+      this.activeIndex = -1
+    },
+    bars() {
+      this.activeIndex = -1
+    }
+  },
   methods: {
+    selectPoint(index) {
+      if (!this.clickable) return
+      this.activeIndex = this.activeIndex === index ? -1 : index
+    },
     y(v) {
       return this.PT + (this.chartBottom - this.PT) * (1 - v / (this.maxBar || 1))
     },
@@ -141,7 +267,8 @@ export default {
       if (!arr || arr.length < 2) return ''
       return arr
         .map((v, i) => {
-          const x = this.PL + (i / (arr.length - 1)) * (this.width - this.PL - this.PR)
+          // 有柱时折线也落在柱中心，柱/线/点击命中带共用同一 x 网格
+          const x = this.bars.length ? this.barX(i) : this.PL + (i / (arr.length - 1)) * (this.width - this.PL - this.PR)
           return `${i ? 'L' : 'M'}${x.toFixed(1)} ${mapY(v).toFixed(1)}`
         })
         .join(' ')
@@ -181,6 +308,12 @@ export default {
 		font-family: var(--sc-mono);
 		font-size: 9px;
 		fill: var(--sc-info);
+	}
+	.tip-val.accent {
+		fill: #2fcb77;
+	}
+	.tip-val.info {
+		fill: #5ea9ff;
 	}
 }
 .blc-legend {

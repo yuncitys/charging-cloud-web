@@ -1,18 +1,41 @@
 /**
- * 商户大屏演示数据（接口未就绪时兜底，数值与设计稿一致）
- * 真实接口：/api/web/visual/screen/merchant/*
+ * 商户经营大屏演示数据（平台视角；接口未就绪时的兜底）
+ * 真实接口：/api/web/visual/screen/merchant/snapshot，见 src/api/screen/merchant.js
  */
+
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
+
+/** 最近 count 天，格式 yyyy-MM-dd（与后端一致） */
+function buildDays(count) {
+  const list = []
+  const now = new Date()
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now)
+    d.setDate(d.getDate() - i)
+    list.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)
+  }
+  return list
+}
+
+const TREND_DAYS = buildDays(30)
+const USER_DAYS = buildDays(14)
+
 export const kpi = [
-  { label: '商户总数', en: 'MERCHANTS', value: '18', unit: '家', delta: '▲ 2', deltaTone: 'up', sub: '本月新增 · 活跃 12', accent: true, spark: [14, 15, 15, 16, 16, 17, 18] },
-  { label: '本月 GMV', en: 'GMV ¥', value: '1,284,600', delta: '▲ 12.4%', deltaTone: 'up', sub: '环比上月', spark: [62, 71, 68, 84, 92, 88, 100, 108, 96, 114, 121, 128.5] },
-  { label: '平台抽成', en: 'COMMISSION', value: '96,340', delta: '7.5%', deltaTone: 'up', sub: '抽成率 · 环比 +0.3pt', spark: [6, 7, 6.8, 8, 8.6, 8.2, 9.1, 9.4, 8.9, 9.2, 9.5, 9.63] },
-  { label: '已到账', en: 'SETTLED ¥', value: '942,180', delta: '▲ 9.8%', deltaTone: 'up', sub: '到账率 73.3%', spark: [70, 74, 73, 79, 82, 80, 86, 88, 85, 90, 93, 94.2] },
-  { label: '待结算', en: 'PENDING ¥', value: '246,080', delta: '▲ 14 天', deltaTone: 'warn', sub: '平均账期 9.2 天', spark: [18, 20, 19, 22, 21, 24, 23, 25, 24, 26, 25, 24.6] },
-  { label: '对账差异', en: 'DIFF ¥', value: '3,180', delta: '▲ 2 笔', deltaTone: 'down', sub: '涉及 2 个商户', danger: true, spark: [0.8, 1.2, 1.0, 1.8, 1.4, 2.2, 1.9, 2.6, 2.4, 2.8, 3.0, 3.18] }
+  { label: '商户数', en: 'MERCHANTS', value: '18', unit: '家', sub: '近 30 天有账单', accent: true },
+  { label: '活跃商户', en: 'ACTIVE', value: '12', unit: '家', sub: '近 30 天有订单' },
+  { label: 'GMV', en: 'GMV ¥', value: '1,284,600', sub: '订单总额 · 近 30 天',
+    tip: 'GMV = 统计周期内用户实付的充电订单总额（含电费 + 服务费），近 30 天累计，和顶部 KPI 同口径' },
+  { label: '平台抽成', en: 'COMMISSION ¥', value: '96,340', delta: '7.5%', deltaTone: 'up', sub: '占 GMV',
+    tip: '平台从订单分成中获得的抽成（结算台账口径），已扣除，不属于商户实收' },
+  { label: '已结算', en: 'SETTLED ¥', value: '1,040,520', sub: '商户实收 1,284,600' },
+  { label: '待结算', en: 'PENDING ¥', value: '29,320', sub: '实收 − 抽成 − 三方 − 已结算', danger: true,
+    tip: '还没结算给商户的钱 = 商户实收（账单：用户实付汇总）− 平台抽成 − 三方分账 − 已结算' }
 ]
 
 export const rank = {
-  tabs: ['收入', '电量', '环比'],
+  tabs: ['收入', '电量'],
   rows: [
     { name: '深圳市城投充电运营有限公司', value: '¥ 386,420', sub: '12 站 · ▲ 9.4%', ratio: 100 },
     { name: '宝安交投新能源', value: '¥ 274,180', sub: '8 站 · ▲ 12.8%', ratio: 71 },
@@ -26,76 +49,73 @@ export const rank = {
 }
 
 export const trend = {
-  bars: [38, 41, 36, 44, 48, 52, 46, 43, 50, 56, 61, 58, 54, 62, 68, 72, 66, 63, 70, 76, 81, 78, 74, 82, 88, 92, 86, 83, 90, 96],
-  line: [9, 9, 8, 10, 10, 11, 11, 10, 11, 12, 12, 12, 11, 12, 13, 13, 12, 12, 13, 13, 14, 14, 13, 14, 15, 15, 14, 14, 15, 16],
-  maxBar: 112,
-  maxLine: 20,
-  axisLabels: ['11-11', '11-16', '11-21', '11-26', '12-01', '12-06', '12-10'],
-  markIndex: 29,
-  markTitle: '12-10',
-  markValue: 'GMV ¥ 96.4 万',
-  markSub: '活跃 16 家'
-}
-
-export const todo = {
-  total: 6,
-  columns: [
-    { key: 'name', title: '商户 / 事项', type: 'sub', subKey: 'item' },
-    { key: 'status', title: '状态', type: 'chip', width: '104px' },
-    { key: 'amount', title: '金额', width: '92px', align: 'right' },
-    { key: 'action', title: '', type: 'action', width: '56px', align: 'right' }
-  ],
-  rows: [
-    { name: '宝安交投新能源', item: '对账期次 2026-11', status: '待确认', statusTone: 'amber', amount: '¥ 274,180', action: '去处理' },
-    { name: '龙华智慧停车运营中心', item: '对账期次 2026-11', status: '差异待核', statusTone: 'red', amount: '¥ 208,640', action: '去处理' },
-    { name: '前海绿色出行科技', item: '对账期次 2026-11', status: '待确认', statusTone: 'amber', amount: '¥ 164,980', action: '去处理' },
-    { name: '深圳市城投充电运营', item: '开票申请', status: '待开票', amount: '¥ 386,420', action: '去处理' },
-    { name: '坪山城发能源', item: '开票申请', status: '待开票', amount: '¥ 96,420', action: '去处理' },
-    { name: '光明公交充电服务', item: '对账期次 2026-11', status: '待确认', statusTone: 'amber', amount: '¥ 72,180', action: '去处理' }
-  ]
+  days: TREND_DAYS,
+  // 30 天合计约 128 万，与 KPI 的 GMV 口径一致
+  bars: TREND_DAYS.map((_, i) => Math.round(35000 + (i % 7) * 3200)),
+  line: TREND_DAYS.map((_, i) => 8 + (i % 5))
 }
 
 export const composition = {
-  funnel: [
-    { label: '用户实付订单', value: '18,420 笔 · ¥1,292,880', pct: 100, rate: '100%' },
-    { label: '出账金额', value: '¥1,284,600', pct: 99.4, rate: '99.4%' },
-    { label: '已结算', value: '¥1,040,520', pct: 81.0, rate: '81.0%' },
-    { label: '已到账', value: '¥942,180', pct: 73.3, rate: '73.3%' }
-  ],
-  funnelNotes: ['订单→出账流失 0.6%', '出账→到账 待结算 ¥246,080'],
   donut: [
-    { label: '电费', value: '¥ 782,400', pct: 60.9, color: '#2FCB77' },
-    { label: '服务费', value: '¥ 386,220', pct: 30.1, color: '#5BE39B' },
-    { label: '停车费', value: '¥ 78,640', pct: 6.1, color: '#5EA9FF' },
-    { label: '其他', value: '¥ 37,340', pct: 2.9, color: '#3A4550' }
+    { label: '商户已分账', value: '¥ 1,040,520', pct: 80.0, color: '#2FCB77' },
+    { label: '平台抽成', value: '¥ 96,340', pct: 7.4, color: '#5BE39B' },
+    { label: '三方分账', value: '¥ 118,420', pct: 9.1, color: '#5EA9FF' },
+    { label: '其他/未分账', value: '¥ 45,360', pct: 3.5, color: '#3A4550' }
   ],
-  donutCenter: '¥128.5万',
-  donutCenterLabel: '本月收入',
-  payColumns: [
-    { key: 'name', title: '', width: '1fr' },
-    { key: 'amount', title: '金额', width: '110px', align: 'right' },
-    { key: 'pct', title: '占比', width: '56px', align: 'right' }
-  ],
+  centerValue: '¥1,300,640',
+  centerLabel: '出账合计',
   pay: [
-    { name: '微信支付', amount: '¥ 802,140', pct: '62.4%' },
-    { name: '支付宝', amount: '¥ 279,940', pct: '21.8%' },
-    { name: '账户余额', amount: '¥ 123,320', pct: '9.6%' },
-    { name: '互联互通', amount: '¥ 53,960', pct: '4.2%' }
+    { name: '微信支付', amount: '¥ 802,140', pct: '63.7%' },
+    { name: '支付宝', amount: '¥ 279,940', pct: '22.2%' },
+    { name: '账户余额', amount: '¥ 123,320', pct: '9.8%' },
+    { name: '互联互通', amount: '¥ 53,960', pct: '4.3%' }
+  ]
+}
+
+const USER_BARS = USER_DAYS.map((_, i) => 120 + ((i * 13) % 70))
+const USER_NEW = USER_DAYS.map((_, i) => 8 + ((i * 7) % 12))
+const USER_SUM = USER_BARS.reduce((a, b) => a + b, 0)
+const USER_NEW_SUM = USER_NEW.reduce((a, b) => a + b, 0)
+
+export const users = {
+  chart: { days: USER_DAYS, bars: USER_BARS, line: USER_NEW },
+  tiles: [
+    { label: '近 14 天新增', value: String(USER_NEW_SUM), meta: '首次充电用户' },
+    { label: '活跃用户', value: USER_SUM.toLocaleString('en-US'), meta: '日去重之和' },
+    { label: '日均活跃', value: (USER_SUM / USER_DAYS.length).toFixed(1), meta: '人/天' },
+    { label: '峰值活跃', value: String(Math.max(...USER_BARS)), meta: '单日最高' }
   ]
 }
 
 export const marketing = {
   tiles: [
-    { label: '活动补贴', value: '¥ 46,280', meta: '18 场活动' },
-    { label: '核销率', value: '68.4%', meta: '券核销 4,182 张' },
-    { label: '补贴 ROI', value: '3.2×', meta: '每 1 元拉动 3.2 元' }
+    { label: '发券', value: '4,180', meta: '张' },
+    { label: '核销率', value: '74.8%', meta: '核销 3,126 次' },
+    { label: '补贴成本', value: '¥ 46,280', meta: '订单优惠成本', tone: 'bad' },
+    { label: '补贴 ROI', value: '3.20×', meta: '核销订单实收 / 补贴' }
   ],
-  abnormal: [
-    { name: '观澜站 · 深圳城投', reason: '连续 3 天零收入', tone: 'warn', tag: '异常' },
-    { name: '龙华民治站 · 龙华智慧停车', reason: '对账差异 ¥3,180', tone: 'red', tag: '差异' },
-    { name: '盐田港物流充电', reason: '收入环比 -12.4%', tone: 'warn', tag: '异常' },
-    { name: '光明公交充电服务', reason: '连续 2 天零订单', tone: 'warn', tag: '异常' }
+  topActivities: [
+    { label: '周末充电立减', meta: '让利 ¥18,420', value: 1240, display: '1,240 次', pct: 100 },
+    { label: '新用户首单券', meta: '让利 ¥9,860', value: 860, display: '860 次', pct: 69 },
+    { label: '会员日 8 折', meta: '让利 ¥7,420', value: 512, display: '512 次', pct: 41 },
+    { label: '夜间谷时优惠', meta: '让利 ¥5,180', value: 318, display: '318 次', pct: 26 },
+    { label: '企业客户满减', meta: '让利 ¥4,120', value: 196, display: '196 次', pct: 16 }
   ]
 }
 
-export default { kpi, rank, trend, todo, composition, marketing }
+export const health = {
+  donut: [
+    { label: '正常', value: '12 家', pct: 67, color: '#2FCB77' },
+    { label: '零收入', value: '3 家', pct: 17, color: '#FF5C3D' },
+    { label: '掉量', value: '2 家', pct: 11, color: '#FFC24B' },
+    { label: '有故障', value: '1 家', pct: 5, color: '#5EA9FF' }
+  ],
+  tiles: [
+    { label: '商户总数', value: '18', meta: '当日有站点数据' },
+    { label: '零收入', value: '3', meta: '当日收入为 0', tone: 'bad' },
+    { label: '掉量', value: '2', meta: '触发掉量标记', tone: 'bad' },
+    { label: '有故障', value: '1', meta: '含故障枪站点', tone: 'bad' }
+  ]
+}
+
+export default { kpi, rank, trend, composition, users, marketing, health }

@@ -1,7 +1,13 @@
 <template>
   <div :class="['kpi', { accent, danger }]">
     <div class="label">
-      <span class="txt">{{ label }}</span>
+      <span class="lhs">
+        <span class="txt">{{ label }}</span>
+        <span v-if="tip" class="q" tabindex="0">
+          ?
+          <span class="bubble">{{ tip }}</span>
+        </span>
+      </span>
       <i>{{ en }}</i>
     </div>
     <div class="val">
@@ -29,6 +35,8 @@ export default {
     delta: { type: String, default: '' },
     deltaTone: { type: String, default: 'up' }, // up | down | warn | flat
     sub: { type: String, default: '' },
+    /** 指标解释，鼠标悬停/聚焦 label 旁的 ? 时展示 */
+    tip: { type: String, default: '' },
     spark: { type: Array, default: () => [] },
     accent: { type: Boolean, default: false },
     danger: { type: Boolean, default: false }
@@ -44,7 +52,8 @@ export default {
   border-radius: 3px;
   padding: 13px 14px 10px;
   height: 128px;
-  overflow: hidden;
+  /* 提示气泡要能溢出卡片；spark 是绝对定位，不受影响 */
+  overflow: visible;
 
   .label {
     font-size: 11px;
@@ -54,11 +63,57 @@ export default {
     align-items: center;
     justify-content: space-between;
 
+    .lhs {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
     .txt {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       min-width: 0;
+    }
+    .q {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin-left: 4px;
+      border: 1px solid var(--sc-hair);
+      border-radius: 50%;
+      font-size: 9px;
+      line-height: 1;
+      color: var(--sc-text-mute);
+      cursor: help;
+      position: relative;
+      vertical-align: 1px;
+
+      .bubble {
+        display: none;
+        position: absolute;
+        top: 17px;
+        left: -4px;
+        width: 210px;
+        padding: 7px 9px;
+        border: 1px solid var(--sc-hair);
+        border-radius: 3px;
+        background: #0d1116;
+        color: var(--sc-text-dim);
+        font-size: 10px;
+        line-height: 1.5;
+        letter-spacing: 0;
+        white-space: normal;
+        text-align: left;
+        z-index: 6;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      }
+
+      &:hover .bubble,
+      &:focus .bubble {
+        display: block;
+      }
     }
     i {
       flex: 0 0 auto;
