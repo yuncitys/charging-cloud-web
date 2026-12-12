@@ -41,6 +41,9 @@ export default {
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
+	/* 内容较长时允许列收缩，否则 4 列会把最后一列挤出面板 */
+	min-width: 0;
+	overflow: hidden;
 }
 .kb-head {
 	display: flex;
@@ -78,9 +81,11 @@ export default {
 	.t {
 		font-size: 11px;
 		line-height: 1.35;
-		white-space: nowrap;
+		/* 卡宽只有 ~120px，允许两行展示站点/枪号，避免只剩省略号 */
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
 		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 	.m {
 		font-family: var(--sc-mono);

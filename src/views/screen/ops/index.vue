@@ -1,21 +1,26 @@
 <template>
   <ScreenShell
     active="ops"
-    :live-text="streamConnected ? '实时推送' : '轮询同步'"
+    live-text="轮询同步"
     :demo="demoText"
     title="运维值班"
     en="ops duty · 7×24"
     :meta="`值班 ${dutyName} · ${dutyShift}`"
-    :segments="segments"
-    :active-segment="segment"
-    @segment="onSegment"
   >
     <section class="kpis">
       <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
     </section>
 
     <section class="grid">
-      <!-- 故障站点分布 -->
+      <!-- 工单流转 -->
+      <ScreenPanel
+        title="工单流转"
+        :meta="`今日新增 ${tickets.openedToday || 0} · 关闭 ${tickets.closedToday || 0}`"
+      >
+        <KanbanBoard :columns="tickets.columns" />
+      </ScreenPanel>
+
+      <!-- 故障站点分布（地图放中间） -->
       <ScreenPanel title="故障站点分布" meta="点大小 = 故障枪数">
         <ScreenMap
           :points="mapPoints"
@@ -25,26 +30,21 @@
         />
       </ScreenPanel>
 
-      <!-- 工单流转 -->
-      <ScreenPanel title="工单流转" meta="今日新增 14 · 关闭 9">
-        <KanbanBoard :columns="tickets.columns" />
-      </ScreenPanel>
-
       <!-- 超时 / 高风险工单 -->
       <ScreenPanel title="超时 / 高风险工单" meta="SLA 4h">
         <BarList :rows="slaRows" />
       </ScreenPanel>
 
       <!-- 告警实时流 -->
-      <ScreenPanel title="告警实时流" :foot="`进入告警监控 · 共 ${alertTotal} 条待处理`" @foot="goFaultMonitor">
+      <ScreenPanel title="告警实时流" :foot="`进入告警监控 · 共 ${alertTotal} 条告警`" @foot="goFaultMonitor">
         <template #head>
-          <div class="chip red">{{ alertTotal }} 待处理</div>
+          <div class="chip red">{{ alertTotal }} 条告警</div>
         </template>
         <AlertStream :items="alerts" />
       </ScreenPanel>
 
       <!-- 告警类型分布 + 24h 趋势 -->
-      <ScreenPanel title="告警类型分布" :meta="`今日 ${alarmTotal} 条`">
+      <ScreenPanel title="告警类型分布" :meta="alarmMeta">
         <BarList :rows="typeRows" />
         <div class="trend-head">
           <span>24H 告警量</span><span>{{ alarmStat.peak }}</span>
@@ -58,16 +58,16 @@
             hide-ticks
             :width="686"
             :height="140"
-            :mark-index="8"
-            mark-title="08:00"
-            mark-value="7 条"
+            :mark-index="peakIndex"
+            :mark-title="peakIndex >= 0 ? `${String(peakIndex).padStart(2, '0')}:00` : ''"
+            :mark-value="peakIndex >= 0 ? `${hourly[peakIndex]} 条` : ''"
             mark-sub="峰值时段"
           />
         </div>
       </ScreenPanel>
 
       <!-- 故障影响面 -->
-      <ScreenPanel title="故障影响面" meta="近 7 日">
+      <ScreenPanel title="故障影响面" :meta="impactMeta">
         <StatTiles :items="impact.tiles" />
         <div class="mini-chart" style="height: 168px">
           <BarLineChart
@@ -93,25 +93,20 @@ import KanbanBoard from '../components/KanbanBoard'
 import BarList from '../components/BarList'
 import BarLineChart from '../components/BarLineChart'
 import StatTiles from '../components/StatTiles'
-import screenStream from '../mixins/screenStream'
 import demo from './demo'
 import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadOrDemo } from '@/api/screen/ops'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 20000
 const MOCK_MS = 5000
-const RANGE_PARAM = { 今日: 'today', '近 7 天': '7d', '近 30 天': '30d' }
 
 export default {
   name: 'ScreenOps',
   components: {
     ScreenShell, ScreenPanel, KpiTile, ScreenMap, AlertStream, KanbanBoard, BarList, BarLineChart, StatTiles
   },
-  mixins: [screenStream],
   data() {
     return {
-      segments: ['今日', '近 7 天', '近 30 天'],
-      segment: '今日',
       dutyName: '张伟',
       dutyShift: '早班 08:00-20:00',
       demoEndpoints: [],
@@ -142,20 +137,41 @@ export default {
       }))
     },
     typeRows() {
-      const max = Math.max(...(this.alarmStat.types || []).map(t => t.value), 1)
-      return (this.alarmStat.types || []).map(t => ({
-        label: t.label,
-        value: t.value,
-        pct: (t.value / max) * 100,
-        tone: 'red'
-      }))
+      return this.alarmStat.types || []
+    },
+    /** 24h 峰值小时（0~23），给图表画峰值标记 */
+    peakIndex() {
+      const hourly = this.alarmStat.hourly || []
+      let max = 0
+      let index = -1
+      hourly.forEach((value, i) => {
+        if (Number(value) > max) {
+          max = Number(value)
+          index = i
+        }
+      })
+      return index
+    },
+    hourly() {
+      return this.alarmStat.hourly || []
+    },
+    alarmMeta() {
+      const total = this.alarmStat.total != null ? this.alarmStat.total : this.alarmTotal
+      const asOf = this.alarmStat.asOf ? this.alarmStat.asOf.slice(5) : '今日'
+      return `${asOf} · 共 ${total} 条`
+    },
+    impactMeta() {
+      const asOf = this.impact.asOf ? ` · ${this.impact.asOf.slice(5)}` : ''
+      return `近 7 日${asOf}`
     },
     demoText() {
       const n = this.demoEndpoints.length
       return n ? `DEMO · ${n} 个接口降级` : ''
     },
     alarmTotal() {
-      return (this.alarmStat.types || []).reduce((sum, t) => sum + Number(t.value || 0), 0)
+      return this.alarmStat.total != null
+        ? this.alarmStat.total
+        : (this.alarmStat.types || []).reduce((sum, t) => sum + Number(t.value || 0), 0)
     },
     mapPoints() {
       // 运维屏点大小按故障枪数，不是总枪数
@@ -173,7 +189,6 @@ export default {
     this.loadAll()
   },
   mounted() {
-    this.subscribeAlerts()
     this.startTimer()
     document.addEventListener('visibilitychange', this.onVisibility)
   },
@@ -184,7 +199,7 @@ export default {
   },
   methods: {
     params() {
-      return { range: RANGE_PARAM[this.segment] || 'today' }
+      return { range: 'today' }
     },
     async loadAll() {
       const seq = ++this.loadSeq
@@ -206,15 +221,11 @@ export default {
       this.stations = (map.data && map.data.points) || demo.stations
       this.mapStats = (map.data && map.data.stats) || demo.mapStats
       this.alerts = (alerts.data && alerts.data.items) || demo.alerts
-      this.alertTotal = alerts.data && typeof alerts.data.total === 'number' ? alerts.data.total : this.alerts.length
       this.tickets = tickets.data || demo.tickets
       this.sla = sla.data || demo.sla
       this.alarmStat = alarmStat.data || demo.alarmStat
       this.impact = impact.data || demo.impact
-    },
-    onSegment(seg) {
-      this.segment = seg
-      this.loadAll()
+      this.alertTotal = this.alarmTotal
     },
     goFaultMonitor() {
       this.$router.push('/device/faultMonitor').catch(() => {})
@@ -236,16 +247,6 @@ export default {
         this.loadAll()
       }, Math.max(3000, ms))
     },
-    subscribeAlerts() {
-      // SSE 只推告警增量：到达即覆盖面板，定时轮询继续兜底
-      this.startScreenStream('ops', (event, data) => {
-        if (event === 'alerts' && Array.isArray(data)) {
-          this.alerts = data
-          this.alertTotal = data.length
-        }
-      })
-    },
-
     clearTimer() {
       if (this.timer) clearInterval(this.timer)
       this.timer = null

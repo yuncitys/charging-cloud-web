@@ -24,10 +24,7 @@ export function getAlerts(params) {
 }
 
 export function getTickets(params) {
-  return snapshotField('ops', 'tickets', params).then(res => {
-    const columns = res.data
-    return { code: 200, data: columns ? { columns } : null }
-  })
+  return snapshotField('ops', 'tickets', params)
 }
 
 export function getSla(params) {

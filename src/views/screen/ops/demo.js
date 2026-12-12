@@ -43,7 +43,7 @@ export const stations = [
 export const mapStats = [
   { label: '故障站', value: '6', tone: 'danger' },
   { label: '受影响枪', value: '37' },
-  { label: '已派单', value: '7' }
+  { label: '待处理工单', value: '7', tone: 'warn' }
 ]
 
 export const alerts = [
@@ -55,6 +55,8 @@ export const alerts = [
 ]
 
 export const tickets = {
+  openedToday: 14,
+  closedToday: 9,
   columns: [
     {
       title: '待派单',
@@ -78,7 +80,7 @@ export const tickets = {
       ]
     },
     {
-      title: '待复核',
+      title: '已关闭',
       count: 2,
       cards: [
         { title: '宝安机场站 #A05', meta: '关闭待确认' },
@@ -86,7 +88,7 @@ export const tickets = {
       ]
     },
     {
-      title: '今日关闭',
+      title: '已取消',
       count: 9,
       cards: [
         { title: '前海站 #A02 已修复', meta: '用时 1.8h' },
@@ -109,27 +111,41 @@ export const sla = {
   ]
 }
 
+const ALARM_TYPES = [
+  { label: '通信超时', value: 17 },
+  { label: '设备离线', value: 11 },
+  { label: '急停上报', value: 7 },
+  { label: '计量异常', value: 6 },
+  { label: '掉量/零收入', value: 5 }
+]
+const ALARM_TOTAL = ALARM_TYPES.reduce((sum, t) => sum + t.value, 0)
+const ALARM_HOURLY = [0, 0, 1, 0, 1, 2, 3, 6, 7, 5, 4, 3, 2, 2, 3, 5, 4, 3, 2, 1, 1, 0, 0, 0]
+
 export const alarmStat = {
-  types: [
-    { label: '通信超时', value: 17 },
-    { label: '设备离线', value: 11 },
-    { label: '急停上报', value: 7 },
-    { label: '计量异常', value: 6 },
-    { label: '掉量/零收入', value: 5 }
-  ],
-  hourly: [0, 0, 1, 0, 1, 2, 3, 6, 7, 5, 4, 3, 2, 2, 3, 5, 4, 3, 2, 1, 1, 0, 0, 0],
-  peak: '峰值 08:00 · 7 条'
+  types: ALARM_TYPES.map(t => ({
+    label: t.label,
+    value: t.value,
+    display: `${t.value} 条`,
+    pct: Math.max(1, Math.round((t.value / Math.max(...ALARM_TYPES.map(x => x.value))) * 100)),
+    tone: 'red'
+  })),
+  hourly: ALARM_HOURLY,
+  peak: '08:00 · 7 条',
+  asOf: '2026-12-11',
+  total: ALARM_TOTAL
 }
 
 export const impact = {
   tiles: [
-    { label: '受影响订单', value: '184', meta: '环比 +22%', tone: 'bad' },
-    { label: '损失电量', value: '3,214', meta: 'kWh' },
-    { label: '预估损失', value: '¥5,860', meta: '含服务费', tone: 'bad' }
+    { label: '故障工单', value: '164', meta: '近 7 日' },
+    { label: '涉及站点', value: '18', meta: '个' },
+    { label: '未关闭', value: '12', meta: '待处理/处理中', tone: 'bad' },
+    { label: '平均处理', value: '2.4', meta: 'h' }
   ],
   bars: [12, 18, 9, 24, 31, 42, 48],
   axisLabels: ['12-04', '12-05', '12-06', '12-07', '12-08', '12-09', '12-10'],
-  maxBar: 56
+  maxBar: 50,
+  asOf: '2026-12-10'
 }
 
 export default { kpi, stations, mapStats, alerts, tickets, sla, alarmStat, impact }
