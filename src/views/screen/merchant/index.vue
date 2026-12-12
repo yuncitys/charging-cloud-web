@@ -14,13 +14,16 @@
       <!-- 商户收入排行 -->
       <ScreenPanel title="商户收入排行" meta="近 30 天">
         <template #head>
-          <div class="rank-tabs">
-            <span
-              v-for="tab in rankTabs"
-              :key="tab"
-              :class="{ on: tab === rankTab }"
-              @click="onRankTab(tab)"
-            >{{ tab }}</span>
+          <div class="rank-head">
+            <span class="p-meta">近 30 天</span>
+            <div class="rank-tabs">
+              <span
+                v-for="tab in rankTabs"
+                :key="tab"
+                :class="{ on: tab === rankTab }"
+                @click="onRankTab(tab)"
+              >{{ tab }}</span>
+            </div>
           </div>
         </template>
         <RankList :rows="rank.rows" />
@@ -312,6 +315,16 @@ export default {
 	gap: 12px;
 	margin: 16px 0;
 	flex: 0 0 auto;
+}
+.rank-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.p-meta {
+	font-family: var(--sc-mono);
+	font-size: 10px;
+	color: var(--sc-text-mute);
 }
 .rank-tabs {
 	display: flex;
