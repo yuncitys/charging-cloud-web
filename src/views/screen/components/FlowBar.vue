@@ -3,7 +3,6 @@
     <div class="sum">
       <span>{{ totalLabel }}</span><b>{{ total }}</b>
     </div>
-    <div class="full">100%</div>
     <div class="seg-bar">
       <div
         v-for="seg in segments"
@@ -42,8 +41,7 @@ export default {
 .flow {
 	display: flex;
 	flex-direction: column;
-	height: 100%;
-	padding: 12px 14px 10px;
+	padding: 12px 14px 4px;
 
 	.sum {
 		display: flex;
@@ -60,18 +58,6 @@ export default {
 			font-weight: 500;
 		}
 	}
-	.full {
-		height: 26px;
-		border-radius: 2px;
-		background: var(--sc-accent);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-family: var(--sc-mono);
-		font-size: 10px;
-		color: #0a0c0f;
-		margin-bottom: 10px;
-	}
 	.seg-bar {
 		display: flex;
 		height: 26px;
@@ -79,6 +65,7 @@ export default {
 		overflow: hidden;
 		gap: 2px;
 		margin-bottom: 12px;
+		background: var(--sc-hair-soft);
 
 		div {
 			display: flex;

@@ -7,6 +7,10 @@ export function getKpi(params) {
   return snapshotField('finance', 'kpi', params)
 }
 
+export function getRank(params) {
+  return snapshotField('finance', 'rank', params)
+}
+
 export function getTrend(params) {
   return snapshotField('finance', 'trend', params)
 }
@@ -15,18 +19,14 @@ export function getComposition(params) {
   return snapshotField('finance', 'composition', params)
 }
 
-export function getPeriods(params) {
-  return snapshotField('finance', 'periods', params)
-}
-
 export function getSplit(params) {
   return snapshotField('finance', 'split', params)
 }
 
-export function getStationProfit(params) {
-  return snapshotField('finance', 'stationProfit', params)
+export function getSettlement(params) {
+  return snapshotField('finance', 'settlement', params)
 }
 
-export function getRisk(params) {
-  return snapshotField('finance', 'risk', params)
+export function getCost(params) {
+  return snapshotField('finance', 'cost', params)
 }

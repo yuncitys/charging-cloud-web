@@ -3,41 +3,44 @@
  * 真实接口：/api/web/visual/screen/finance/*
  */
 export const kpi = [
-  { label: '今日收入', en: 'REVENUE ¥', value: '32,764', delta: '▲ 8.1%', deltaTone: 'up', sub: '客单 15.2 元', accent: true, spark: [3, 9, 15, 21, 26, 30, 32.7] },
-  { label: '本月收入', en: 'MTD ¥', value: '1,284,600', delta: '▲ 12.4%', deltaTone: 'up', sub: '达成 84.2%', spark: [62, 71, 68, 84, 92, 88, 100, 108, 96, 114, 121, 128.5] },
-  { label: '平台抽成', en: 'COMMISSION', value: '96,340', delta: '7.5%', deltaTone: 'up', sub: '抽成率', spark: [6, 7, 6.8, 8, 8.6, 8.2, 9.1, 9.4, 8.9, 9.2, 9.5, 9.63] },
-  { label: '商户分成', en: 'MERCHANT', value: '742,860', delta: '57.5%', deltaTone: 'up', sub: '已结算 81.0%', spark: [52, 58, 55, 62, 66, 64, 70, 74, 72, 76, 79, 81] },
-  { label: '三方分账', en: 'THIRD PARTY', value: '118,420', delta: '9.2%', deltaTone: 'flat', sub: '4 家渠道', spark: [8, 9, 8.6, 9.4, 9.8, 9.6, 10.2, 10.6, 10.4, 11, 11.4, 11.8] },
-  { label: '退款', en: 'REFUND ¥', value: '8,420', delta: '▲ 12 笔', deltaTone: 'down', sub: '占收入 0.65%', danger: true, spark: [0.3, 0.5, 0.4, 0.6, 0.7, 0.6, 0.8, 0.9, 0.75, 0.9, 1.0, 1.1] }
+  { label: '最新日收入', en: 'REVENUE ¥', value: '32,764', sub: '数据日 2026-12-10', accent: true },
+  { label: '近 30 天收入', en: 'MTD ¥', value: '1,284,600', sub: '2026-11-11 ~ 2026-12-10' },
+  { label: '平台抽成', en: 'COMMISSION ¥', value: '96,340', delta: '7.5%', deltaTone: 'up', sub: '占收入' },
+  { label: '商户分成', en: 'MERCHANT ¥', value: '742,860', delta: '57.8%', deltaTone: 'up', sub: '占收入' },
+  { label: '三方分账', en: 'THIRD PARTY ¥', value: '118,420', delta: '9.2%', deltaTone: 'flat', sub: '占收入' },
+  { label: '待结算', en: 'PENDING ¥', value: '302,380', sub: '实收 − 已分账', danger: true }
 ]
 
 export const trend = {
-  bars: [31, 34, 29, 36, 41, 44, 38, 33, 42, 47, 52, 49, 44, 51, 58, 63, 57, 54, 61, 68, 74, 71, 66, 75, 82, 88, 83, 79, 86, 96],
-  line2: [3.3, 6.7, 10, 13.3, 16.7, 20, 23.3, 26.7, 30, 33.3, 36.7, 40, 43.3, 46.7, 50, 53.3, 56.7, 60, 63.3, 66.7, 70, 73.3, 76.7, 80, 83.3, 86.7, 90, 93.3, 96.7, 100],
-  maxBar: 105,
-  maxLine: 105,
-  axisLabels: ['11-11', '11-16', '11-21', '11-26', '12-01', '12-06', '12-10'],
-  markIndex: 29,
-  markTitle: '12-10',
-  markValue: '日收入 ¥ 32,764',
-  markSub: '累计 128.5 万',
-  targetPct: '目标进度 84.2%'
+  days: [
+    '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16',
+    '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22',
+    '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28',
+    '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04',
+    '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'
+  ],
+  bars: [
+    31000, 34000, 29000, 36000, 41000, 44000, 38000, 33000, 42000, 47000,
+    52000, 49000, 44000, 51000, 58000, 63000, 57000, 54000, 61000, 68000,
+    74000, 71000, 66000, 75000, 82000, 88000, 83000, 79000, 86000, 96000
+  ],
+  line: [
+    2300, 2500, 2200, 2700, 3100, 3300, 2900, 2500, 3200, 3500,
+    3900, 3700, 3300, 3800, 4400, 4700, 4300, 4100, 4600, 5100,
+    5600, 5300, 5000, 5600, 6200, 6600, 6200, 5900, 6500, 7200
+  ]
 }
 
 export const composition = {
   donut: [
     { label: '电费', value: '¥ 782,400', pct: 60.9, color: '#2FCB77' },
     { label: '服务费', value: '¥ 386,220', pct: 30.1, color: '#5BE39B' },
-    { label: '停车费', value: '¥ 78,640', pct: 6.1, color: '#5EA9FF' },
-    { label: '其他', value: '¥ 37,340', pct: 2.9, color: '#3A4550' }
+    { label: '占位费', value: '¥ 78,640', pct: 6.1, color: '#5EA9FF' },
+    { label: '预约费', value: '¥ 24,200', pct: 1.9, color: '#FFC24B' },
+    { label: '其他', value: '¥ 13,140', pct: 1.0, color: '#3A4550' }
   ],
-  center: '¥128.5万',
-  centerLabel: '本月收入',
-  payColumns: [
-    { key: 'name', title: '', width: '1fr' },
-    { key: 'amount', title: '金额', width: '110px', align: 'right' },
-    { key: 'pct', title: '占比', width: '56px', align: 'right' }
-  ],
+  centerValue: '¥1,284,600',
+  centerLabel: '用户实付',
   pay: [
     { name: '微信支付', amount: '¥ 802,140', pct: '62.4%' },
     { name: '支付宝', amount: '¥ 279,940', pct: '21.8%' },
@@ -46,64 +49,75 @@ export const composition = {
   ]
 }
 
-export const periods = {
-  total: 4,
-  columns: [
-    { key: 'name', title: '商户 / 期次', type: 'sub', subKey: 'period' },
-    { key: 'status', title: '状态', type: 'chip', width: '84px' },
-    { key: 'amount', title: '金额', width: '84px', align: 'right' }
-  ],
-  rows: [
-    { name: '深圳市城投充电运营', period: '2026-11 期', status: '已结算', statusTone: 'lime', amount: '¥ 386,420' },
-    { name: '宝安交投新能源', period: '2026-11 期', status: '待确认', statusTone: 'amber', amount: '¥ 274,180' },
-    { name: '龙华智慧停车', period: '2026-11 期', status: '差异待核', statusTone: 'red', amount: '¥ 208,640' },
-    { name: '前海绿色出行', period: '2026-11 期', status: '待确认', statusTone: 'amber', amount: '¥ 164,980' },
-    { name: '坪山城发能源', period: '2026-11 期', status: '已开票', statusTone: 'lime', amount: '¥ 96,420' },
-    { name: '光明公交充电', period: '2026-10 期', status: '已逾期', statusTone: 'red', amount: '¥ 72,180' }
-  ]
-}
-
 export const split = {
-  totalLabel: '用户实付合计',
-  total: '¥ 1,292,880',
-  segments: [
-    { label: '商户分成', value: '¥ 742,860', pct: 57.5, color: '#2FCB77' },
-    { label: '电费成本', value: '¥ 335,260', pct: 25.9, color: '#2A343E', dark: true },
+  donut: [
+    { label: '商户分成', value: '¥ 742,860', pct: 57.8, color: '#2FCB77' },
+    { label: '平台抽成', value: '¥ 96,340', pct: 7.5, color: '#5BE39B' },
     { label: '三方分账', value: '¥ 118,420', pct: 9.2, color: '#5EA9FF' },
-    { label: '平台抽成', value: '¥ 96,340', pct: 7.4, color: '#5BE39B' }
+    { label: '通道费', value: '¥ 24,600', pct: 1.9, color: '#FFC24B' },
+    { label: '退款调减', value: '¥ 8,420', pct: 0.7, color: '#FF5C3D' },
+    { label: '其他/未分账', value: '¥ 293,960', pct: 22.9, color: '#3A4550' }
+  ],
+  centerValue: '¥1,284,600',
+  centerLabel: '用户实付'
+}
+
+export const settlement = {
+  asOf: '2026-12-10',
+  totalValue: '¥ 1,284,600',
+  tiles: [
+    { label: '出账合计', value: '¥ 1,292,880', meta: '近 30 天' },
+    { label: '已分账', value: '¥ 982,220', meta: '商户/抽成/三方/通道' },
+    { label: '未分账', value: '¥ 302,380', meta: '已出账待分账', tone: 'bad' },
+    { label: '未出账', value: '¥ 0', meta: '实收未出账' }
+  ],
+  segments: [
+    { label: '已分账', value: '¥ 982,220', pct: 76.5, color: '#2FCB77' },
+    { label: '未分账', value: '¥ 302,380', pct: 23.5, color: '#FFC24B' },
+    { label: '未出账', value: '¥ 0', pct: 0, color: '#5EA9FF' }
   ]
 }
 
-export const stationProfit = {
-  columns: [
-    { key: 'name', title: '站点', width: '1fr' },
-    { key: 'orders', title: '订单', width: '62px', align: 'right' },
-    { key: 'income', title: '收入', width: '84px', align: 'right' },
-    { key: 'loss', title: '电损率', type: 'chip', width: '62px', align: 'right' }
+export const cost = {
+  periodKey: '2026-11',
+  tiles: [
+    { label: '电损金额', value: '¥ 19,727', meta: '账期 2026-11' },
+    { label: '电损率', value: '4.86%', meta: '损耗电量 / 抄见电量' },
+    { label: '通道费', value: '¥ 24,600', meta: '商户+三方通道费' },
+    { label: '三方通道费', value: '¥ 6,840', meta: '三方分账通道' }
   ],
+  lossStations: [
+    { label: '沙井中心站', meta: '电损率 9.60%', value: 6820, display: '¥ 6,820', tone: 'red', pct: 100 },
+    { label: '福永物流园站', meta: '电损率 6.20%', value: 5140, display: '¥ 5,140', tone: 'red', pct: 75 },
+    { label: '宝安区人民政府停车场', meta: '电损率 4.80%', value: 3260, display: '¥ 3,260', tone: 'warn', pct: 48 },
+    { label: '龙华壹方城充电站', meta: '电损率 4.10%', value: 2480, display: '¥ 2,480', tone: 'warn', pct: 36 },
+    { label: '坪山测试汽车充电站', meta: '电损率 3.20%', value: 2027, display: '¥ 2,027', tone: 'warn', pct: 30 }
+  ]
+}
+
+export const rank = {
+  tabs: ['收入', '电损率'],
   rows: [
-    { name: '宝安机场汽车充电站', orders: '4,182', income: '¥ 65,420', loss: '2.1%', lossTone: '' },
-    { name: '南山科技园站', orders: '3,940', income: '¥ 61,880', loss: '2.4%', lossTone: '' },
-    { name: '宝安区人民政府停车场', orders: '3,268', income: '¥ 51,260', loss: '4.8%', lossTone: 'amber' },
-    { name: '坪山测试汽车充电站', orders: '2,915', income: '¥ 45,780', loss: '3.2%', lossTone: '' },
-    { name: '沙井中心站', orders: '2,204', income: '¥ 34,620', loss: '9.6%', lossTone: 'red' },
-    { name: '龙华壹方城充电站', orders: '1,986', income: '¥ 31,180', loss: '3.9%', lossTone: '' },
-    { name: '福永物流园站', orders: '1,472', income: '¥ 23,140', loss: '5.2%', lossTone: 'amber' },
-    { name: '西乡固戍站', orders: '1,108', income: '¥ 17,420', loss: '2.8%', lossTone: '' }
+    { name: '宝安机场汽车充电站', value: '¥ 65,420', sub: '4,182 单', ratio: 100 },
+    { name: '南山科技园站', value: '¥ 61,880', sub: '3,940 单', ratio: 95 },
+    { name: '宝安区人民政府停车场', value: '¥ 51,260', sub: '3,268 单', ratio: 78 },
+    { name: '坪山测试汽车充电站', value: '¥ 45,780', sub: '2,915 单', ratio: 70 },
+    { name: '沙井中心站', value: '¥ 34,620', sub: '2,204 单', ratio: 53 },
+    { name: '龙华壹方城充电站', value: '¥ 31,180', sub: '1,986 单', ratio: 48 },
+    { name: '福永物流园站', value: '¥ 23,140', sub: '1,472 单', ratio: 35 },
+    { name: '西乡固戍站', value: '¥ 17,420', sub: '1,108 单', ratio: 27 }
   ]
 }
 
-export const risk = {
-  refunds: [
-    { name: '南山科技园站', type: '订单退款', amount: '-¥420', time: '12-10 11:20' },
-    { name: '宝安机场汽车充电站', type: '订单退款', amount: '-¥180', time: '12-10 09:46' },
-    { name: '龙华壹方城充电站', type: '结算冲正', amount: '-¥1,260', time: '12-09 18:02' }
-  ],
-  lossTop: [
-    { name: '沙井中心站', value: '9.6%', meta: '阈值 5%' },
-    { name: '福永物流园站', value: '5.2%', meta: '阈值 5%' },
-    { name: '宝安区人民政府停车场', value: '4.8%', meta: '接近阈值' }
+export const rankLoss = {
+  tabs: ['收入', '电损率'],
+  rows: [
+    { name: '沙井中心站', value: '9.60%', sub: '损失 ¥6,820', ratio: 100 },
+    { name: '福永物流园站', value: '6.20%', sub: '损失 ¥5,140', ratio: 65 },
+    { name: '宝安区人民政府停车场', value: '4.80%', sub: '损失 ¥3,260', ratio: 50 },
+    { name: '龙华壹方城充电站', value: '4.10%', sub: '损失 ¥2,480', ratio: 43 },
+    { name: '坪山测试汽车充电站', value: '3.20%', sub: '损失 ¥2,027', ratio: 33 }
   ]
 }
 
-export default { kpi, trend, composition, periods, split, stationProfit, risk }
+export default { kpi, trend, composition, split, settlement, cost, rank, rankLoss }
