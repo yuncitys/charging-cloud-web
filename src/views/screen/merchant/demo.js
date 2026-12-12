@@ -107,14 +107,13 @@ export const health = {
   donut: [
     { label: '正常', value: '12 家', pct: 67, color: '#2FCB77' },
     { label: '零收入', value: '3 家', pct: 17, color: '#FF5C3D' },
-    { label: '掉量', value: '2 家', pct: 11, color: '#FFC24B' },
-    { label: '有故障', value: '1 家', pct: 5, color: '#5EA9FF' }
+    { label: '掉量', value: '3 家', pct: 16, color: '#FFC24B' }
   ],
   tiles: [
     { label: '商户总数', value: '18', meta: '当日有站点数据' },
     { label: '零收入', value: '3', meta: '当日收入为 0', tone: 'bad' },
-    { label: '掉量', value: '2', meta: '触发掉量标记', tone: 'bad' },
-    { label: '有故障', value: '1', meta: '含故障枪站点', tone: 'bad' }
+    { label: '掉量', value: '3', meta: '触发掉量标记', tone: 'bad' },
+    { label: '正常', value: '12', meta: '有收入且未掉量' }
   ]
 }
 
