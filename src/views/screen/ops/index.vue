@@ -161,8 +161,7 @@ export default {
     },
     alarmMeta() {
       const total = this.alarmStat.total != null ? this.alarmStat.total : this.alarmTotal
-      const asOf = this.alarmStat.asOf ? this.alarmStat.asOf.slice(5) : '今日'
-      return `${asOf} · 共 ${total} 条`
+      return `近 24H · 共 ${total} 条`
     },
     impactMeta() {
       const asOf = this.impact.asOf ? ` · ${this.impact.asOf.slice(5)}` : ''
@@ -257,7 +256,7 @@ export default {
     alarmTipLines(index) {
       return [
         { text: `告警 ${Number((this.hourly || [])[index] || 0)} 条`, tone: 'accent' },
-        { text: this.alarmStat.asOf ? `数据日 ${this.alarmStat.asOf.slice(5)}` : '', tone: 'info' }
+        { text: '近 24H 滚动窗口', tone: 'info' }
       ].filter(item => item.text)
     },
     /** 点击影响面某一天 */

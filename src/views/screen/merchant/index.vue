@@ -12,7 +12,7 @@
 
     <section class="grid">
       <!-- 商户收入排行 -->
-      <ScreenPanel title="商户收入排行">
+      <ScreenPanel title="商户收入排行" meta="近 30 天">
         <template #head>
           <div class="rank-tabs">
             <span
