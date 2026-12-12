@@ -165,7 +165,7 @@ export default {
     canOpenAnyScreen() {
       return this.hasAllScreenPerm || this.screenEntries.length > 0
     },
-    /** 平台总览（老 /largeScreen）只由粗粒度 openWatch 控制 */
+    /** 平台总览（/largeScreen，新主题版）只由粗粒度 openWatch 控制 */
     hasAllScreenPerm() {
       return this.btnAuthen.permsVerifAuthention(SCREEN_ALL_PERM)
     },

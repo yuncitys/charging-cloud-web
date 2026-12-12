@@ -129,6 +129,7 @@ export default {
       const url = new URL(window.location.href)
       url.searchParams.set('theme', this.theme)
       window.history.replaceState({}, '', url)
+      this.$emit('theme-change', this.theme)
     }
   }
 }

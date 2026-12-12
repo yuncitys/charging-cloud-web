@@ -38,10 +38,10 @@ import { SCREENS } from '@/views/screen/screens'
  *   - 面包屑：无菜单项时，沿 authFollow 找父页菜单链，末尾加 meta.title
  */
 
-/** 独立全屏页：不走 Layout，由按钮权限 :web:largeScreen:openWatch 控制访问 */
+/** 平台总览（新主题版，/largeScreen）：不走 Layout，由按钮权限 :web:largeScreen:openWatch 控制；旧版 largeScreen.vue 保留不挂路由 */
 export const largeScreenRoute = {
   path: '/largeScreen',
-  component: () => import('@/views/largeScreen/largeScreen'),
+  component: () => import('@/views/screen/overview/index'),
   name: 'largeScreen',
   hidden: true,
   meta: {

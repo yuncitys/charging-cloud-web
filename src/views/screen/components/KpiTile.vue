@@ -135,6 +135,8 @@ export default {
     align-items: baseline;
     gap: 6px;
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
 
     u {
       text-decoration: none;

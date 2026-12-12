@@ -87,6 +87,17 @@ export default {
 	&:last-child {
 		border-bottom: 0;
 	}
+	> div {
+		min-width: 0;
+		overflow: hidden;
+	}
+	span.mono,
+	span:not(.chip) {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	&.th {
 		position: sticky;
 		top: 0;
