@@ -10,9 +10,9 @@
       <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
     </section>
 
-    <section class="grid">
+    <section class="grid finance-grid">
       <!-- 收入与抽成趋势 -->
-      <ScreenPanel title="收入与抽成趋势" meta="近 30 天 · 日粒度">
+      <ScreenPanel class="p-trend" title="收入与抽成趋势" meta="近 30 天 · 日粒度">
         <BarLineChart
           :bars="trendChart.bars"
           :line="trendChart.line"
@@ -26,13 +26,13 @@
           clickable
           :tip-titles="trendChart.tipTitles"
           :tip-lines="trendTipLines"
-          :width="686"
+          :width="1222"
           :height="376"
         />
       </ScreenPanel>
 
       <!-- 收入构成 · 支付渠道 -->
-      <ScreenPanel title="收入构成 · 支付渠道" meta="近 30 天">
+      <ScreenPanel class="p-comp" title="收入构成 · 支付渠道" meta="近 30 天">
         <DonutChart
           :data="composition.donut"
           :center-value="composition.centerValue"
@@ -44,7 +44,7 @@
       </ScreenPanel>
 
       <!-- 分账构成 -->
-      <ScreenPanel title="分账构成" meta="近 30 天 · 用户实付拆解">
+      <ScreenPanel class="p-split" title="分账构成" meta="近 30 天 · 用户实付拆解">
         <DonutChart
           :data="split.donut"
           :center-value="split.centerValue"
@@ -54,7 +54,7 @@
       </ScreenPanel>
 
       <!-- 结算进度 -->
-      <ScreenPanel title="结算进度" meta="近 30 天 · 实收 → 已分账">
+      <ScreenPanel class="p-settle" title="结算进度" meta="近 30 天 · 实收 → 已分账">
         <FlowBar
           total-label="用户实付"
           :total="settlementTotal"
@@ -64,7 +64,7 @@
       </ScreenPanel>
 
       <!-- 站点收益榜 -->
-      <ScreenPanel title="站点收益榜">
+      <ScreenPanel class="p-rank" title="站点收益榜">
         <template #head>
           <div class="rank-head">
             <span class="p-meta">{{ rankMeta }}</span>
@@ -81,14 +81,6 @@
         <RankList :rows="rank.rows" />
       </ScreenPanel>
 
-      <!-- 电损与成本 -->
-      <ScreenPanel title="电损与成本" :meta="`月账期 ${cost.periodKey || '--'} · 非近 30 天`">
-        <div class="cost-tiles"><StatTiles :items="cost.tiles" /></div>
-        <div class="sub-head">电损金额 Top 站点</div>
-        <div class="cost-loss">
-          <BarList :rows="(cost.lossStations || []).slice(0, 5)" />
-        </div>
-      </ScreenPanel>
     </section>
   </ScreenShell>
 </template>
@@ -103,10 +95,9 @@ import DataTable from '../components/DataTable'
 import FlowBar from '../components/FlowBar'
 import StatTiles from '../components/StatTiles'
 import RankList from '../components/RankList'
-import BarList from '../components/BarList'
 import demo from './demo'
 import {
-  getKpi, getRank, getTrend, getComposition, getSplit, getSettlement, getCost, loadOrDemo
+  getKpi, getRank, getTrend, getComposition, getSplit, getSettlement, loadOrDemo
 } from '@/api/screen/finance'
 import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
@@ -124,7 +115,7 @@ export default {
   name: 'ScreenFinance',
   components: {
     ScreenShell, ScreenPanel, KpiTile, BarLineChart, DonutChart, DataTable,
-    FlowBar, StatTiles, RankList, BarList
+    FlowBar, StatTiles, RankList
   },
   data() {
     return {
@@ -137,7 +128,6 @@ export default {
       composition: demo.composition,
       split: demo.split,
       settlement: demo.settlement,
-      cost: demo.cost,
       rank: demo.rank,
       timer: null,
       destroyed: false,
@@ -247,13 +237,12 @@ export default {
         loadOrDemo(() => getTrend(p), demo.trend),
         loadOrDemo(() => getComposition(p), demo.composition),
         loadOrDemo(() => getSplit(p), demo.split),
-        loadOrDemo(() => getSettlement(p), demo.settlement),
-        loadOrDemo(() => getCost(p), demo.cost)
+        loadOrDemo(() => getSettlement(p), demo.settlement)
       ])
       if (this.destroyed || seq !== this.loadSeq) return
-      const names = ['kpi', 'rank', 'trend', 'composition', 'split', 'settlement', 'cost']
+      const names = ['kpi', 'rank', 'trend', 'composition', 'split', 'settlement']
       this.demoEndpoints = names.filter((_, i) => results[i].demo)
-      const [kpi, rank, trend, composition, split, settlement, cost] = results
+      const [kpi, rank, trend, composition, split, settlement] = results
       this.kpi = kpi.data || demo.kpi
       if (this.rankTab === rankTabAtLoad) {
         this.rank = rank.data || rankFallback
@@ -262,7 +251,6 @@ export default {
       this.composition = composition.data || demo.composition
       this.split = split.data || demo.split
       this.settlement = settlement.data || demo.settlement
-      this.cost = cost.data || demo.cost
     },
     async onRankTab(tab) {
       if (tab === this.rankTab) return
@@ -304,6 +292,26 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.finance-grid {
+	grid-template-areas:
+		"trend trend comp"
+		"split settle rank";
+}
+.finance-grid > .p-trend {
+	grid-area: trend;
+}
+.finance-grid > .p-comp {
+	grid-area: comp;
+}
+.finance-grid > .p-split {
+	grid-area: split;
+}
+.finance-grid > .p-settle {
+	grid-area: settle;
+}
+.finance-grid > .p-rank {
+	grid-area: rank;
+}
 .kpis {
 	display: grid;
 	grid-template-columns: repeat(6, 1fr);
@@ -348,14 +356,6 @@ export default {
 		}
 	}
 }
-.sub-head {
-	padding: 8px 14px 2px;
-	font-size: 11px;
-	color: var(--sc-text-dim);
-	letter-spacing: 0.06em;
-	border-top: 1px solid var(--sc-hair-soft);
-	margin-top: 4px;
-}
 .settlement-tiles ::v-deep .stat-tiles {
 	gap: 8px;
 	padding: 8px 14px 2px;
@@ -368,35 +368,6 @@ export default {
 		}
 		b {
 			font-size: 18px;
-			margin-top: 3px;
-			white-space: nowrap;
-		}
-		em {
-			font-size: 9px;
-			margin-top: 1px;
-		}
-	}
-}
-.cost-loss ::v-deep .bl {
-	padding: 3px 14px 0;
-}
-.cost-loss ::v-deep .bl-row {
-	grid-template-columns: 112px 1fr 68px;
-	padding: 0;
-}
-.cost-tiles ::v-deep .stat-tiles {
-	grid-template-columns: repeat(2, 1fr) !important;
-	gap: 8px;
-	padding: 10px 14px 2px;
-
-	.tile {
-		padding: 8px;
-
-		span {
-			font-size: 9px;
-		}
-		b {
-			font-size: 16px;
 			margin-top: 3px;
 			white-space: nowrap;
 		}

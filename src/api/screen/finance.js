@@ -26,7 +26,3 @@ export function getSplit(params) {
 export function getSettlement(params) {
   return snapshotField('finance', 'settlement', params)
 }
-
-export function getCost(params) {
-  return snapshotField('finance', 'cost', params)
-}

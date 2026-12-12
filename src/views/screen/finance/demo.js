@@ -78,23 +78,6 @@ export const settlement = {
   ]
 }
 
-export const cost = {
-  periodKey: '2026-11',
-  tiles: [
-    { label: '电损金额', value: '¥ 19,727', meta: '账期 2026-11' },
-    { label: '电损率', value: '4.86%', meta: '损耗电量 / 抄见电量' },
-    { label: '通道费', value: '¥ 24,600', meta: '商户+三方通道费' },
-    { label: '三方通道费', value: '¥ 6,840', meta: '三方分账通道' }
-  ],
-  lossStations: [
-    { label: '沙井中心站', meta: '电损率 9.60%', value: 6820, display: '¥ 6,820', tone: 'red', pct: 100 },
-    { label: '福永物流园站', meta: '电损率 6.20%', value: 5140, display: '¥ 5,140', tone: 'red', pct: 75 },
-    { label: '宝安区人民政府停车场', meta: '电损率 4.80%', value: 3260, display: '¥ 3,260', tone: 'warn', pct: 48 },
-    { label: '龙华壹方城充电站', meta: '电损率 4.10%', value: 2480, display: '¥ 2,480', tone: 'warn', pct: 36 },
-    { label: '坪山测试汽车充电站', meta: '电损率 3.20%', value: 2027, display: '¥ 2,027', tone: 'warn', pct: 30 }
-  ]
-}
-
 export const rank = {
   tabs: ['收入', '平台抽成'],
   rows: [
@@ -123,4 +106,4 @@ export const rankCommission = {
   ]
 }
 
-export default { kpi, trend, composition, split, settlement, cost, rank, rankCommission }
+export default { kpi, trend, composition, split, settlement, rank, rankCommission }
