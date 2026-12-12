@@ -94,6 +94,15 @@ export default {
 		margin-top: 3px;
 		display: flex;
 		justify-content: space-between;
+		min-width: 0;
+
+		span {
+			/* 工单号很长：省略显示，不要顶出卡片边框 */
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			min-width: 0;
+		}
 	}
 }
 </style>

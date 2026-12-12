@@ -56,12 +56,11 @@
             area
             line-color="#FF5C3D"
             hide-ticks
+            :clickable="hourly.length > 1"
+            :tip-titles="hourTitles"
+            :tip-lines="alarmTipLines"
             :width="686"
             :height="140"
-            :mark-index="peakIndex"
-            :mark-title="peakIndex >= 0 ? `${String(peakIndex).padStart(2, '0')}:00` : ''"
-            :mark-value="peakIndex >= 0 ? `${hourly[peakIndex]} 条` : ''"
-            mark-sub="峰值时段"
           />
         </div>
       </ScreenPanel>
@@ -74,6 +73,9 @@
             :bars="impactBars"
             :max-bar="impact.maxBar"
             :axis-labels="impact.axisLabels"
+            clickable
+            :tip-titles="impactTipTitles"
+            :tip-lines="impactTipLines"
             :width="514"
             :height="168"
           />
@@ -139,21 +141,15 @@ export default {
     typeRows() {
       return this.alarmStat.types || []
     },
-    /** 24h 峰值小时（0~23），给图表画峰值标记 */
-    peakIndex() {
-      const hourly = this.alarmStat.hourly || []
-      let max = 0
-      let index = -1
-      hourly.forEach((value, i) => {
-        if (Number(value) > max) {
-          max = Number(value)
-          index = i
-        }
-      })
-      return index
-    },
     hourly() {
       return this.alarmStat.hourly || []
+    },
+    /** 24 小时标题（00:00 ~ 23:00），给点击提示用 */
+    hourTitles() {
+      return Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+    },
+    impactTipTitles() {
+      return this.impact.axisLabels || []
     },
     alarmMeta() {
       const total = this.alarmStat.total != null ? this.alarmStat.total : this.alarmTotal
@@ -226,6 +222,20 @@ export default {
       this.alarmStat = alarmStat.data || demo.alarmStat
       this.impact = impact.data || demo.impact
       this.alertTotal = this.alarmTotal
+    },
+    /** 点击 24H 告警某个小时 */
+    alarmTipLines(index) {
+      return [
+        { text: `告警 ${Number((this.hourly || [])[index] || 0)} 条`, tone: 'accent' },
+        { text: this.alarmStat.asOf ? `数据日 ${this.alarmStat.asOf.slice(5)}` : '', tone: 'info' }
+      ].filter(item => item.text)
+    },
+    /** 点击影响面某一天 */
+    impactTipLines(index) {
+      return [
+        { text: `故障工单 ${Number((this.impact.bars || [])[index] || 0)} 单`, tone: 'accent' },
+        { text: '近 7 日窗口', tone: 'info' }
+      ]
     },
     goFaultMonitor() {
       this.$router.push('/device/faultMonitor').catch(() => {})

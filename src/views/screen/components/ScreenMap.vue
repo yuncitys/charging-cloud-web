@@ -255,8 +255,8 @@ export default {
     box-shadow: 0 0 0 6px rgba(47, 203, 119, 0.1);
   }
   &.warn {
-    background: var(--sc-warn);
-    box-shadow: 0 0 0 7px rgba(255, 194, 75, 0.12);
+    background: #ff9f1c;
+    box-shadow: 0 0 0 7px rgba(255, 159, 28, 0.18);
   }
   &.fault {
     background: var(--sc-danger);
@@ -342,8 +342,11 @@ export default {
 }
 .map-legend {
   position: absolute;
-  left: 14px;
+  pointer-events: none;
+  /* 左下角是高德 logo/版权文字，图例放右下角避免重叠；图例不拦截地图拖拽 */
+  right: 14px;
   bottom: 12px;
+  left: auto;
   display: flex;
   gap: 14px;
   font-size: 10px;
@@ -351,20 +354,24 @@ export default {
 
   i {
     display: inline-block;
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    margin-right: 5px;
-    vertical-align: 1px;
+    margin-right: 6px;
+    vertical-align: 0;
 
     &.ok {
-      background: var(--sc-accent);
+      background: #2fcb77;
+      box-shadow: 0 0 0 2px rgba(47, 203, 119, 0.25);
     }
+    /* 零收入/掉量：用高饱和橙 + 光晕，深色地图上比原来的小黄点更容易辨认 */
     &.warn {
-      background: var(--sc-warn);
+      background: #ff9f1c;
+      box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.28);
     }
     &.fault {
-      background: var(--sc-danger);
+      background: #ff5c3d;
+      box-shadow: 0 0 0 2px rgba(255, 92, 61, 0.28);
     }
   }
 }

@@ -767,7 +767,8 @@ export default {
 			background: var(--sc-accent);
 		}
 		&.warn {
-			background: var(--sc-warn);
+			/* 与 ScreenMap 的预警点同色（高饱和橙，深色地图上更清楚） */
+			background: #ff9f1c;
 		}
 		&.fault {
 			background: var(--sc-danger);
