@@ -82,7 +82,7 @@
       </ScreenPanel>
 
       <!-- 电损与成本 -->
-      <ScreenPanel title="电损与成本" :meta="`电损账期 ${cost.periodKey || '--'}`">
+      <ScreenPanel title="电损与成本" :meta="`月账期 ${cost.periodKey || '--'} · 非近 30 天`">
         <div class="cost-tiles"><StatTiles :items="cost.tiles" /></div>
         <div class="sub-head">电损金额 Top 站点</div>
         <div class="cost-loss">
@@ -112,8 +112,8 @@ import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 60000
 const MOCK_MS = 5000
-const RANK_TABS = ['收入', '电损率']
-const RANK_PARAM = { 收入: 'income', 电损率: 'loss' }
+const RANK_TABS = ['收入', '平台抽成']
+const RANK_PARAM = { 收入: 'income', 平台抽成: 'commission' }
 const PAY_COLUMNS = [
   { key: 'name', title: '', width: '1fr' },
   { key: 'amount', title: '金额', width: '110px', align: 'right' },
@@ -149,8 +149,8 @@ export default {
       return (this.settlement && this.settlement.asOf) || '近 30 天'
     },
     rankMeta() {
-      return this.rankTab === '电损率'
-        ? `最新账期 ${this.cost.periodKey || '--'}`
+      return this.rankTab === '平台抽成'
+        ? '近 30 天 · 平台抽成'
         : '近 30 天 · 用户实付'
     },
     settlementTotal() {
@@ -236,7 +236,7 @@ export default {
       const seq = ++this.loadSeq
       const p = this.params()
       const rankTabAtLoad = this.rankTab
-      const rankFallback = rankTabAtLoad === '电损率' ? demo.rankLoss : demo.rank
+      const rankFallback = rankTabAtLoad === '平台抽成' ? demo.rankCommission : demo.rank
       // 收入榜就是默认分块，不额外带 type，避免同一轮刷新算两份整快照
       const rankParams = rankTabAtLoad === '收入'
         ? p
@@ -267,7 +267,7 @@ export default {
     async onRankTab(tab) {
       if (tab === this.rankTab) return
       this.rankTab = tab
-      const fallback = tab === '电损率' ? demo.rankLoss : demo.rank
+      const fallback = tab === '平台抽成' ? demo.rankCommission : demo.rank
       const res = await loadOrDemo(
         () => getRank(this.params({ type: RANK_PARAM[tab] })),
         fallback

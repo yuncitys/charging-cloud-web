@@ -96,7 +96,7 @@ export const cost = {
 }
 
 export const rank = {
-  tabs: ['收入', '电损率'],
+  tabs: ['收入', '平台抽成'],
   rows: [
     { name: '宝安机场汽车充电站', value: '¥ 65,420', sub: '4,182 单', ratio: 100 },
     { name: '南山科技园站', value: '¥ 61,880', sub: '3,940 单', ratio: 95 },
@@ -109,15 +109,18 @@ export const rank = {
   ]
 }
 
-export const rankLoss = {
-  tabs: ['收入', '电损率'],
+export const rankCommission = {
+  tabs: ['收入', '平台抽成'],
   rows: [
-    { name: '沙井中心站', value: '9.60%', sub: '损失 ¥6,820', ratio: 100 },
-    { name: '福永物流园站', value: '6.20%', sub: '损失 ¥5,140', ratio: 65 },
-    { name: '宝安区人民政府停车场', value: '4.80%', sub: '损失 ¥3,260', ratio: 50 },
-    { name: '龙华壹方城充电站', value: '4.10%', sub: '损失 ¥2,480', ratio: 43 },
-    { name: '坪山测试汽车充电站', value: '3.20%', sub: '损失 ¥2,027', ratio: 33 }
+    { name: '宝安机场汽车充电站', value: '¥ 4,907', sub: '抽成率 7.5%', ratio: 100 },
+    { name: '南山科技园站', value: '¥ 4,641', sub: '抽成率 7.5%', ratio: 95 },
+    { name: '宝安区人民政府停车场', value: '¥ 3,845', sub: '抽成率 7.5%', ratio: 78 },
+    { name: '坪山测试汽车充电站', value: '¥ 3,434', sub: '抽成率 7.5%', ratio: 70 },
+    { name: '沙井中心站', value: '¥ 2,597', sub: '抽成率 7.5%', ratio: 53 },
+    { name: '龙华壹方城充电站', value: '¥ 2,339', sub: '抽成率 7.5%', ratio: 48 },
+    { name: '福永物流园站', value: '¥ 1,736', sub: '抽成率 7.5%', ratio: 35 },
+    { name: '西乡固戍站', value: '¥ 1,307', sub: '抽成率 7.5%', ratio: 27 }
   ]
 }
 
-export default { kpi, trend, composition, split, settlement, cost, rank, rankLoss }
+export default { kpi, trend, composition, split, settlement, cost, rank, rankCommission }
