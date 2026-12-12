@@ -1,6 +1,6 @@
 <template>
   <component :is="screenComp" v-if="screenComp" />
-  <div v-else class="screen-error">
+  <div v-else class="screen-error" :data-theme="theme">
     <span>{{ errorText || '大屏加载中...' }}</span>
   </div>
 </template>
@@ -15,7 +15,7 @@ import { findScreen, DEFAULT_SCREEN } from './screens'
 export default {
   name: 'ScreenHost',
   data() {
-    return { screenComp: null, errorText: '' }
+    return { screenComp: null, errorText: '', theme: 'dark' }
   },
   watch: {
     '$route.path': {
@@ -25,6 +25,14 @@ export default {
     }
   },
   created() {
+    const query = new URLSearchParams(window.location.search).get('theme')
+    let saved = null
+    try {
+      saved = window.localStorage.getItem('screen-theme')
+    } catch (e) {
+      saved = null
+    }
+    this.theme = query === 'light' || query === 'dark' ? query : (saved === 'light' ? 'light' : 'dark')
     this.resolve()
   },
   methods: {
@@ -59,8 +67,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0a0c0f;
-  color: #8b98a6;
+  background: var(--sc-bg, #0a0c0f);
+  color: var(--sc-text-dim, #8b98a6);
   font-size: 13px;
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }

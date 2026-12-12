@@ -99,7 +99,7 @@ export default {
         padding: 7px 9px;
         border: 1px solid var(--sc-hair);
         border-radius: 3px;
-        background: #0d1116;
+        background: var(--sc-sunken);
         color: var(--sc-text-dim);
         font-size: 10px;
         line-height: 1.5;
@@ -107,7 +107,7 @@ export default {
         white-space: normal;
         text-align: left;
         z-index: 6;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 8px 20px var(--sc-shadow);
       }
 
       &:hover .bubble,
@@ -182,8 +182,8 @@ export default {
   }
 
   &.accent {
-    border-color: rgba(47, 203, 119, 0.28);
-    background: linear-gradient(180deg, rgba(47, 203, 119, 0.06), transparent 60%), var(--sc-panel);
+    border-color: var(--sc-accent-line);
+    background: linear-gradient(180deg, var(--sc-accent-soft), transparent 60%), var(--sc-panel);
   }
   &.danger .val {
     color: var(--sc-danger);

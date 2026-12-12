@@ -147,16 +147,16 @@
                 />
                 <text :x="trendChart.PL - 8" :y="tick.y + 3" text-anchor="end" class="tick">{{ tick.v }}</text>
               </g>
-              <path :d="trendChart.kwhPath" fill="none" stroke="#2FCB77" stroke-width="1.8" />
-              <path :d="trendChart.moneyPath" fill="none" stroke="#FFA94B" stroke-width="1.8" />
+              <path :d="trendChart.kwhPath" fill="none" stroke="var(--sc-chart-kwh)" stroke-width="1.8" />
+              <path :d="trendChart.moneyPath" fill="none" stroke="var(--sc-chart-money)" stroke-width="1.8" />
               <circle
                 v-for="(p, pi) in trendChart.kwhPoints"
                 :key="`k-${pi}`"
                 :cx="p.x"
                 :cy="p.y"
                 r="2.6"
-                fill="#0A0C0F"
-                stroke="#2FCB77"
+                fill="var(--sc-bg)"
+                stroke="var(--sc-chart-kwh)"
                 stroke-width="1.6"
               />
               <circle
@@ -165,8 +165,8 @@
                 :cx="p.x"
                 :cy="p.y"
                 r="2.6"
-                fill="#0A0C0F"
-                stroke="#FFA94B"
+                fill="var(--sc-bg)"
+                stroke="var(--sc-chart-money)"
                 stroke-width="1.6"
               />
               <!-- 日期画在 SVG 里，与数据点用同一个 x 公式，首尾也对齐 -->
@@ -186,7 +186,7 @@
                   :y1="trendChart.PT"
                   :x2="trendTip.xPoint"
                   :y2="trendChart.PT + trendChart.IH"
-                  stroke="var(--sc-accent)"
+                  stroke="var(--sc-chart-kwh)"
                   stroke-opacity="0.45"
                   stroke-dasharray="3 4"
                 />
@@ -194,16 +194,16 @@
                   :cx="trendTip.xPoint"
                   :cy="trendChart.kwhPoints[trendActive].y"
                   r="4"
-                  fill="#0A0C0F"
-                  stroke="#2FCB77"
+                  fill="var(--sc-bg)"
+                  stroke="var(--sc-chart-kwh)"
                   stroke-width="2"
                 />
                 <circle
                   :cx="trendTip.xPoint"
                   :cy="trendTip.moneyY"
                   r="4"
-                  fill="#0A0C0F"
-                  stroke="#FFA94B"
+                  fill="var(--sc-bg)"
+                  stroke="var(--sc-chart-money)"
                   stroke-width="2"
                 />
                 <rect
@@ -647,7 +647,7 @@ export default {
 	border: 1px solid var(--sc-hair-soft);
 	border-radius: 3px;
 	overflow: hidden;
-	background: #0c1218;
+	background: var(--sc-map-bg);
 }
 
 .stage-overlay {
@@ -689,11 +689,11 @@ export default {
 
 /* 玻璃面板：左右两侧半透明，中间完整露出地图 */
 .stage ::v-deep .panel {
-	background: rgba(9, 12, 16, 0.72);
+	background: var(--sc-glass);
 	backdrop-filter: blur(7px);
 	-webkit-backdrop-filter: blur(7px);
-	border-color: rgba(255, 255, 255, 0.09);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+	border-color: var(--sc-hair);
+	box-shadow: 0 12px 32px var(--sc-shadow);
 }
 
 .stage ::v-deep .left .panel {
@@ -718,7 +718,7 @@ export default {
 	display: flex;
 	gap: 22px;
 	padding: 8px 16px;
-	background: rgba(10, 12, 15, 0.78);
+	background: var(--sc-map-overlay);
 	border: 1px solid var(--sc-hair);
 	border-radius: 3px;
 	pointer-events: none;
@@ -762,7 +762,7 @@ export default {
 		}
 		&.warn {
 			/* 与 ScreenMap 的预警点同色（高饱和橙，深色地图上更清楚） */
-			background: #ff9f1c;
+			background: var(--sc-warn-map);
 		}
 		&.fault {
 			background: var(--sc-danger);
@@ -783,7 +783,7 @@ export default {
 	b {
 		font-size: 13px;
 		letter-spacing: 0.08em;
-		color: #d5dde5;
+		color: var(--sc-text);
 	}
 
 	span {
@@ -808,10 +808,10 @@ export default {
 	max-height: 84%;
 	display: flex;
 	flex-direction: column;
-	background: #0c1014;
+	background: var(--sc-panel);
 	border: 1px solid rgba(47, 203, 119, 0.3);
 	border-radius: 4px;
-	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+	box-shadow: 0 24px 64px var(--sc-shadow-lg);
 	overflow: hidden;
 }
 
@@ -897,7 +897,7 @@ export default {
 
 .sd-group {
 	border: 1px solid var(--sc-hair-soft);
-	background: rgba(255, 255, 255, 0.015);
+	background: var(--sc-fill-softer);
 	border-radius: 3px;
 	padding: 10px 12px;
 }
@@ -908,7 +908,7 @@ export default {
 	gap: 8px;
 	margin-bottom: 8px;
 	font-size: 12px;
-	color: #d5dde5;
+	color: var(--sc-text);
 
 	b {
 		font-family: var(--sc-mono);
@@ -929,7 +929,7 @@ export default {
 		padding: 6px 8px;
 		border: 1px solid var(--sc-hair-soft);
 		border-radius: 2px;
-		background: rgba(255, 255, 255, 0.03);
+		background: var(--sc-fill-soft);
 
 		span {
 			font-size: 10px;
@@ -967,7 +967,7 @@ export default {
 	gap: 8px;
 	margin-bottom: 6px;
 	font-size: 12px;
-	color: #d5dde5;
+	color: var(--sc-text);
 
 	em {
 		font-style: normal;
@@ -994,8 +994,8 @@ export default {
 }
 
 .sd-tip-box {
-	fill: #0d1116;
-	stroke: #2c3540;
+	fill: var(--sc-sunken);
+	stroke: var(--sc-hair);
 }
 
 .sd-tip-day {
@@ -1005,13 +1005,13 @@ export default {
 }
 
 .sd-tip-kwh {
-	fill: #2fcb77;
+	fill: var(--sc-chart-kwh);
 	font-size: 11px;
 	font-family: var(--sc-mono);
 }
 
 .sd-tip-money {
-	fill: #ffa94b;
+	fill: var(--sc-chart-money);
 	font-size: 11px;
 	font-family: var(--sc-mono);
 }
@@ -1032,10 +1032,10 @@ export default {
 		vertical-align: 3px;
 
 		&.kwh {
-			background: #2fcb77;
+			background: var(--sc-chart-kwh);
 		}
 		&.money {
-			background: #ffa94b;
+			background: var(--sc-chart-money);
 		}
 	}
 }
@@ -1058,7 +1058,7 @@ export default {
 	align-items: center;
 	gap: 10px;
 	padding: 7px 12px;
-	background: rgba(255, 255, 255, 0.03);
+	background: var(--sc-fill-soft);
 	border-bottom: 1px solid var(--sc-hair-soft);
 
 	b {
@@ -1089,7 +1089,7 @@ export default {
 	padding: 4px 8px;
 	border: 1px solid var(--sc-hair-soft);
 	border-radius: 2px;
-	background: #0d1116;
+	background: var(--sc-sunken);
 
 	b {
 		font-family: var(--sc-mono);
@@ -1106,8 +1106,8 @@ export default {
 	}
 
 	&.busy {
-		border-color: rgba(47, 203, 119, 0.5);
-		background: rgba(47, 203, 119, 0.12);
+		border-color: var(--sc-accent-line);
+		background: var(--sc-accent-soft);
 
 		b,
 		span {
@@ -1115,8 +1115,8 @@ export default {
 		}
 	}
 	&.fault {
-		border-color: rgba(255, 92, 61, 0.5);
-		background: rgba(255, 92, 61, 0.12);
+		border-color: var(--sc-danger-line);
+		background: var(--sc-danger-soft);
 
 		span {
 			color: var(--sc-danger);
@@ -1124,7 +1124,7 @@ export default {
 	}
 	&.off {
 		border-style: dashed;
-		border-color: #2c3540;
+		border-color: var(--sc-hair);
 
 		span {
 			color: var(--sc-text-mute);

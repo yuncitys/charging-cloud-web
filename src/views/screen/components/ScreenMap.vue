@@ -228,14 +228,14 @@ export default {
 .map-wrap {
   position: absolute;
   inset: 0;
-  background: #0c1218;
+  background: var(--sc-map-bg);
   overflow: hidden;
 }
 .map-tiles {
   position: absolute;
   inset: 0;
   /* 默认底图 → 深色：反色 + 色相旋转把蓝色水域转回蓝色 */
-  filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(1.05) saturate(0);
+  filter: var(--sc-map-filter);
 }
 .map-overlay {
   position: absolute;
@@ -255,7 +255,7 @@ export default {
     box-shadow: 0 0 0 6px rgba(47, 203, 119, 0.1);
   }
   &.warn {
-    background: #ff9f1c;
+    background: var(--sc-warn-map);
     box-shadow: 0 0 0 7px rgba(255, 159, 28, 0.18);
   }
   &.fault {
@@ -278,7 +278,7 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #0c1218;
+  background: var(--sc-map-bg);
   color: var(--sc-text-dim);
   font-size: 12px;
 
@@ -291,8 +291,8 @@ export default {
 .map-card {
   position: absolute;
   width: 214px;
-  background: #0d1116;
-  border: 1px solid rgba(47, 203, 119, 0.4);
+  background: var(--sc-panel);
+  border: 1px solid var(--sc-accent-line);
   border-radius: 3px;
   padding: 10px 12px;
   pointer-events: none;
@@ -323,7 +323,7 @@ export default {
   flex-direction: column;
   gap: 6px;
   padding: 9px 11px;
-  background: rgba(10, 12, 15, 0.78);
+  background: var(--sc-map-overlay);
   border: 1px solid var(--sc-hair);
   border-radius: 3px;
 
@@ -361,16 +361,16 @@ export default {
     vertical-align: 0;
 
     &.ok {
-      background: #2fcb77;
+      background: var(--sc-accent);
       box-shadow: 0 0 0 2px rgba(47, 203, 119, 0.25);
     }
     /* 零收入/掉量：用高饱和橙 + 光晕，深色地图上比原来的小黄点更容易辨认 */
     &.warn {
-      background: #ff9f1c;
+      background: var(--sc-warn-map);
       box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.28);
     }
     &.fault {
-      background: #ff5c3d;
+      background: var(--sc-danger);
       box-shadow: 0 0 0 2px rgba(255, 92, 61, 0.28);
     }
   }

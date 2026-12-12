@@ -1,5 +1,5 @@
 <template>
-  <div class="sc-shell">
+  <div class="sc-shell" :data-theme="theme">
     <Frame :width="1920" :height="1080">
       <div class="sc-screen">
         <aside class="rail">
@@ -42,6 +42,9 @@
                   {{ seg }}
                 </button>
               </div>
+              <button class="theme-toggle" type="button" @click="toggleTheme">
+                {{ theme === 'dark' ? 'LIGHT' : 'DARK' }}
+              </button>
               <div class="live"><span class="dot-live" />{{ liveText }}</div>
               <div class="clock">{{ clock }}<small>{{ dateText }}</small></div>
             </div>
@@ -79,7 +82,8 @@ export default {
     return {
       clock: '',
       dateText: '',
-      timer: null
+      timer: null,
+      theme: 'dark'
     }
   },
   computed: {
@@ -90,6 +94,21 @@ export default {
         hasPerm: perm => this.btnAuthen.permsVerifAuthention(perm),
         roleType: getLoginUserRoleTypeMin(this.$store.getters.adminUser)
       }).map(s => ({ key: s.key, label: s.label, icon: s.icon }))
+    }
+  },
+  created() {
+    const query = new URLSearchParams(window.location.search).get('theme')
+    let saved = null
+    try {
+      saved = window.localStorage.getItem('screen-theme')
+    } catch (e) {
+      saved = null
+    }
+    this.theme = query === 'light' || query === 'dark' ? query : (saved === 'light' ? 'light' : 'dark')
+    try {
+      window.localStorage.setItem('screen-theme', this.theme)
+    } catch (e) {
+      // 隐私模式/禁用 storage 时忽略，主题只在本次会话生效
     }
   },
   mounted() {
@@ -113,6 +132,17 @@ export default {
     },
     onSegment(seg) {
       this.$emit('segment', seg)
+    },
+    toggleTheme() {
+      this.theme = this.theme === 'dark' ? 'light' : 'dark'
+      try {
+        window.localStorage.setItem('screen-theme', this.theme)
+      } catch (e) {
+        // 忽略 storage 不可用
+      }
+      const url = new URL(window.location.href)
+      url.searchParams.set('theme', this.theme)
+      window.history.replaceState({}, '', url)
     }
   }
 }
@@ -125,7 +155,25 @@ export default {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #0a0c0f;
+  background: var(--sc-bg);
+}
+
+.theme-toggle {
+  appearance: none;
+  border: 1px solid var(--sc-hair);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sc-text-dim);
+  font-family: var(--sc-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 5px 8px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--sc-accent);
+    border-color: var(--sc-accent);
+  }
 }
 
 /* Frame 组件按 1920×1080 等比缩放，外层需要铺满视口 */

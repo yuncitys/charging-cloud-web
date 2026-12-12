@@ -37,7 +37,7 @@ export default {
 .kb-col {
 	border: 1px solid var(--sc-hair-soft);
 	border-radius: 2px;
-	background: #0d1116;
+	background: var(--sc-sunken);
 	display: flex;
 	flex-direction: column;
 	min-height: 0;

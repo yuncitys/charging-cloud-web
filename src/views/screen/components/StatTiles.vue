@@ -27,7 +27,7 @@ export default {
 	padding: 12px 14px 6px;
 
 	.tile {
-		background: #0d1116;
+		background: var(--sc-sunken);
 		border: 1px solid var(--sc-hair-soft);
 		border-radius: 2px;
 		padding: 10px;

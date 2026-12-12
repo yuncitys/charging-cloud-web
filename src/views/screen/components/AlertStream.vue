@@ -90,7 +90,7 @@ export default {
   }
   &.i {
     color: var(--sc-text-dim);
-    background: #161b21;
+    background: var(--sc-sunken);
     border: 1px solid var(--sc-hair);
   }
 }

@@ -62,7 +62,7 @@
             :y-ticks-config="hourlyScale.ticks"
             :axis-labels="hourAxisLabels"
             area
-            line-color="#FF5C3D"
+            line-color="var(--sc-danger)"
             :clickable="hourly.length > 1"
             :tip-titles="hourTitles"
             :tip-lines="alarmTipLines"

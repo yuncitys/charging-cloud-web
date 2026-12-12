@@ -8,7 +8,7 @@
         v-for="seg in segments"
         :key="seg.label"
         :class="{ dark: seg.dark }"
-        :style="{ width: seg.pct + '%', background: seg.color }"
+        :style="{ width: seg.pct + '%', background: seg.color, color: textColor(seg) }"
       >{{ seg.pct >= 9 ? seg.pct + '%' : '' }}</div>
     </div>
     <div class="rows">
@@ -33,6 +33,18 @@ export default {
     totalLabel: { type: String, default: '用户实付合计' },
     total: { type: String, default: '' },
     segments: { type: Array, default: () => [] }
+  },
+  methods: {
+    /** 深色底用白字、亮色底（黄/浅蓝）用深字，避免浅色主题下看不清 */
+    textColor(seg) {
+      const hex = String(seg.color || '').replace('#', '')
+      if (!/^[0-9a-fA-F]{6}$/.test(hex)) return 'var(--sc-on-accent)'
+      const r = parseInt(hex.slice(0, 2), 16)
+      const g = parseInt(hex.slice(2, 4), 16)
+      const b = parseInt(hex.slice(4, 6), 16)
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+      return luminance > 0.62 ? '#0a0c0f' : 'var(--sc-on-accent)'
+    }
   }
 }
 </script>
@@ -73,10 +85,9 @@ export default {
 			justify-content: center;
 			font-family: var(--sc-mono);
 			font-size: 10px;
-			color: #0a0c0f;
 
 			&.dark {
-				color: #a9b4c0;
+				color: var(--sc-text-dim);
 			}
 		}
 	}

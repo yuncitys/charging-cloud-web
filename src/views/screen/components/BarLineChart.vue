@@ -40,7 +40,7 @@
           stroke-dasharray="2 4"
         />
         <g>
-          <rect :x="markX" :y="PT + 6" width="118" height="48" rx="3" fill="#0D1116" stroke="#2C3540" />
+          <rect :x="markX" :y="PT + 6" width="118" height="48" rx="3" fill="var(--sc-sunken)" stroke="var(--sc-hair)" />
           <text :x="markX + 10" :y="PT + 22" class="tip-dim">{{ markTitle }}</text>
           <text :x="markX + 10" :y="PT + 36" class="tip-val">{{ markValue }}</text>
           <text :x="markX + 10" :y="PT + 49" class="tip-sub">{{ markSub }}</text>
@@ -63,7 +63,7 @@
           :cx="tip.xPoint"
           :cy="c.y"
           r="3.6"
-          fill="#0A0C0F"
+          fill="var(--sc-bg)"
           :stroke="c.color"
           stroke-width="2"
         />
@@ -73,8 +73,8 @@
           :width="tip.width"
           :height="tip.height"
           rx="3"
-          fill="#0D1116"
-          stroke="#2C3540"
+          fill="var(--sc-sunken)"
+          stroke="var(--sc-hair)"
         />
         <text :x="tip.x + 10" :y="tip.y + 16" class="tip-dim">{{ tip.title }}</text>
         <text
@@ -313,7 +313,7 @@ export default {
 	.axis {
 		font-family: var(--sc-mono);
 		font-size: 9px;
-		fill: #4a5563;
+		fill: var(--sc-text-mute);
 	}
 	.tip-dim {
 		font-family: var(--sc-mono);
@@ -332,10 +332,10 @@ export default {
 		fill: var(--sc-info);
 	}
 	.tip-val.accent {
-		fill: #2fcb77;
+		fill: var(--sc-accent);
 	}
 	.tip-val.info {
-		fill: #5ea9ff;
+		fill: var(--sc-info);
 	}
 }
 .blc-legend {

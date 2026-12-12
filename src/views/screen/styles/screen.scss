@@ -16,16 +16,74 @@
   --sc-warn: #ffc24b;
   --sc-warn-soft: rgba(255, 194, 75, 0.13);
   --sc-info: #5ea9ff;
+  --sc-rail: #07090c;
+  --sc-sunken: #0d1116;
+  --sc-on-accent: #0a0c0f;
+  --sc-grid: rgba(255, 255, 255, 0.018);
+  --sc-glass: rgba(9, 12, 16, 0.72);
+  --sc-fill-soft: rgba(255, 255, 255, 0.03);
+  --sc-fill-softer: rgba(255, 255, 255, 0.015);
+  --sc-shadow: rgba(0, 0, 0, 0.45);
+  --sc-shadow-lg: rgba(0, 0, 0, 0.62);
+  --sc-map-bg: #0c1218;
+  --sc-map-overlay: rgba(10, 12, 15, 0.78);
+  --sc-map-filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(1.05) saturate(0);
+  --sc-warn-map: #ff9f1c;
+  --sc-chart-kwh: #2fcb77;
+  --sc-chart-money: #ffa94b;
+  --sc-accent-line: rgba(47, 203, 119, 0.35);
+  --sc-danger-line: rgba(255, 92, 61, 0.35);
+  --sc-warn-line: rgba(255, 194, 75, 0.32);
+  --sc-glass-border: rgba(255, 255, 255, 0.09);
   --sc-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
   --sc-cn: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* Light 主题：只覆盖 token，组件继续读 var(--sc-*) */
+.sc-shell[data-theme="light"] {
+  --sc-bg: #eef3f8;
+  --sc-panel: #ffffff;
+  --sc-panel-hi: #f5f8fb;
+  --sc-hair: #c8d4e1;
+  --sc-hair-soft: #e1e9f1;
+  --sc-text: #1b2a3a;
+  --sc-text-dim: #526579;
+  --sc-text-mute: #6b7c8f;
+  --sc-accent: #14965a;
+  --sc-accent-hi: #0e7d49;
+  --sc-accent-soft: rgba(20, 150, 90, 0.12);
+  --sc-danger: #d93a1f;
+  --sc-danger-soft: rgba(217, 58, 31, 0.12);
+  --sc-warn: #a86f00;
+  --sc-warn-soft: rgba(168, 111, 0, 0.12);
+  --sc-info: #2d7fd3;
+  --sc-rail: #ffffff;
+  --sc-sunken: #f0f4f8;
+  --sc-on-accent: #ffffff;
+  --sc-grid: rgba(30, 50, 70, 0.045);
+  --sc-glass: rgba(255, 255, 255, 0.96);
+  --sc-fill-soft: rgba(30, 50, 70, 0.045);
+  --sc-fill-softer: rgba(30, 50, 70, 0.025);
+  --sc-shadow: rgba(20, 40, 60, 0.16);
+  --sc-shadow-lg: rgba(20, 40, 60, 0.22);
+  --sc-map-bg: #e7eef5;
+  --sc-map-overlay: rgba(255, 255, 255, 0.88);
+  --sc-map-filter: none;
+  --sc-warn-map: #d98200;
+  --sc-chart-kwh: #14965a;
+  --sc-chart-money: #c46a00;
+  --sc-accent-line: rgba(20, 150, 90, 0.38);
+  --sc-danger-line: rgba(217, 58, 31, 0.35);
+  --sc-warn-line: rgba(168, 111, 0, 0.35);
+  --sc-glass-border: rgba(30, 50, 70, 0.12);
 }
 
 .sc-screen {
   width: 100%;
   height: 100%;
   background-color: var(--sc-bg);
-  background-image: linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-image: linear-gradient(var(--sc-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sc-grid) 1px, transparent 1px);
   background-size: 48px 48px;
   color: var(--sc-text);
   font-family: var(--sc-cn);
@@ -47,7 +105,7 @@
     width: 84px;
     flex: 0 0 84px;
     height: 100%;
-    background: #07090c;
+    background: var(--sc-rail);
     border-right: 1px solid var(--sc-hair-soft);
     display: flex;
     flex-direction: column;
@@ -59,7 +117,7 @@
       height: 36px;
       border-radius: 3px;
       background: var(--sc-accent);
-      color: #0a0c0f;
+      color: var(--sc-on-accent);
       font-family: var(--sc-mono);
       font-weight: 700;
       font-size: 15px;
@@ -213,7 +271,7 @@
       }
       &.on {
         background: var(--sc-accent);
-        color: #0a0c0f;
+        color: var(--sc-on-accent);
         font-weight: 600;
       }
     }
@@ -282,7 +340,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #d5dde5;
+    color: var(--sc-text);
 
     &::before {
       content: '';
@@ -315,17 +373,17 @@
 
     &.lime {
       color: var(--sc-accent);
-      border-color: rgba(47, 203, 119, 0.35);
+      border-color: var(--sc-accent-line);
       background: var(--sc-accent-soft);
     }
     &.red {
       color: var(--sc-danger);
-      border-color: rgba(255, 92, 61, 0.35);
+      border-color: var(--sc-danger-line);
       background: var(--sc-danger-soft);
     }
     &.amber {
       color: var(--sc-warn);
-      border-color: rgba(255, 194, 75, 0.32);
+      border-color: var(--sc-warn-line);
       background: var(--sc-warn-soft);
     }
   }
