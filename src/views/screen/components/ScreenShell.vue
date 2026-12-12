@@ -2,25 +2,6 @@
   <div class="sc-shell" :data-theme="theme">
     <Frame :width="1920" :height="1080">
       <div class="sc-screen">
-        <aside class="rail">
-          <div class="brand">S</div>
-          <div class="rail-div" />
-          <nav class="nav">
-            <div
-              v-for="item in screens"
-              :key="item.key"
-              :class="['nav-item', { on: item.key === active }]"
-              @click="go(item)"
-            >
-              <svg viewBox="0 0 24 24" v-html="item.icon" />
-              <span>{{ item.label }}</span>
-            </div>
-          </nav>
-          <div class="rail-foot">
-            <div class="avatar">{{ avatarText }}</div>
-          </div>
-        </aside>
-
         <div class="main">
           <header class="topbar">
             <div class="left">
@@ -42,7 +23,10 @@
                   {{ seg }}
                 </button>
               </div>
-              <button class="theme-toggle" type="button" @click="toggleTheme">
+              <button class="screen-btn" type="button" @click="toggleFullscreen">
+                {{ isFullscreen ? '退出全屏' : '全屏' }}
+              </button>
+              <button class="screen-btn" type="button" @click="toggleTheme">
                 {{ theme === 'dark' ? 'LIGHT' : 'DARK' }}
               </button>
               <div class="live"><span class="dot-live" />{{ liveText }}</div>
@@ -58,8 +42,6 @@
 
 <script>
 import Frame from '@/components/Common/Frame'
-import { resolveScreens, SCREEN_ALL_PERM } from '../screens'
-import { getLoginUserRoleTypeMin } from '@/utils/adminRoleTypeOptions'
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -67,33 +49,21 @@ export default {
   name: 'ScreenShell',
   components: { Frame },
   props: {
-    /** 当前屏 key，对应 SCREENS */
-    active: { type: String, required: true },
     title: { type: String, default: '' },
     en: { type: String, default: '' },
     meta: { type: String, default: '' },
     /** 时间区间切换，如 ['今日','近 7 天','近 30 天'] */
     segments: { type: Array, default: () => [] },
     activeSegment: { type: String, default: '' },
-    liveText: { type: String, default: '实时同步' },
-    avatarText: { type: String, default: '管' }
+    liveText: { type: String, default: '实时同步' }
   },
   data() {
     return {
       clock: '',
       dateText: '',
       timer: null,
-      theme: 'dark'
-    }
-  },
-  computed: {
-    /** 左栏只显示当前账号有权进入的屏：否则点进没权限的屏会被路由守卫打到 /401 */
-    screens() {
-      return resolveScreens({
-        hasAll: this.btnAuthen.permsVerifAuthention(SCREEN_ALL_PERM),
-        hasPerm: perm => this.btnAuthen.permsVerifAuthention(perm),
-        roleType: getLoginUserRoleTypeMin(this.$store.getters.adminUser)
-      }).map(s => ({ key: s.key, label: s.label, icon: s.icon }))
+      theme: 'dark',
+      isFullscreen: false
     }
   },
   created() {
@@ -114,9 +84,14 @@ export default {
   mounted() {
     this.tick()
     this.timer = setInterval(this.tick, 1000)
+    document.addEventListener('fullscreenchange', this.syncFullscreen)
+    document.addEventListener('webkitfullscreenchange', this.syncFullscreen)
+    this.syncFullscreen()
   },
   beforeDestroy() {
     if (this.timer) clearInterval(this.timer)
+    document.removeEventListener('fullscreenchange', this.syncFullscreen)
+    document.removeEventListener('webkitfullscreenchange', this.syncFullscreen)
   },
   methods: {
     tick() {
@@ -125,13 +100,24 @@ export default {
       this.clock = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
       this.dateText = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${WEEK[d.getDay()]}`
     },
-    go(item) {
-      if (item.key === this.active) return
-      this.$emit('switch', item.key)
-      this.$router.push(`/screen/${item.key}`).catch(() => {})
-    },
     onSegment(seg) {
       this.$emit('segment', seg)
+    },
+    syncFullscreen() {
+      this.isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+    },
+    async toggleFullscreen() {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen())
+        } else {
+          const el = document.documentElement
+          await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen())
+        }
+      } catch (e) {
+        // 浏览器拒绝全屏（如 iframe/权限）时保持原状
+      }
+      this.syncFullscreen()
     },
     toggleTheme() {
       this.theme = this.theme === 'dark' ? 'light' : 'dark'
@@ -158,7 +144,7 @@ export default {
   background: var(--sc-bg);
 }
 
-.theme-toggle {
+.screen-btn {
   appearance: none;
   border: 1px solid var(--sc-hair);
   border-radius: 3px;

@@ -1,6 +1,5 @@
 <template>
   <ScreenShell
-    active="finance"
     title="收益结算"
     en="settlement &amp; revenue"
     :meta="`${asOf} · 近 30 天用户实付口径`"

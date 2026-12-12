@@ -1,6 +1,5 @@
 <template>
   <ScreenShell
-    active="ops"
     live-text="轮询同步"
     title="运维值班"
     en="ops duty · 7×24"

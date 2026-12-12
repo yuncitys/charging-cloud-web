@@ -1,6 +1,5 @@
 <template>
   <ScreenShell
-    active="merchant"
     title="商户经营"
     en="merchant operations"
     :meta="`${kpi[0] ? kpi[0].value : '--'} MERCHANTS`"

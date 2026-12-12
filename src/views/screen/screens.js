@@ -5,7 +5,7 @@
  *   1. 加一条 { key, label, icon, perm, loader }（perm 必需，单测会断言）
  *   2. 路由 /screen/:key 会自动按 key 找到 loader
  *   3. 权限放行路径由 routePermission 从这里读取（见 SCREEN_GATED_PATHS / SCREEN_PERM_PATHS）
- *   4. 可见性用 resolveScreens / resolveScreenEntries，顶栏下拉与屏内 rail 共用同一口径
+ *   4. 可见性用 resolveScreens / resolveScreenEntries，顶栏下拉与屏清单共用同一口径
  *
  * 注意：key 一旦上线就被外部链接引用，不要改名。
  */
@@ -60,8 +60,8 @@ export const SCREEN_ALL_PERM = ':web:largeScreen:openWatch'
 export const STATION_ROLE_TYPE = 4
 
 /**
- * 当前用户可切到的屏：顶栏下拉（topSidebar）与屏内左栏（ScreenShell）共用，
- * 避免两处口径不一致——rail 里露出没权限的屏，点进去会被路由守卫打到 /401。
+ * 当前用户可切到的屏：顶栏下拉（topSidebar）与屏清单共用，
+ * 避免两处口径不一致——下拉里露出没权限的屏，点进去会被路由守卫打到 /401。
  *
  * @param {{ hasAll?: boolean, hasPerm?: (perm: string) => boolean, roleType?: number }} ctx
  */

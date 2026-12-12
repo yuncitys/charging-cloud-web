@@ -1,6 +1,5 @@
 <template>
   <ScreenShell
-    active="station"
     :live-text="streamConnected ? '实时推送' : '轮询同步'"
     title="电站运营"
     en="station operations"
