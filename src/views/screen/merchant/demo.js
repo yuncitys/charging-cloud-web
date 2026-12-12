@@ -66,8 +66,8 @@ export const composition = {
   centerLabel: '出账合计',
   pay: [
     { name: '微信支付', amount: '¥ 802,140', pct: '63.7%' },
-    { name: '支付宝', amount: '¥ 279,940', pct: '22.2%' },
-    { name: '账户余额', amount: '¥ 123,320', pct: '9.8%' },
+    { name: '支付宝支付', amount: '¥ 279,940', pct: '22.2%' },
+    { name: '个人钱包', amount: '¥ 123,320', pct: '9.8%' },
     { name: '互联互通', amount: '¥ 53,960', pct: '4.3%' }
   ]
 }
@@ -110,8 +110,8 @@ export const health = {
     { label: '掉量', value: '3 家', pct: 16, color: '#FFC24B' }
   ],
   tiles: [
-    { label: '商户总数', value: '18', meta: '当日有站点数据' },
-    { label: '零收入', value: '3', meta: '当日收入为 0', tone: 'bad' },
+    { label: '商户总数', value: '18', meta: '近 30 天有站点数据' },
+    { label: '零收入', value: '3', meta: '近 30 天收入为 0', tone: 'bad' },
     { label: '掉量', value: '3', meta: '触发掉量标记', tone: 'bad' },
     { label: '正常', value: '12', meta: '有收入且未掉量' }
   ]

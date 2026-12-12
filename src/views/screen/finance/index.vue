@@ -40,7 +40,7 @@
           :size="148"
         />
         <div class="pay-head"><span>支付渠道</span><span class="mono">金额 / 占比</span></div>
-        <DataTable :columns="payColumns" :rows="composition.pay" />
+        <DataTable :columns="payColumns" :rows="composition.pay" scrollable max-height="150px" />
       </ScreenPanel>
 
       <!-- 分账构成 -->

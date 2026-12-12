@@ -5,7 +5,7 @@
     :demo="demoText"
     title="运维值班"
     en="ops duty · 7×24"
-    :meta="`值班 ${dutyName} · ${dutyShift}`"
+    meta="7×24 值守"
   >
     <section class="kpis">
       <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
@@ -31,7 +31,7 @@
       </ScreenPanel>
 
       <!-- 超时 / 高风险工单 -->
-      <ScreenPanel title="超时 / 高风险工单" meta="SLA 4h">
+      <ScreenPanel title="超时 / 高风险工单" meta="SLA 24h">
         <BarList :rows="slaRows" />
       </ScreenPanel>
 
@@ -117,8 +117,6 @@ export default {
   },
   data() {
     return {
-      dutyName: '张伟',
-      dutyShift: '早班 08:00-20:00',
       demoEndpoints: [],
       kpi: demo.kpi,
       stations: demo.stations,

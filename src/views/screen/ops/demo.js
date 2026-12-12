@@ -6,7 +6,7 @@ export const kpi = [
   { label: '设备在线率', en: 'ONLINE', value: '98.0', unit: '%', delta: '▲ 0.6pt', deltaTone: 'up', sub: '1,842 / 1,879 把', accent: true, spark: [96, 97, 97.5, 98, 97.2, 98.4, 98] },
   { label: '故障枪', en: 'FAULT GUNS', value: '37', unit: '把', delta: '▲ 5', deltaTone: 'down', sub: '涉及 6 个站点', danger: true, spark: [18, 21, 26, 31, 28, 34, 37] },
   { label: '待处理工单', en: 'OPEN TICKETS', value: '12', unit: '单', delta: '待派 5', deltaTone: 'warn', sub: '处理中 7', spark: [16, 15, 14, 13, 15, 13, 12] },
-  { label: '超时工单', en: 'OVERDUE', value: '2', unit: '单', delta: '最长 6.4h', deltaTone: 'down', sub: 'SLA 4h', danger: true, spark: [1, 1, 0, 1, 2, 1, 2] },
+  { label: '超时工单', en: 'OVERDUE', value: '2', unit: '单', delta: '最长 26.4h', deltaTone: 'down', sub: 'SLA 24h', danger: true, spark: [1, 1, 0, 1, 2, 1, 2] },
   { label: '平均处理时长', en: 'MTTR', value: '2.4', unit: 'h', delta: '▼ 0.5h', deltaTone: 'up', sub: '较上周', spark: [3.4, 3.2, 3.0, 2.9, 2.7, 2.6, 2.4] },
   { label: '最近 24H 告警', en: 'ALARMS', value: '46', unit: '条', delta: '故障 17', deltaTone: 'warn', sub: '预警 21 · 信息 8', spark: [6, 12, 18, 24, 28, 32, 38, 41, 44, 46] }
 ]
@@ -22,7 +22,7 @@ export const stations = [
     card: [
       { label: '故障枪', value: '8 / 8', tone: 'danger' },
       { label: '待处理工单', value: '3' },
-      { label: '持续时长', value: '6.4h' },
+      { label: '持续时长', value: '26.4h' },
       { label: '状态', value: '超时', tone: 'danger' }
     ] },
   { id: 1408, name: '福永物流园站', lng: 113.75, lat: 22.6, level: 'warn', guns: 10, faults: 2 },
@@ -33,7 +33,7 @@ export const stations = [
     card: [
       { label: '故障枪', value: '7', tone: 'danger' },
       { label: '待处理工单', value: '2' },
-      { label: '持续时长', value: '5.1h' },
+      { label: '持续时长', value: '25.1h' },
       { label: '状态', value: '超时', tone: 'danger' }
     ] },
   { id: 1413, name: '沙井中心站', lng: 113.82, lat: 22.73, level: 'ok', guns: 10, faults: 0 },
@@ -47,7 +47,7 @@ export const mapStats = [
 ]
 
 export const alerts = [
-  { time: '12:03', level: 'f', parts: [{ text: '龙华民治站', em: true }, { text: ' ' }, { text: '#A03 枪', em: true }, { text: ' 上报急停' }], meta: '工单 WO-0412 待派单 · 已超时 6.4h' },
+  { time: '12:03', level: 'f', parts: [{ text: '龙华民治站', em: true }, { text: ' ' }, { text: '#A03 枪', em: true }, { text: ' 上报急停' }], meta: '工单 WO-0412 待派单 · 已超时 26.4h' },
   { time: '11:58', level: 'f', parts: [{ text: '龙岗大运站', em: true }, { text: ' 7 把枪同时离线，疑似网关断连' }], meta: '已通知运维 · 未派单' },
   { time: '11:41', level: 'f', parts: [{ text: '龙岗大运站', em: true }, { text: ' ' }, { text: '#B02 枪', em: true }, { text: ' 通信超时 6 次 / 10min' }], meta: '最近心跳 11:35' },
   { time: '11:20', level: 'w', parts: [{ text: '宝安测试电单车站', em: true }, { text: ' 在线率 62.5%，低于阈值 80%' }], meta: '8 枪中 3 枪离线' },
@@ -62,7 +62,7 @@ export const tickets = {
       title: '待派单',
       count: 5,
       cards: [
-        { title: '龙华民治站 #A03 急停', meta: 'WO-0412 · 超时 6.4h', tone: 'f' },
+        { title: '龙华民治站 #A03 急停', meta: 'WO-0412 · 超时 26.4h', tone: 'f' },
         { title: '龙岗大运站 7 枪断连', meta: 'WO-0418 · 超时 5.1h', tone: 'f' },
         { title: '观澜站 #A11 计量异常', meta: 'WO-0421' },
         { title: '坪山站 #B04 离线', meta: 'WO-0424' },
@@ -101,13 +101,13 @@ export const tickets = {
 
 export const sla = {
   rows: [
-    { label: '龙华民治站', meta: '#A03 急停 · WO-0412', display: '6.4h', pct: 100, tone: 'red' },
-    { label: '龙岗大运站', meta: '7 枪网关断连 · WO-0418', display: '5.1h', pct: 80, tone: 'red' },
-    { label: '观澜站', meta: '#A11 计量异常 · WO-0421', display: '3.2h', pct: 50, tone: 'warn' },
-    { label: '龙华民治站', meta: '#A11 计量模块 · WO-0426', display: '2.6h', pct: 40, tone: 'warn' },
-    { label: '福永物流园站', meta: '#B07 通信超时 · WO-0430', display: '1.8h', pct: 28, tone: 'warn' },
-    { label: '沙井中心站', meta: '#A02 通信中断 · WO-0433', display: '1.2h', pct: 19, tone: 'warn' },
-    { label: '南山科技园站', meta: '#A08 离线 · WO-0435', display: '0.6h', pct: 10, tone: 'warn' }
+    { label: '龙华民治站', meta: '#A03 急停 · WO-0412', display: '26.4h', pct: 100, tone: 'red' },
+    { label: '龙岗大运站', meta: '7 枪网关断连 · WO-0418', display: '25.1h', pct: 95, tone: 'red' },
+    { label: '观澜站', meta: '#A11 计量异常 · WO-0421', display: '3.2h', pct: 13, tone: 'warn' },
+    { label: '龙华民治站', meta: '#A11 计量模块 · WO-0426', display: '2.6h', pct: 11, tone: 'warn' },
+    { label: '福永物流园站', meta: '#B07 通信超时 · WO-0430', display: '1.8h', pct: 8, tone: 'warn' },
+    { label: '沙井中心站', meta: '#A02 通信中断 · WO-0433', display: '1.2h', pct: 5, tone: 'warn' },
+    { label: '南山科技园站', meta: '#A08 离线 · WO-0435', display: '0.6h', pct: 3, tone: 'warn' }
   ]
 }
 

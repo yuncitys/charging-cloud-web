@@ -54,7 +54,7 @@
           :center-label="composition.centerLabel"
         />
         <div class="pay-head"><span>支付渠道</span><span class="mono">金额 / 占比</span></div>
-        <DataTable :columns="payColumns" :rows="composition.pay" />
+        <DataTable :columns="payColumns" :rows="composition.pay" scrollable max-height="150px" />
       </ScreenPanel>
 
       <!-- 充电用户增长 -->
@@ -88,7 +88,7 @@
       </ScreenPanel>
 
       <!-- 经营健康 -->
-      <ScreenPanel title="经营健康" meta="当日">
+      <ScreenPanel title="经营健康" meta="近 30 天">
         <DonutChart
           :data="health.donut"
           :size="148"

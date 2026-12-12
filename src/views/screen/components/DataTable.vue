@@ -1,5 +1,5 @@
 <template>
-  <div class="dt">
+  <div :class="['dt', { scrollable }]" :style="scrollable ? { maxHeight } : null">
     <div class="dt-row th" :style="gridStyle">
       <span
         v-for="col in columns"
@@ -36,7 +36,10 @@ export default {
   name: 'DataTable',
   props: {
     columns: { type: Array, default: () => [] },
-    rows: { type: Array, default: () => [] }
+    rows: { type: Array, default: () => [] },
+    /** 行数可能超出面板时开启内部滚动 */
+    scrollable: { type: Boolean, default: false },
+    maxHeight: { type: String, default: '150px' }
   },
   computed: {
     gridStyle() {
@@ -60,6 +63,18 @@ export default {
 	flex-direction: column;
 	padding: 2px 14px 8px;
 	overflow: hidden;
+
+	&.scrollable {
+		overflow-y: auto;
+
+		&::-webkit-scrollbar {
+			width: 4px;
+		}
+		&::-webkit-scrollbar-thumb {
+			background: var(--sc-hair);
+			border-radius: 2px;
+		}
+	}
 }
 .dt-row {
 	display: grid;
@@ -73,6 +88,10 @@ export default {
 		border-bottom: 0;
 	}
 	&.th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--sc-panel);
 		font-size: 10px;
 		color: var(--sc-text-mute);
 		letter-spacing: 0.08em;

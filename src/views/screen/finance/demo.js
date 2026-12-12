@@ -43,8 +43,8 @@ export const composition = {
   centerLabel: '用户实付',
   pay: [
     { name: '微信支付', amount: '¥ 802,140', pct: '62.4%' },
-    { name: '支付宝', amount: '¥ 279,940', pct: '21.8%' },
-    { name: '账户余额', amount: '¥ 123,320', pct: '9.6%' },
+    { name: '支付宝支付', amount: '¥ 279,940', pct: '21.8%' },
+    { name: '个人钱包', amount: '¥ 123,320', pct: '9.6%' },
     { name: '互联互通', amount: '¥ 53,960', pct: '4.2%' }
   ]
 }
