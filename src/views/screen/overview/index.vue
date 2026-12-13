@@ -36,8 +36,8 @@
       <ScreenPanel class="p-device" title="平台设备总览" meta="按数量">
         <DonutChart
           :data="deviceDonut"
-          :size="190"
-          :thickness="22"
+          :size="240"
+          :thickness="24"
           :center-value="String(deviceTotal)"
           center-label="合计"
         />
@@ -216,7 +216,7 @@ export default {
         maxBar: this.niceMax(maxAmount),
         maxLine: this.niceMax(maxOrders),
         axisLabels: this.pickLabels(days, labelCount),
-        tipTitles: days.map(day => String(day).slice(5))
+        tipTitles: days.map(day => this.formatDay(day))
       }
     },
     dailyTipLines(index) {
@@ -244,11 +244,16 @@ export default {
       const steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
       return Math.max(10, (steps.find(step => n <= step) || 10) * exp)
     },
+    formatDay(day) {
+      const value = String(day || '')
+      // getCurve 返回 12.07，站维接口是 2026-12-07，两种都兼容
+      return value.includes('-') ? value.slice(5) : value
+    },
     pickLabels(days, count) {
       if (!days.length) return []
-      if (days.length <= count) return days.map(day => String(day).slice(5))
+      if (days.length <= count) return days.map(day => this.formatDay(day))
       const step = (days.length - 1) / (count - 1)
-      return Array.from({ length: count }, (_, index) => String(days[Math.round(index * step)]).slice(5))
+      return Array.from({ length: count }, (_, index) => this.formatDay(days[Math.round(index * step)]))
     },
     formatAmount(value) {
       const number = Number(String(value == null ? 0 : value).replace(/,/g, ''))
@@ -295,6 +300,10 @@ export default {
 .overview-grid > .p-map { grid-area: map; }
 .overview-grid > .p-device { grid-area: device; }
 .overview-grid > .p-rank { grid-area: rank; }
+.p-device ::v-deep .donut-wrap {
+	height: 100%;
+	justify-content: center;
+}
 ::v-deep .rank-row {
 	padding: 2px 0;
 }

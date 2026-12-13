@@ -41,6 +41,7 @@ export default {
       values: [],
       selectedCity: '',
       selectedCount: 0,
+      spotlightTimer: null,
       destroyed: false
     }
   },
@@ -60,6 +61,7 @@ export default {
   },
   beforeDestroy() {
     this.destroyed = true
+    this.stopSpotlight()
     window.removeEventListener('resize', this.resize)
     if (this.chart) {
       this.chart.off('click')
@@ -110,10 +112,12 @@ export default {
       if (this.level === 'country') {
         const province = this.toProvinceFullName(params.name)
         if (!province || !echarts.getMap(province)) return
+        this.stopSpotlight()
         this.loadProvince(province)
         return
       }
       // 省级：点击城市显示该市设备总数
+      this.stopSpotlight()
       this.selectedCity = params.name
       this.selectedCount = Number(params.value) || 0
     },
@@ -201,6 +205,28 @@ export default {
           data: seriesData
         }]
       }, true)
+      this.startSpotlight()
+    },
+    startSpotlight() {
+      this.stopSpotlight()
+      if (!this.chart) return
+      const map = echarts.getMap(this.mapName)
+      const geoJson = map && (map.geoJson || map.geoJSON)
+      const features = geoJson && geoJson.features
+      const names = (features || [])
+        .map(feature => feature && feature.properties && feature.properties.name)
+        .filter(Boolean)
+      if (!names.length) return
+      this.spotlightTimer = setInterval(() => {
+        if (document.hidden) return
+        const name = names[Math.floor(Math.random() * names.length)]
+        this.chart.dispatchAction({ type: 'downplay', seriesIndex: 0 })
+        this.chart.dispatchAction({ type: 'highlight', seriesIndex: 0, name })
+      }, 5000)
+    },
+    stopSpotlight() {
+      if (this.spotlightTimer) clearInterval(this.spotlightTimer)
+      this.spotlightTimer = null
     },
     resize() {
       if (this.chart) this.chart.resize()
