@@ -22,10 +22,10 @@ describe('routePermission public paths', () => {
 describe('routePermission 多维度大屏', () => {
   const button = perms => ({ menuType: 2, perms })
 
-  it('粗粒度 openWatch 同时放行平台总览与四块屏', () => {
-    const allowed = collectAllowedHrefs([button(':web:largeScreen:openWatch')])
-    ;['/largeScreen', '/screen/station', '/screen/merchant', '/screen/ops', '/screen/finance']
-      .forEach(path => expect(allowed.has(path)).toBe(true))
+  it('平台总览权限只放行 /largeScreen，四块屏各自授权', () => {
+    const allowed = collectAllowedHrefs([button(':web:largeScreen:overview')])
+    expect(allowed.has('/largeScreen')).toBe(true)
+    expect(allowed.has('/screen/station')).toBe(false)
   })
 
   it('单屏权限只放行对应那一个屏', () => {
@@ -45,10 +45,11 @@ describe('screens 可见性（顶栏下拉与屏内 rail 共用）', () => {
     expect(new Set(perms).size).toBe(perms.length)
   })
 
-  it('老角色只有 openWatch 时四块屏与平台总览入口都在', () => {
-    const keys = resolveScreens({ hasAll: true }).map(screen => screen.key)
+  it('拥有四块屏权限时入口齐全', () => {
+    const all = perm => ['station', 'merchant', 'ops', 'finance'].some(key => perm === `:web:largeScreen:${key}`)
+    const keys = resolveScreens({ hasPerm: all }).map(screen => screen.key)
     expect(keys).toEqual(['station', 'merchant', 'ops', 'finance'])
-    const paths = resolveScreenEntries({ hasAll: true }).map(item => item.path)
+    const paths = resolveScreenEntries({ hasPerm: all }).map(item => item.path)
     expect(paths).toEqual(['/screen/station', '/screen/merchant', '/screen/ops', '/screen/finance'])
   })
 
@@ -59,7 +60,8 @@ describe('screens 可见性（顶栏下拉与屏内 rail 共用）', () => {
   })
 
   it('站点管理员看不到商户与财务', () => {
-    expect(resolveScreens({ hasAll: true, roleType: STATION_ROLE_TYPE }).map(s => s.key))
+    const stationOps = perm => [':web:largeScreen:station', ':web:largeScreen:ops'].includes(perm)
+    expect(resolveScreens({ hasPerm: stationOps, roleType: STATION_ROLE_TYPE }).map(s => s.key))
       .toEqual(['station', 'ops'])
     expect(resolveScreens({
       hasPerm: only(':web:largeScreen:station'),

@@ -47,12 +47,12 @@
             </el-tooltip>
           </div>
           <el-dropdown-menu slot="dropdown" class="screen-dropdown-menu">
-            <el-dropdown-item v-if="hasAllScreenPerm && isPlatformRole" command="/largeScreen">平台总览</el-dropdown-item>
+            <el-dropdown-item v-if="hasOverviewPerm && isPlatformRole" command="/largeScreen">平台总览</el-dropdown-item>
             <el-dropdown-item
               v-for="(item, index) in screenEntries"
               :key="item.path"
               :command="item.path"
-              :divided="hasAllScreenPerm && isPlatformRole && index === 0"
+              :divided="hasOverviewPerm && isPlatformRole && index === 0"
             >{{ item.label }}</el-dropdown-item>
           </el-dropdown-menu>
         </el-dropdown>
@@ -116,7 +116,7 @@ import {
   logout
 } from '@/api/user'
 import { findFirstLeafHref, findTopMenuByPath, getNavChildren } from '@/utils/menuNav'
-import { resolveScreenEntries, SCREEN_ALL_PERM } from '@/views/screen/screens'
+import { resolveScreenEntries, OVERVIEW_PERM } from '@/views/screen/screens'
 import { getLoginUserRoleTypeMin } from '@/utils/adminRoleTypeOptions'
 export default {
   components: {
@@ -161,13 +161,13 @@ export default {
     screenEntries() {
       return resolveScreenEntries(this.screenContext)
     },
-    /** 粗粒度 openWatch 或任一单屏权限都可打开大屏入口 */
+    /** 平台总览权限或任一单屏权限都可打开大屏入口 */
     canOpenAnyScreen() {
-      return this.hasAllScreenPerm || this.screenEntries.length > 0
+      return (this.hasOverviewPerm && this.isPlatformRole) || this.screenEntries.length > 0
     },
-    /** 平台总览（/largeScreen，新主题版）只由粗粒度 openWatch 控制 */
-    hasAllScreenPerm() {
-      return this.btnAuthen.permsVerifAuthention(SCREEN_ALL_PERM)
+    /** 平台总览单独权限点 + 平台级角色 */
+    hasOverviewPerm() {
+      return this.btnAuthen.permsVerifAuthention(OVERVIEW_PERM)
     },
     /** 平台总览是全平台数据，租户/商户/站点角色不展示入口（后端同样拦截） */
     isPlatformRole() {
@@ -176,7 +176,6 @@ export default {
     /** 权限/角色上下文：拆成方法便于单测与复用 */
     screenContext() {
       return {
-        hasAll: this.hasAllScreenPerm,
         hasPerm: perm => this.btnAuthen.permsVerifAuthention(perm),
         roleType: getLoginUserRoleTypeMin(this.$store.getters.adminUser)
       }

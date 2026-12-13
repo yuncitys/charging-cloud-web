@@ -147,7 +147,7 @@ export function getOrderByGe15Day(data) {
   })
 }
 
-export function getListByNetWorkDot(data) {
+export function getListByNetWorkDot(data = { type: 1 }) {
   return request({
     ...formBody(data),
     url: '/api/web/visual/getListByNetWorkDot'

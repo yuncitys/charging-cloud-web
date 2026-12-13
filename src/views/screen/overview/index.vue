@@ -168,7 +168,7 @@ export default {
         this.load(() => getCount()),
         this.load(() => getCurve()),
         this.load(() => getDeviceTypeOverview()),
-        this.load(() => getListByNetWorkDot({ type: 1 }))
+        this.load(() => getListByNetWorkDot())
       ])
       if (this.destroyed || seq !== this.loadSeq) return
       this.applyCount(count)
@@ -192,7 +192,7 @@ export default {
     applyDaily(data) {
       const rows = Array.isArray(data) ? data : []
       this.daily = {
-        days: rows.map(row => row.DAY || ''),
+        days: rows.map(row => row.day || ''),
         amount: rows.map(row => Number(row.totalMoney) || 0),
         orders: rows.map(row => Number(row.orderCount) || 0)
       }
