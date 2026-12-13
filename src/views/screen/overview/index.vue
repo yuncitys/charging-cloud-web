@@ -33,13 +33,13 @@
         <OverviewMap :theme="theme" />
       </ScreenPanel>
 
-      <ScreenPanel class="p-device" title="平台设备总览" meta="按枪数">
+      <ScreenPanel class="p-device" title="平台设备总览" meta="按数量">
         <DonutChart
           :data="deviceDonut"
           :size="190"
           :thickness="22"
           :center-value="String(deviceTotal)"
-          center-label="枪"
+          center-label="合计"
         />
       </ScreenPanel>
 
@@ -78,6 +78,8 @@ export default {
       kpi: [],
       daily: { days: [], amount: [], orders: [] },
       deviceTypes: {},
+      ruleLabels: {},
+      chargeTypeLabels: {},
       rankRows: [],
       timer: null,
       loadSeq: 0,
@@ -89,19 +91,24 @@ export default {
       return this.buildChart(this.daily.days, this.daily.amount, this.daily.orders, 6)
     },
     deviceDonut() {
+      const bikeLabel = this.ruleLabels['1'] || '电动单车'
+      const carLabel = this.ruleLabels['2'] || '新能源汽车'
+      const slow = this.chargeTypeLabels['0'] || '慢充'
+      const fast = this.chargeTypeLabels['1'] || '快充'
+      const superCharge = this.chargeTypeLabels['2'] || '超充'
       const labels = [
-        ['bike', '单车桩', '#2FCB77'],
-        ['carSlow', '汽车慢充', '#5BE39B'],
-        ['carFast', '汽车快充', '#5EA9FF'],
-        ['carSuper', '汽车超充', '#FFC24B'],
-        ['other', '其他', '#3A4550']
+        ['bike', bikeLabel, '口', '#2FCB77'],
+        ['carSlow', `${carLabel} · ${slow}`, '枪', '#5BE39B'],
+        ['carFast', `${carLabel} · ${fast}`, '枪', '#5EA9FF'],
+        ['carSuper', `${carLabel} · ${superCharge}`, '枪', '#FFC24B'],
+        ['other', '其他', '个', '#3A4550']
       ]
       const values = labels.map(([key]) => Number(this.deviceTypes[key]) || 0)
       const total = values.reduce((sum, value) => sum + value, 0)
       const pcts = this.percentages(values, total)
-      return labels.map(([key, label, color], index) => ({
+      return labels.map(([key, label, unit, color], index) => ({
         label,
-        value: `${values[index]} 枪`,
+        value: `${values[index]} ${unit}`,
         pct: pcts[index],
         color
       }))
@@ -119,6 +126,7 @@ export default {
       saved = null
     }
     this.theme = query === 'light' || query === 'dark' ? query : (saved === 'light' ? 'light' : 'dark')
+    this.loadDictLabels()
     this.loadAll()
   },
   mounted() {
@@ -135,6 +143,24 @@ export default {
       return task()
         .then(res => (res && res.code === 200 ? res.data : null))
         .catch(() => null)
+    },
+    async loadDictLabels() {
+      try {
+        const [rules, chargeTypes] = await Promise.all([
+          this.$dict.getDeviceRuleOptions(),
+          this.$dict.getSelectorOptions('charging_type', { numeric: true })
+        ])
+        this.ruleLabels = this.toLabelMap(rules)
+        this.chargeTypeLabels = this.toLabelMap(chargeTypes)
+      } catch (e) {
+        // 字典失败时保留代码兜底文案
+      }
+    },
+    toLabelMap(list) {
+      return (list || []).reduce((map, item) => {
+        map[String(item.value)] = item.label
+        return map
+      }, {})
     },
     async loadAll() {
       const seq = ++this.loadSeq
