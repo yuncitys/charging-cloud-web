@@ -102,10 +102,8 @@ import BarList from '../components/BarList'
 import BarLineChart from '../components/BarLineChart'
 import StatTiles from '../components/StatTiles'
 import { getKpi, getStationMap, getAlerts, getTickets, getSla, getAlarmStat, getImpact, loadField } from '@/api/screen/ops'
-import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 20000
-const MOCK_MS = 5000
 
 export default {
   name: 'ScreenOps',
@@ -273,22 +271,16 @@ export default {
       if (this.alertsTimer) clearInterval(this.alertsTimer)
       this.alertsTimer = null
     },
-    async startTimer() {
+    startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
       if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
         return
       }
-
-      const mock = await getVisualMockStatus({ silent: true })
-        .then(res => (res && res.code === 200 ? res.data : null))
-        .catch(() => null)
-      if (this.destroyed) return
-      const ms = mock && mock.mockEnabled ? (mock.tickIntervalMs || MOCK_MS) : REALTIME_MS
       this.clearTimer()
       this.timer = setInterval(() => {
         if (document.hidden) return
         this.loadAll()
-      }, Math.max(3000, ms))
+      }, REALTIME_MS)
     },
     clearTimer() {
       if (this.timer) clearInterval(this.timer)

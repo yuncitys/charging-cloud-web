@@ -280,10 +280,8 @@ import screenStream from '../mixins/screenStream'
 import {
   getKpi, getStationMap, getStationDetail, getAlerts, getRank, getDuty, loadField
 } from '@/api/screen/station'
-import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 30000
-const MOCK_MS = 5000
 /** 大屏不给区间选择：固定今日口径（原来切 7/30 天只换缓存 key，数值口径仍是当日） */
 const RANGE_TODAY = 'today'
 const RANK_TABS = ['收入', '电量', '利用率']
@@ -585,23 +583,16 @@ export default {
       if (this.alertsTimer) clearInterval(this.alertsTimer)
       this.alertsTimer = null
     },
-    async startTimer() {
+    startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
       if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
         return
       }
-
-      const mock = await getVisualMockStatus({ silent: true })
-        .then(res => (res && res.code === 200 ? res.data : null))
-        .catch(() => null)
-      // await 期间可能已切走页面：此时不能再挂定时器
-      if (this.destroyed) return
-      const ms = mock && mock.mockEnabled ? (mock.tickIntervalMs || MOCK_MS) : REALTIME_MS
       this.clearTimer()
       this.timer = setInterval(() => {
         if (document.hidden) return
         this.loadAll()
-      }, Math.max(3000, ms))
+      }, REALTIME_MS)
     },
     subscribeAlerts() {
       // SSE 只推告警增量：到达即覆盖面板，定时轮询继续兜底

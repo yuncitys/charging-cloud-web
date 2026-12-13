@@ -2,7 +2,7 @@
   <ScreenShell
     title="平台总览"
     en="platform overview"
-    :meta="summaryMeta"
+    meta="全国 · 今日"
     @theme-change="onThemeChange"
   >
     <section class="kpis">
@@ -30,7 +30,7 @@
       </ScreenPanel>
 
       <ScreenPanel class="p-map" title="全国设备分布" meta="按省份终端数">
-        <mapChart :key="mapKey" class="overview-map" width="100%" height="calc(100% - 24px)" />
+        <OverviewMap :theme="theme" />
       </ScreenPanel>
 
       <ScreenPanel class="p-week" title="近七日充电趋势" meta="近 7 天">
@@ -47,23 +47,13 @@
           clickable
           :tip-titles="weekChart.tipTitles"
           :tip-lines="weekTipLines"
-          :width="600"
-          :height="376"
+          :width="522"
+          :height="340"
         />
-      </ScreenPanel>
-
-      <ScreenPanel class="p-orders" title="实时订单" :meta="`最近 ${orders.length} 条`">
-        <DataTable :columns="orderColumns" :rows="orders" scrollable max-height="245px" />
       </ScreenPanel>
 
       <ScreenPanel class="p-rank" title="充电站排名" meta="按充电单量">
         <RankList :rows="rankRows" />
-      </ScreenPanel>
-
-      <ScreenPanel class="p-device" title="设备与告警" :meta="`站点 ${device.stationCount || 0} · 离线 ${device.offlineCount || 0}`">
-        <StatTiles :items="deviceTiles" />
-        <div class="sub-head">设备告警日志</div>
-        <DataTable :columns="alarmColumns" :rows="alarmRows" scrollable max-height="168px" />
       </ScreenPanel>
     </section>
   </ScreenShell>
@@ -75,18 +65,12 @@ import ScreenPanel from '../components/ScreenPanel'
 import KpiTile from '../components/KpiTile'
 import BarLineChart from '../components/BarLineChart'
 import RankList from '../components/RankList'
-import StatTiles from '../components/StatTiles'
-import DataTable from '../components/DataTable'
-import mapChart from '@/components/Charts/mapChart'
+import OverviewMap from '../components/OverviewMap'
 import {
-  getVisualMockStatus,
   getCount,
   getCurve,
   getSevenDayTrendByOrder,
-  getOrderList,
-  getListByNetWorkDot,
-  getDeviceCount,
-  getDeviceLogList
+  getListByNetWorkDot
 } from '@/api/largeScreen/largeScreen'
 
 const REFRESH_MS = 60000
@@ -94,53 +78,26 @@ const REFRESH_MS = 60000
 export default {
   name: 'ScreenOverview',
   components: {
-    ScreenShell, ScreenPanel, KpiTile, BarLineChart, RankList, StatTiles, DataTable, mapChart
+    ScreenShell, ScreenPanel, KpiTile, BarLineChart, RankList, OverviewMap
   },
   data() {
     return {
       theme: 'dark',
-      mapKey: 0,
       kpi: [],
       daily: { days: [], amount: [], orders: [] },
       week: { days: [], amount: [], orders: [] },
-      orders: [],
       rankRows: [],
-      device: { stationCount: 0, onlineCount: 0, offlineCount: 0 },
-      alarmRows: [],
-      orderColumns: [
-        { key: 'orderCode', title: '订单号', width: '1fr' },
-        { key: 'networkName', title: '充电站点', width: '1.1fr' },
-        { key: 'duration', title: '时长', width: '62px', align: 'right' },
-        { key: 'startTime', title: '开始时间', width: '92px', align: 'right' }
-      ],
-      alarmColumns: [
-        { key: 'deviceCode', title: '设备号', width: '1fr' },
-        { key: 'time', title: '时间', width: '72px' },
-        { key: 'alarm', title: '告警', type: 'chip', width: '92px' }
-      ],
       timer: null,
       loadSeq: 0,
       destroyed: false
     }
   },
   computed: {
-    summaryMeta() {
-      return `全国 · ${this.device.stationCount || 0} 个站点`
-    },
     dailyChart() {
-      const days = this.daily.days || []
-      return this.buildChart(days, this.daily.amount, this.daily.orders)
+      return this.buildChart(this.daily.days, this.daily.amount, this.daily.orders, 6)
     },
     weekChart() {
-      const days = this.week.days || []
-      return this.buildChart(days, this.week.amount, this.week.orders, 7)
-    },
-    deviceTiles() {
-      return [
-        { label: '充电站', value: String(this.device.stationCount || 0), meta: '个' },
-        { label: '在线终端', value: String(this.device.onlineCount || 0), meta: '台' },
-        { label: '离线终端', value: String(this.device.offlineCount || 0), meta: '台', tone: 'bad' }
-      ]
+      return this.buildChart(this.week.days, this.week.amount, this.week.orders, 7)
     }
   },
   created() {
@@ -152,11 +109,6 @@ export default {
       saved = null
     }
     this.theme = query === 'light' || query === 'dark' ? query : (saved === 'light' ? 'light' : 'dark')
-    try {
-      window.sessionStorage.setItem('isDark', this.theme === 'dark' ? '1' : '0')
-    } catch (e) {
-      // 隐私模式忽略
-    }
     this.loadAll()
   },
   mounted() {
@@ -176,26 +128,19 @@ export default {
     },
     async loadAll() {
       const seq = ++this.loadSeq
-      const [count, curve, week, orders, rank, device, alarms] = await Promise.all([
+      const [count, curve, week, rank] = await Promise.all([
         this.load(() => getCount()),
         this.load(() => getCurve()),
         this.load(() => getSevenDayTrendByOrder()),
-        this.load(() => getOrderList()),
-        this.load(() => getListByNetWorkDot({ type: 1 })),
-        this.load(() => getDeviceCount()),
-        this.load(() => getDeviceLogList())
+        this.load(() => getListByNetWorkDot({ type: 1 }))
       ])
       if (this.destroyed || seq !== this.loadSeq) return
       this.applyCount(count)
       this.applyDaily(curve)
       this.applyWeek(week)
-      this.applyOrders(orders)
       this.applyRank(rank)
-      this.applyDevice(device)
-      this.applyAlarms(alarms)
     },
     applyCount(data) {
-      this.countData = data || {}
       const orderList = (data && data.countOrder) || []
       const wx = orderList.find(item => Number(item.orderType) === 1) || {}
       const card = orderList.find(item => Number(item.orderType) === 0) || {}
@@ -208,7 +153,7 @@ export default {
         { label: '今日交易金额', en: 'TODAY ¥', value: this.formatAmount(money.currentDay), sub: '今日' },
         { label: '今日订单', en: 'ORDERS', value: String(todayOrders), sub: '扫码 + 刷卡' },
         { label: '用户总数', en: 'USERS', value: String(user.totalUser || 0), sub: '累计' },
-        { label: '在线终端', en: 'ONLINE', value: String(this.device.onlineCount || 0), sub: '设备' }
+        { label: '进行中订单', en: 'ONGOING', value: String((data && data.orderCountByOrderStatus1) || 0), sub: '当前' }
       ]
     },
     applyDaily(data) {
@@ -218,7 +163,6 @@ export default {
         amount: rows.map(row => Number(row.totalMoney) || 0),
         orders: rows.map(row => Number(row.orderCount) || 0)
       }
-      this.refreshOnlineKpi()
     },
     applyWeek(data) {
       const rows = Array.isArray(data) ? data : []
@@ -227,16 +171,6 @@ export default {
         amount: rows.map(row => Number(row.chargingAmount) || 0),
         orders: rows.map(row => Number(row.chargingOrder) || 0)
       }
-    },
-    applyOrders(data) {
-      const rows = Array.isArray(data) ? data : []
-      this.orders = rows.slice(0, 30).map(row => ({
-        id: row.orderCode,
-        orderCode: row.orderCode || '--',
-        networkName: row.networkName || '--',
-        duration: row.chargingDuration == null ? '--' : `${row.chargingDuration}min`,
-        startTime: row.startTime || '--'
-      }))
     },
     applyRank(data) {
       const rows = Array.isArray(data) ? data : []
@@ -248,48 +182,6 @@ export default {
         ratio: Math.max(2, Math.round((Number(row.orderCount) || 0) * 100 / max))
       }))
     },
-    applyDevice(data) {
-      const value = data || {}
-      this.device = {
-        stationCount: Number(value.chargingStationCount) || 0,
-        onlineCount: Number(value.onLineCount) || 0,
-        offlineCount: Number(value.unLineCount) || 0
-      }
-      this.refreshOnlineKpi()
-    },
-    applyAlarms(data) {
-      const rows = Array.isArray(data) ? data : []
-      this.alarmRows = rows.slice(0, 20).map(row => {
-        const name = this.alarmName(row)
-        return {
-          id: `${row.deviceCode || ''}-${row.createTime || ''}`,
-          deviceCode: row.deviceCode || '--',
-          time: String(row.createTime || '').slice(11, 19) || '--',
-          alarm: name || '设备告警',
-          alarmTone: this.alarmTone(name)
-        }
-      })
-    },
-    alarmName(row) {
-      const item = row && row.alarmItem
-      if (item && typeof item === 'object') return item.name || item.alarmName || item.title || ''
-      if (typeof item === 'string') return item
-      if (row && Number(row.Type) === 1) return '设备上线'
-      if (row && Number(row.Type) === 0) return '设备下线'
-      return ''
-    },
-    alarmTone(name) {
-      if (name === '设备上线') return 'lime'
-      if (name === '设备下线') return 'red'
-      return 'amber'
-    },
-    refreshOnlineKpi() {
-      const index = this.kpi.findIndex(item => item.label === '在线终端')
-      if (index < 0) return
-      const next = this.kpi.slice()
-      next[index] = { ...next[index], value: String(this.device.onlineCount || 0) }
-      this.kpi = next
-    },
     buildChart(days, amount, orders, labelCount) {
       const maxAmount = Math.max(0, ...amount.map(Number))
       const maxOrders = Math.max(0, ...orders.map(Number))
@@ -298,7 +190,7 @@ export default {
         line: orders.map(value => Number(value) || 0),
         maxBar: this.niceMax(maxAmount),
         maxLine: this.niceMax(maxOrders),
-        axisLabels: this.pickLabels(days, labelCount || 6),
+        axisLabels: this.pickLabels(days, labelCount),
         tipTitles: days.map(day => String(day).slice(5))
       }
     },
@@ -332,19 +224,14 @@ export default {
       if (!Number.isFinite(number)) return '0.00'
       return number.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     },
-    async startTimer() {
+    startTimer() {
       if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
         return
       }
-      const mock = await getVisualMockStatus({ silent: true })
-        .then(res => (res && res.code === 200 ? res.data : null))
-        .catch(() => null)
-      if (this.destroyed) return
-      const ms = mock && mock.mockEnabled ? (mock.tickIntervalMs || REFRESH_MS) : REFRESH_MS
       this.clearTimer()
       this.timer = setInterval(() => {
         if (!document.hidden) this.loadAll()
-      }, Math.max(3000, ms))
+      }, REFRESH_MS)
     },
     clearTimer() {
       if (this.timer) clearInterval(this.timer)
@@ -352,12 +239,6 @@ export default {
     },
     onThemeChange(theme) {
       this.theme = theme
-      try {
-        window.sessionStorage.setItem('isDark', theme === 'dark' ? '1' : '0')
-      } catch (e) {
-        // 隐私模式忽略
-      }
-      this.mapKey += 1
     },
     onVisibility() {
       if (!document.hidden) this.loadAll()
@@ -376,26 +257,13 @@ export default {
 }
 .overview-grid {
 	grid-template-areas:
-		"daily map week"
-		"orders rank device";
+		"daily map map"
+		"week rank rank";
 }
 .overview-grid > .p-daily { grid-area: daily; }
 .overview-grid > .p-map { grid-area: map; }
 .overview-grid > .p-week { grid-area: week; }
-.overview-grid > .p-orders { grid-area: orders; }
 .overview-grid > .p-rank { grid-area: rank; }
-.overview-grid > .p-device { grid-area: device; }
-.overview-map {
-	height: 100%;
-}
-.sub-head {
-	padding: 8px 14px 2px;
-	font-size: 11px;
-	color: var(--sc-text-dim);
-	letter-spacing: 0.06em;
-	border-top: 1px solid var(--sc-hair-soft);
-	margin-top: 4px;
-}
 ::v-deep .rank-row {
 	padding: 3px 0;
 }

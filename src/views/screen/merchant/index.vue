@@ -115,10 +115,8 @@ import BarList from '../components/BarList'
 import {
   getKpi, getRank, getTrend, getComposition, getUsers, getMarketing, getHealth, loadField
 } from '@/api/screen/merchant'
-import { getVisualMockStatus } from '@/api/largeScreen/largeScreen'
 
 const REALTIME_MS = 60000
-const MOCK_MS = 5000
 const RANK_TABS = ['收入', '电量']
 const RANK_PARAM = { 收入: 'income', 电量: 'energy' }
 const PAY_COLUMNS = [
@@ -269,22 +267,16 @@ export default {
       if (this.destroyed) return
       this.rank = res || { tabs: RANK_TABS, rows: [] }
     },
-    async startTimer() {
+    startTimer() {
       // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
       if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
         return
       }
-
-      const mock = await getVisualMockStatus({ silent: true })
-        .then(res => (res && res.code === 200 ? res.data : null))
-        .catch(() => null)
-      if (this.destroyed) return
-      const ms = mock && mock.mockEnabled ? (mock.tickIntervalMs || MOCK_MS) : REALTIME_MS
       this.clearTimer()
       this.timer = setInterval(() => {
         if (document.hidden) return
         this.loadAll()
-      }, Math.max(3000, ms))
+      }, REALTIME_MS)
     },
     clearTimer() {
       if (this.timer) clearInterval(this.timer)
