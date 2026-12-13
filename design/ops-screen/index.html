@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>运维值班大屏 · Graphite Instrument</title>
+<link rel="stylesheet" href="../_shared/base.css">
+<style>
+  /* ---- 告警流（运维屏更紧凑） ---- */
+  .alert{padding:9px 14px}
+  .alert .msg .why{font-size:9.5px}
+  /* ---- 告警类型分布 ---- */
+  .dist{padding:10px 14px 4px}
+  .dist .dr{display:grid;grid-template-columns:88px 1fr 46px;align-items:center;gap:10px;padding:6px 0;font-size:11px;color:var(--text-dim)}
+  .dist .dr .track{height:7px;background:var(--hair-soft);border-radius:2px;overflow:hidden}
+  .dist .dr .track i{display:block;height:100%;background:var(--red);opacity:.75;border-radius:2px}
+  .dist .dr.top .track i{background:var(--red);opacity:.95}
+  .dist .dr b{text-align:right;font-family:var(--mono);font-weight:500;color:var(--text)}
+  /* ---- 24h 告警趋势 ---- */
+  .sparkline{padding:6px 14px 10px}
+  .sparkline .hd{display:flex;justify-content:space-between;font-size:10px;color:var(--text-mute);font-family:var(--mono);margin-bottom:4px}
+  /* ---- 超时工单 ---- */
+  .sla{padding:2px 14px 8px}
+  .sla .sr{padding:9px 0;border-bottom:1px solid var(--hair-soft)}
+  .sla .sr:last-child{border-bottom:0}
+  .sla .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .sla .nm{font-size:12px}
+  .sla .nm em{font-style:normal;color:var(--text-mute);font-size:10px;font-family:var(--mono);margin-left:6px}
+  .sla .t{font-family:var(--mono);font-size:11px;color:var(--red)}
+  .sla .track{height:4px;background:var(--hair);border-radius:2px;margin-top:6px;position:relative;overflow:hidden}
+  .sla .track i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:2px}
+  /* ---- 影响面 ---- */
+  .impact{padding:12px 14px 6px}
+  .impact .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .impact .it{background:#0D1116;border:1px solid var(--hair-soft);border-radius:2px;padding:10px}
+  .impact .it span{font-size:10px;color:var(--text-dim);letter-spacing:.05em}
+  .impact .it b{display:block;font-family:var(--mono);font-size:22px;font-weight:500;margin-top:6px;letter-spacing:-.02em}
+  .impact .it em{display:block;font-style:normal;font-size:10px;color:var(--text-mute);margin-top:3px;font-family:var(--mono)}
+  .impact .it.bad b{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="rail">
+    <div class="brand">S</div>
+    <div class="rail-div"></div>
+    <nav class="nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>总览</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
+        <span>电站</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v10h14V9"/><path d="M9 4h6l2 5H7l2-5z"/></svg>
+        <span>商户</span>
+      </div>
+      <div class="nav-item on">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+        <span>运维</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>
+        <span>财务</span>
+      </div>
+    </nav>
+    <div class="rail-foot"><div class="avatar">值</div></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="left">
+        <h1>运维值班</h1>
+        <div class="en">ops duty · 7×24</div>
+        <div class="sep"></div>
+        <div class="p-meta">值班 张伟 · 早班 08:00-20:00</div>
+      </div>
+      <div class="right">
+        <div class="seg">
+          <button class="on">今日</button>
+          <button>近 7 天</button>
+          <button>近 30 天</button>
+        </div>
+        <div class="live"><span class="dot-live"></span>实时同步</div>
+        <div class="clock">12:04:11<small>2026-12-10 周四</small></div>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi accent">
+        <div class="label"><span class="txt">设备在线率</span> <i>ONLINE</i></div>
+        <div class="val">98.0<u>%</u></div>
+        <div class="sub"><span class="delta up">▲ 0.6pt</span> 1,842 / 1,879 把</div>
+        <svg class="spark" data-spark="96,97,97.5,98,97.2,98.4,98" data-color="accent"></svg>
+      </div>
+      <div class="kpi danger">
+        <div class="label"><span class="txt">故障枪</span> <i>FAULT GUNS</i></div>
+        <div class="val">37<u>把</u></div>
+        <div class="sub"><span class="delta down">▲ 5</span> 涉及 6 个站点</div>
+        <svg class="spark" data-spark="18,21,26,31,28,34,37" data-color="red"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">待处理工单</span> <i>OPEN TICKETS</i></div>
+        <div class="val">12<u>单</u></div>
+        <div class="sub"><span class="delta warn">待派 5</span> 处理中 7</div>
+        <svg class="spark" data-spark="16,15,14,13,15,13,12" data-color="accent"></svg>
+      </div>
+      <div class="kpi danger">
+        <div class="label"><span class="txt">超时工单</span> <i>OVERDUE</i></div>
+        <div class="val">2<u>单</u></div>
+        <div class="sub"><span class="delta down">最长 6.4h</span> SLA 4h</div>
+        <svg class="spark" data-spark="1,1,0,1,2,1,2" data-color="red"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">平均处理时长</span> <i>MTTR</i></div>
+        <div class="val">2.4<u>h</u></div>
+        <div class="sub"><span class="delta up">▼ 0.5h</span> 较上周</div>
+        <svg class="spark" data-spark="3.4,3.2,3.0,2.9,2.7,2.6,2.4" data-color="accent"></svg>
+      </div>
+      <div class="kpi">
+        <div class="label"><span class="txt">今日告警</span> <i>ALARMS</i></div>
+        <div class="val">46<u>条</u></div>
+        <div class="sub"><span class="delta warn">故障 17</span> 预警 21 · 信息 8</div>
+        <svg class="spark" data-spark="6,12,18,24,28,32,38,41,44,46" data-color="accent"></svg>
+      </div>
+    </section>
+
+    <section class="grid">
+
+      <!-- 故障站点分布 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">故障站点分布</div>
+          <div class="p-meta">点大小 = 故障枪数</div>
+        </div>
+        <div class="p-body">
+          <div class="map">
+            <svg id="map" viewBox="0 0 552 372" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="map-stats">
+            <div><span>故障站</span><b style="color:var(--red)">6</b></div>
+            <div><span>受影响枪</span><b>37</b></div>
+            <div><span>已派单</span><b>7</b></div>
+          </div>
+          <div class="map-tip" style="left:214px;top:236px;border-color:rgba(255,92,61,.42)">
+            <div class="t">龙华民治站</div>
+            <div class="r"><span>故障枪</span><b style="color:var(--red)">8 / 8</b></div>
+            <div class="r"><span>待处理工单</span><b>3</b></div>
+            <div class="r"><span>持续时长</span><b>6.4h</b></div>
+            <div class="r"><span>状态</span><b style="color:var(--red)">超时</b></div>
+          </div>
+          <div class="map-legend">
+            <span><i style="background:var(--red)"></i>故障</span>
+            <span><i style="background:var(--amber)"></i>预警</span>
+            <span><i style="background:#2FCB77"></i>正常</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工单流转看板 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">工单流转</div>
+          <div class="p-meta">今日新增 14 · 关闭 9</div>
+        </div>
+        <div class="p-body">
+          <div class="kanban" id="kanban" style="grid-template-columns:repeat(4,1fr)"></div>
+        </div>
+      </div>
+
+      <!-- 超时工单 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">超时 / 高风险工单</div>
+          <div class="p-meta">SLA 4h</div>
+        </div>
+        <div class="p-body">
+          <div class="sla" id="sla"></div>
+        </div>
+      </div>
+
+      <!-- 告警实时流 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">告警实时流</div>
+          <div class="chip red">9 待处理</div>
+        </div>
+        <div class="p-body">
+          <div class="alerts" id="alerts"></div>
+          <div class="panel-foot"><span>进入告警监控 · 批量派单</span><span class="arrow">→</span></div>
+        </div>
+      </div>
+
+      <!-- 告警类型分布 + 24h 趋势 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">告警类型分布</div>
+          <div class="p-meta">今日 46 条</div>
+        </div>
+        <div class="p-body">
+          <div class="dist" id="dist"></div>
+          <div class="sparkline">
+            <div class="hd"><span>24H 告警量</span><span>峰值 08:00 · 7 条</span></div>
+            <svg id="alarm-trend" viewBox="0 0 660 88" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 故障订单影响 -->
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title">故障影响面</div>
+          <div class="p-meta">近 7 日</div>
+        </div>
+        <div class="p-body">
+          <div class="impact">
+            <div class="grid3">
+              <div class="it bad"><span>受影响订单</span><b>184</b><em>环比 +22%</em></div>
+              <div class="it"><span>损失电量</span><b>3,214</b><em>kWh</em></div>
+              <div class="it bad"><span>预估损失</span><b>¥5,860</b><em>含服务费</em></div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="position:relative;height:150px">
+            <svg id="impact" viewBox="0 0 484 150" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<script src="../_shared/map-bg.js"></script>
+<script>
+/* ---------- 迷你走势 ---------- */
+document.querySelectorAll('.spark').forEach(svg=>{
+  const vals=svg.dataset.spark.split(',').map(Number);
+  const c=svg.dataset.color==='red'?'#FF5C3D':'#2FCB77';
+  const w=220,h=34,min=Math.min(...vals),max=Math.max(...vals);
+  const pts=vals.map((v,i)=>[i/(vals.length-1)*w, h-3-(v-min)/((max-min)||1)*(h-10)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML=`<path d="${line} L ${w} ${h} L 0 ${h} Z" fill="${c}" fill-opacity=".14"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.2"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="2" fill="${c}"/>`;
+});
+
+/* ---------- 故障站点地图 ---------- */
+(function(){
+  const svg=document.getElementById('map');
+  const sites=[
+    [212,150,'ok',0,24],[168,182,'ok',0,12],[252,196,'warn',2,8],[288,214,'ok',0,16],
+    [386,96,'ok',0,20],[330,246,'ok',1,12],[402,286,'fault',8,8],[110,268,'warn',2,10],
+    [78,168,'ok',0,6],[200,308,'ok',0,14],[452,196,'warn',3,8],[470,318,'fault',7,4],
+    [140,96,'ok',0,10],[366,330,'fault',5,6],
+  ];
+  const color={ok:'#2FCB77',warn:'#FFC24B',fault:'#FF5C3D'};
+  let out=mapBg(552,372);
+  sites.forEach(([x,y,st,f,n])=>{
+    const base=3+Math.min(n,24)/14;
+    const r=st==='ok'?base:base+f*0.9;
+    if(st!=='ok') out+=`<circle cx="${x}" cy="${y}" r="${r+10}" fill="${color[st]}" fill-opacity=".08"/>`;
+    out+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${color[st]}" fill-opacity="${st==='ok'?'.7':'.92'}"/>`;
+  });
+  // 选中的高亮站
+  out+=`<circle cx="402" cy="286" r="17" fill="none" stroke="#FF5C3D" stroke-opacity=".65" stroke-width="1"/>
+        <circle cx="402" cy="286" r="25" fill="none" stroke="#FF5C3D" stroke-opacity=".22" stroke-dasharray="3 4"/>
+        <path d="M392 272 L 330 246" stroke="#FF5C3D" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+  svg.innerHTML=out;
+})();
+
+/* ---------- 告警实时流 ---------- */
+(function(){
+  const rows=[
+    ['12:03','f','龙华民治站','<em>#A03 枪</em> 上报急停','工单 WO-0412 待派单 · 已超时 6.4h'],
+    ['11:58','f','龙岗大运站','<em>7 把枪</em> 同时离线，疑似网关断连','已通知运维 · 未派单'],
+    ['11:41','f','龙岗大运站','<em>#B02 枪</em> 通信超时 6 次 / 10min','最近心跳 11:35'],
+    ['11:20','w','宝安测试电单车站','<em>在线率</em> 62.5%，低于阈值 80%','8 枪中 3 枪离线'],
+    ['11:02','w','观澜站','<em>#A11 枪</em> 计量异常，偏差 12%','已自动降功率运行'],
+  ];
+  document.getElementById('alerts').innerHTML=rows.map((r,i)=>`
+    <div class="alert ${i<2?'new':''}">
+      <span class="t">${r[0]}</span>
+      <span class="sev ${r[1]}">${r[1]==='f'?'故障':r[1]==='w'?'预警':'信息'}</span>
+      <div class="msg">${r[2]}<span class="why">${r[3]}</span></div>
+    </div>`).join('');
+})();
+
+/* ---------- 超时工单 ---------- */
+(function(){
+  const rows=[
+    ['龙华民治站','#A03 急停',6.4,100,'WO-0412'],
+    ['龙岗大运站','7 枪网关断连',5.1,80,'WO-0418'],
+    ['观澜站','#A11 计量异常',3.2,50,'WO-0421'],
+    ['龙华民治站','#A11 计量模块',2.6,40,'WO-0426'],
+    ['福永物流园站','#B07 通信超时',1.8,28,'WO-0430'],
+    ['沙井中心站','#A02 通信中断',1.2,19,'WO-0433'],
+    ['南山科技园站','#A08 离线',0.6,10,'WO-0435'],
+  ];
+  document.getElementById('sla').innerHTML=rows.map(r=>`
+    <div class="sr">
+      <div class="top">
+        <div class="nm">${r[0]}<em>${r[1]} · ${r[4]}</em></div>
+        <div class="t">${r[2]}h</div>
+      </div>
+      <div class="track"><i style="width:${r[3]}%"></i></div>
+    </div>`).join('');
+})();
+
+/* ---------- 工单流转看板 ---------- */
+(function(){
+  const cols=[
+    ['待派单',5,'amber',[
+      ['龙华民治站 #A03 急停','WO-0412 · 超时 6.4h'],
+      ['龙岗大运站 7 枪断连','WO-0418 · 超时 5.1h'],
+      ['观澜站 #A11 计量异常','WO-0421'],
+      ['坪山站 #B04 离线','WO-0424'],
+      ['沙井站 #A02 通信','WO-0427'],
+    ]],
+    ['处理中',7,'',[
+      ['龙华民治站 #A11 计量','张伟 · 到场 11:20'],
+      ['福永站 #B07 通信','李强 · 更换模块'],
+      ['南山站 #A08 离线','王涛 · 远程排查'],
+      ['坂田站 #B03 急停','张伟 · 待备件'],
+    ]],
+    ['待复核',2,'',[
+      ['宝安机场站 #A05','关闭待确认'],
+      ['西乡站 #B01','客户已回访'],
+    ]],
+    ['今日关闭',9,'',[
+      ['前海站 #A02 已修复','用时 1.8h'],
+      ['新安站 #B06 已自愈','用时 0.4h'],
+      ['民治站 #A09 已修复','用时 2.6h'],
+    ]],
+  ];
+  document.getElementById('kanban').innerHTML=cols.map(c=>`
+    <div class="kb-col">
+      <div class="kb-head"><span>${c[0]}</span><b>${c[1]}</b></div>
+      <div class="kb-body">${c[3].map(it=>`
+        <div class="kb-card ${c[2]==='amber'?'':''}">
+          <div class="t">${it[0]}</div>
+          <div class="m"><span>${it[1]}</span></div>
+        </div>`).join('')}</div>
+    </div>`).join('');
+})();
+
+/* ---------- 告警类型分布 ---------- */
+(function(){
+  const rows=[
+    ['通信超时',17],['设备离线',11],['急停上报',7],['计量异常',6],['掉量/零收入',5]
+  ];
+  document.getElementById('dist').innerHTML=rows.map((r,i)=>`
+    <div class="dr ${i===0?'top':''}">
+      <span>${r[0]}</span>
+      <span class="track"><i style="width:${r[1]/17*100}%"></i></span>
+      <b>${r[1]}</b>
+    </div>`).join('');
+})();
+
+/* ---------- 24h 告警趋势 ---------- */
+(function(){
+  const svg=document.getElementById('alarm-trend');
+  const W=660,H=88,PT=8,PB=10;
+  const vals=[0,0,1,0,1,2,3,6,7,5,4,3,2,2,3,5,4,3,2,1,1,0,0,0];
+  const max=8;
+  const x=i=>i/(vals.length-1)*W, y=v=>PT+(H-PT-PB)*(1-v/max);
+  const line=vals.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  svg.innerHTML=`<path d="${line} L ${W} ${H-PB} L 0 ${H-PB} Z" fill="#FF5C3D" fill-opacity=".12"/>
+    <path d="${line}" fill="none" stroke="#FF5C3D" stroke-width="1.4" stroke-opacity=".8"/>
+    <circle cx="${x(8)}" cy="${y(7)}" r="2.6" fill="#0A0C0F" stroke="#FF5C3D" stroke-width="1.6"/>`;
+})();
+
+/* ---------- 故障影响 7 日柱 ---------- */
+(function(){
+  const svg=document.getElementById('impact');
+  const W=484,H=150,PT=18,PB=18;
+  const days=['12-04','12-05','12-06','12-07','12-08','12-09','12-10'];
+  const vals=[12,18,9,24,31,42,48];
+  const max=56;
+  const bw=W/7*0.42, step=W/7;
+  let out='';
+  vals.forEach((v,i)=>{
+    const h=(H-PT-PB)*v/max, x=step*(i+0.5)-bw/2, y=H-PB-h;
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="1" fill="#FF5C3D" fill-opacity="${i===6?'.9':'.38'}"/>`;
+    out+=`<text x="${step*(i+0.5)}" y="${H-4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#4A5563">${days[i]}</text>`;
+    if(i===6) out+=`<text x="${step*(i+0.5)}" y="${y-6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#FF5C3D">${v}</text>`;
+  });
+  svg.innerHTML=out;
+})();
+</script>
+</body>
+</html>

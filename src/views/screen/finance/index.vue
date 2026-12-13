@@ -1,0 +1,369 @@
+<template>
+  <ScreenShell
+    title="收益结算"
+    en="settlement &amp; revenue"
+    :meta="`${asOf} · 近 30 天用户实付口径`"
+  >
+    <section class="kpis">
+      <KpiTile v-for="item in kpi" :key="item.label" v-bind="item" />
+    </section>
+
+    <section class="grid finance-grid">
+      <!-- 收入与抽成趋势 -->
+      <ScreenPanel class="p-trend" title="收入与抽成趋势" meta="近 30 天 · 日粒度">
+        <BarLineChart
+          :bars="trendChart.bars"
+          :line="trendChart.line"
+          :max-bar="trendChart.maxBar"
+          :max-line="trendChart.maxLine"
+          :legend="[
+            { label: trendChart.incomeLabel, type: 'bar' },
+            { label: '平台抽成', type: 'line' }
+          ]"
+          :axis-labels="trendChart.axisLabels"
+          clickable
+          :tip-titles="trendChart.tipTitles"
+          :tip-lines="trendTipLines"
+          :width="1222"
+          :height="376"
+        />
+      </ScreenPanel>
+
+      <!-- 收入构成 · 支付渠道 -->
+      <ScreenPanel class="p-comp" title="收入构成 · 支付渠道" meta="近 30 天">
+        <DonutChart
+          :data="composition.donut"
+          :center-value="composition.centerValue"
+          :center-label="composition.centerLabel"
+          :size="148"
+        />
+        <div class="pay-head"><span>支付渠道</span><span class="mono">金额 / 占比</span></div>
+        <DataTable :columns="payColumns" :rows="composition.pay" scrollable max-height="150px" />
+      </ScreenPanel>
+
+      <!-- 分账构成 -->
+      <ScreenPanel class="p-split" title="分账构成" meta="近 30 天 · 用户实付拆解">
+        <DonutChart
+          :data="split.donut"
+          :center-value="split.centerValue"
+          :center-label="split.centerLabel"
+          :size="220"
+        />
+      </ScreenPanel>
+
+      <!-- 结算进度 -->
+      <ScreenPanel class="p-settle" title="结算进度" meta="近 30 天 · 实收 → 已分账">
+        <FlowBar
+          total-label="用户实付"
+          :total="settlementTotal"
+          :segments="settlementSegments"
+        />
+        <div class="settlement-tiles"><StatTiles :items="settlement.tiles" /></div>
+      </ScreenPanel>
+
+      <!-- 站点收益榜 -->
+      <ScreenPanel class="p-rank" title="站点收益榜">
+        <template #head>
+          <div class="rank-head">
+            <span class="p-meta">{{ rankMeta }}</span>
+            <div class="rank-tabs">
+              <span
+                v-for="tab in rankTabs"
+                :key="tab"
+                :class="{ on: tab === rankTab }"
+                @click="onRankTab(tab)"
+              >{{ tab }}</span>
+            </div>
+          </div>
+        </template>
+        <RankList :rows="rank.rows" />
+      </ScreenPanel>
+
+    </section>
+  </ScreenShell>
+</template>
+
+<script>
+import ScreenShell from '../components/ScreenShell'
+import ScreenPanel from '../components/ScreenPanel'
+import KpiTile from '../components/KpiTile'
+import BarLineChart from '../components/BarLineChart'
+import DonutChart from '../components/DonutChart'
+import DataTable from '../components/DataTable'
+import FlowBar from '../components/FlowBar'
+import StatTiles from '../components/StatTiles'
+import RankList from '../components/RankList'
+import {
+  getKpi, getRank, getTrend, getComposition, getSplit, getSettlement, loadField
+} from '@/api/screen/finance'
+
+const REALTIME_MS = 60000
+const RANK_TABS = ['收入', '平台抽成']
+const RANK_PARAM = { 收入: 'income', 平台抽成: 'commission' }
+const PAY_COLUMNS = [
+  { key: 'name', title: '', width: '1fr' },
+  { key: 'amount', title: '金额', width: '110px', align: 'right' },
+  { key: 'pct', title: '占比', width: '56px', align: 'right' }
+]
+
+export default {
+  name: 'ScreenFinance',
+  components: {
+    ScreenShell, ScreenPanel, KpiTile, BarLineChart, DonutChart, DataTable,
+    FlowBar, StatTiles, RankList
+  },
+  data() {
+    return {
+      rankTabs: RANK_TABS,
+      rankTab: '收入',
+      payColumns: PAY_COLUMNS,
+      kpi: [],
+      trend: { days: [], bars: [], line: [] },
+      composition: { donut: [], centerValue: '', centerLabel: '', pay: [] },
+      split: { donut: [], centerValue: '', centerLabel: '' },
+      settlement: { totalValue: '', tiles: [], segments: [], asOf: '' },
+      rank: { tabs: RANK_TABS, rows: [] },
+      timer: null,
+      destroyed: false,
+      loadSeq: 0
+    }
+  },
+  computed: {
+    asOf() {
+      return (this.settlement && this.settlement.asOf) || '近 30 天'
+    },
+    rankMeta() {
+      return this.rankTab === '平台抽成'
+        ? '近 30 天 · 平台抽成'
+        : '近 30 天 · 用户实付'
+    },
+    settlementTotal() {
+      return this.settlement.totalValue || '--'
+    },
+    settlementSegments() {
+      return (this.settlement.segments || []).map(seg => ({
+        ...seg,
+        pct: Number(seg.pct) || 0
+      }))
+    },
+    /** 收入/抽成同为金额：够 10 万按万元，二者共用倍数 */
+    trendChart() {
+      const days = this.trend.days || []
+      const income = (this.trend.bars || []).map(Number)
+      const commission = (this.trend.line || []).map(Number)
+      const maxIncome = Math.max(0, ...income)
+      const maxCommission = Math.max(0, ...commission)
+      const useWan = maxIncome >= 100000
+      const factor = useWan ? 10000 : 1
+      const axisMax = this.niceMax(Math.max(maxIncome, maxCommission) / factor)
+      return {
+        bars: income.map((v, i) => ({ value: v / factor, dim: i < income.length - 7 })),
+        line: commission.map(v => v / factor),
+        maxBar: axisMax,
+        maxLine: axisMax,
+        incomeLabel: `收入（${useWan ? '万元' : '元'}）`,
+        unit: useWan ? '万' : '元',
+        tipTitles: days.map(d => d.slice(5)),
+        axisLabels: this.pickLabels(days, 6)
+      }
+    }
+  },
+  created() {
+    this.loadAll()
+  },
+  mounted() {
+    this.startTimer()
+    document.addEventListener('visibilitychange', this.onVisibility)
+  },
+  beforeDestroy() {
+    this.destroyed = true
+    this.clearTimer()
+    document.removeEventListener('visibilitychange', this.onVisibility)
+  },
+  methods: {
+    params(extra) {
+      return { ...(extra || {}) }
+    },
+    niceMax(value) {
+      if (!value || value <= 0) return 10
+      const exp = Math.pow(10, Math.floor(Math.log10(value)))
+      const n = value / exp
+      const steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+      const step = steps.find(s => n <= s) || 10
+      return Math.max(10, step * exp)
+    },
+    fmtNum(value) {
+      return Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 1 })
+    },
+    pickLabels(days, count) {
+      if (!days.length) return []
+      if (days.length <= count) return days.map(d => d.slice(5))
+      const step = (days.length - 1) / (count - 1)
+      return Array.from({ length: count }, (_, i) => days[Math.round(i * step)].slice(5))
+    },
+    trendTipLines(index) {
+      const chart = this.trendChart
+      const income = chart.bars[index] ? chart.bars[index].value : 0
+      const commission = chart.line[index] || 0
+      const unit = chart.unit
+      const money = v => unit === '万' ? `¥${this.fmtNum(v)} 万` : `¥${this.fmtNum(v)}`
+      return [
+        { text: `收入 ${money(income)}`, tone: 'accent' },
+        { text: `抽成 ${money(commission)}`, tone: 'info' }
+      ]
+    },
+    async loadAll() {
+      const seq = ++this.loadSeq
+      const p = this.params()
+      const rankTabAtLoad = this.rankTab
+      // 收入榜就是默认分块，不额外带 type，避免同一轮刷新算两份整快照
+      const rankParams = rankTabAtLoad === '收入'
+        ? p
+        : this.params({ type: RANK_PARAM[rankTabAtLoad] })
+      const [kpi, rank, trend, composition, split, settlement] = await Promise.all([
+        loadField(() => getKpi(p)),
+        loadField(() => getRank(rankParams)),
+        loadField(() => getTrend(p)),
+        loadField(() => getComposition(p)),
+        loadField(() => getSplit(p)),
+        loadField(() => getSettlement(p))
+      ])
+      if (this.destroyed || seq !== this.loadSeq) return
+      this.kpi = kpi || []
+      if (this.rankTab === rankTabAtLoad) {
+        this.rank = rank || { tabs: RANK_TABS, rows: [] }
+      }
+      this.trend = trend || { days: [], bars: [], line: [] }
+      this.composition = composition || { donut: [], centerValue: '', centerLabel: '', pay: [] }
+      this.split = split || { donut: [], centerValue: '', centerLabel: '' }
+      this.settlement = settlement || { totalValue: '', tiles: [], segments: [], asOf: '' }
+    },
+    async onRankTab(tab) {
+      if (tab === this.rankTab) return
+      this.rankTab = tab
+      const res = await loadField(
+        () => getRank(this.params({ type: RANK_PARAM[tab] }))
+      )
+      if (this.destroyed || tab !== this.rankTab) return
+      this.rank = res || { tabs: RANK_TABS, rows: [] }
+    },
+    startTimer() {
+      // 截图/自动化环境用 ?refresh=0 关掉轮询，避免定时器把页面一直挂住
+      if (window.location && /(?:\?|&)refresh=0(?:&|$)/.test(window.location.search || '')) {
+        return
+      }
+      this.clearTimer()
+      this.timer = setInterval(() => {
+        if (document.hidden) return
+        this.loadAll()
+      }, REALTIME_MS)
+    },
+    clearTimer() {
+      if (this.timer) clearInterval(this.timer)
+      this.timer = null
+    },
+    onVisibility() {
+      if (!document.hidden) this.loadAll()
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.finance-grid {
+	grid-template-areas:
+		"trend trend comp"
+		"split settle rank";
+}
+.finance-grid > .p-trend {
+	grid-area: trend;
+}
+.finance-grid > .p-comp {
+	grid-area: comp;
+}
+.finance-grid > .p-split {
+	grid-area: split;
+}
+.finance-grid > .p-settle {
+	grid-area: settle;
+}
+.finance-grid > .p-rank {
+	grid-area: rank;
+}
+.kpis {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 12px;
+	margin: 16px 0;
+	flex: 0 0 auto;
+}
+.pay-head {
+	display: flex;
+	justify-content: space-between;
+	padding: 8px 14px 0;
+	font-size: 11px;
+	color: var(--sc-text-dim);
+
+	.mono {
+		font-family: var(--sc-mono);
+	}
+}
+.rank-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.p-meta {
+	font-family: var(--sc-mono);
+	font-size: 10px;
+	color: var(--sc-text-mute);
+}
+.rank-tabs {
+	display: flex;
+	gap: 8px;
+
+	span {
+		font-size: 11px;
+		color: var(--sc-text-mute);
+		cursor: pointer;
+		padding: 2px 0;
+
+		&.on {
+			color: var(--sc-accent);
+			border-bottom: 1px solid var(--sc-accent);
+		}
+	}
+}
+.settlement-tiles ::v-deep .stat-tiles {
+	gap: 8px;
+	padding: 8px 14px 2px;
+
+	.tile {
+		padding: 8px;
+
+		span {
+			font-size: 9px;
+		}
+		b {
+			font-size: 18px;
+			margin-top: 3px;
+			white-space: nowrap;
+		}
+		em {
+			font-size: 9px;
+			margin-top: 1px;
+		}
+	}
+}
+/* 排行真数据 10 行时压缩行高，避免面板裁掉最后一行 */
+::v-deep .rank-list {
+	padding: 2px 14px 0;
+}
+::v-deep .rank-row {
+	padding: 1px 0;
+}
+/* 分账构成与收入构成都放环形图，压缩支付表行高 */
+::v-deep .dt-row {
+	padding: 4px 0;
+}
+</style>

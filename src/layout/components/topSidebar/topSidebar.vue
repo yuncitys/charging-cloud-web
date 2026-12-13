@@ -38,12 +38,24 @@
       </el-menu-item>
     </el-menu>
     <div class="right-menu">
-      <template v-if="device!=='mobile' && btnAuthen.permsVerifAuthention(':web:largeScreen:openWatch')">
-        <el-tooltip content="大数据" effect="dark" placement="bottom">
-          <div class="right-menu-item hover-effect" @click="largeScreen">
-            <i class="el-icon-s-platform toolbar-icon" />
+      <template v-if="device!=='mobile' && canOpenAnyScreen">
+        <!-- 大数据入口：平台总览 + 四块维度大屏，各自新开标签页 -->
+        <el-dropdown trigger="click" class="screen-dropdown" @command="openScreen">
+          <div class="right-menu-item hover-effect">
+            <el-tooltip content="大数据" effect="dark" placement="bottom">
+              <i class="el-icon-s-platform toolbar-icon" />
+            </el-tooltip>
           </div>
-        </el-tooltip>
+          <el-dropdown-menu slot="dropdown" class="screen-dropdown-menu">
+            <el-dropdown-item v-if="hasOverviewPerm && isPlatformRole" command="/largeScreen">平台总览</el-dropdown-item>
+            <el-dropdown-item
+              v-for="(item, index) in screenEntries"
+              :key="item.path"
+              :command="item.path"
+              :divided="hasOverviewPerm && isPlatformRole && index === 0"
+            >{{ item.label }}</el-dropdown-item>
+          </el-dropdown-menu>
+        </el-dropdown>
       </template>
       <admin-message-bell class="right-menu-item hover-effect" />
       <header-search id="header-search" class="right-menu-item hover-effect" />
@@ -104,6 +116,8 @@ import {
   logout
 } from '@/api/user'
 import { findFirstLeafHref, findTopMenuByPath, getNavChildren } from '@/utils/menuNav'
+import { resolveScreenEntries, OVERVIEW_PERM } from '@/views/screen/screens'
+import { getLoginUserRoleTypeMin } from '@/utils/adminRoleTypeOptions'
 export default {
   components: {
     Screenfull,
@@ -142,6 +156,29 @@ export default {
     },
     list() {
       return this.$store.getters.meunList
+    },
+    /** 大数据下拉里的四块维度大屏（口径与屏内 rail 共用 resolveScreens） */
+    screenEntries() {
+      return resolveScreenEntries(this.screenContext)
+    },
+    /** 平台总览权限或任一单屏权限都可打开大屏入口 */
+    canOpenAnyScreen() {
+      return (this.hasOverviewPerm && this.isPlatformRole) || this.screenEntries.length > 0
+    },
+    /** 平台总览单独权限点 + 平台级角色 */
+    hasOverviewPerm() {
+      return this.btnAuthen.permsVerifAuthention(OVERVIEW_PERM)
+    },
+    /** 平台总览是全平台数据，租户/商户/站点角色不展示入口（后端同样拦截） */
+    isPlatformRole() {
+      return getLoginUserRoleTypeMin(this.$store.getters.adminUser) === 1
+    },
+    /** 权限/角色上下文：拆成方法便于单测与复用 */
+    screenContext() {
+      return {
+        hasPerm: perm => this.btnAuthen.permsVerifAuthention(perm),
+        roleType: getLoginUserRoleTypeMin(this.$store.getters.adminUser)
+      }
     },
     rightMoreMeunList() {
       return this.$store.getters.rightMoreMeunList
@@ -269,12 +306,9 @@ export default {
         name: 'setPwd'
       })
     },
-    largeScreen() {
-      const {
-        href
-      } = this.$router.resolve({
-        name: 'largeScreen'
-      })
+    /** 打开大屏：平台总览与四块维度大屏都是独立全屏页，新开标签页 */
+    openScreen(path) {
+      const { href } = this.$router.resolve({ path })
       window.open(href, '_blank')
     }
   }

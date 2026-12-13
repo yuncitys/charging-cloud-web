@@ -91,6 +91,10 @@ service.interceptors.response.use(
 		const isTimeout = error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '')
 		// 打印可定位信息：方法、URL、HTTP 状态/超时
 		console.error(`[request] ${isTimeout ? 'TIMEOUT' : 'ERROR'} ${method} ${url}`, status || error.message)
+		// silent：大屏等"接口未就绪就退回演示数据"的场景，不弹全局报错
+		if (config.silent) {
+			return Promise.reject(error)
+		}
 		Message({
 			message: isTimeout
 				? `请求超时（${Math.round((config.timeout || 0) / 1000)}s）：${method} ${url}`

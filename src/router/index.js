@@ -28,6 +28,7 @@ import marketingPages from './modules/marketing'
 import opsPages from './modules/ops'
 import systemPages from './modules/system'
 import customerPages from './modules/customer'
+import { SCREENS } from '@/views/screen/screens'
 
 /**
  * hidden: true
@@ -37,17 +38,33 @@ import customerPages from './modules/customer'
  *   - 面包屑：无菜单项时，沿 authFollow 找父页菜单链，末尾加 meta.title
  */
 
-/** 独立全屏页：不走 Layout，由按钮权限 :web:largeScreen:openWatch 控制访问 */
+/** 平台总览（新主题版，/largeScreen）：不走 Layout，由 :web:largeScreen:overview 控制；旧版 largeScreen.vue 保留不挂路由 */
 export const largeScreenRoute = {
   path: '/largeScreen',
-  component: () => import('@/views/largeScreen/largeScreen'),
+  component: () => import('@/views/screen/overview/index'),
   name: 'largeScreen',
   hidden: true,
   meta: {
     title: '',
-    authPerm: ':web:largeScreen:openWatch'
+    authPerm: ':web:largeScreen:overview'
   }
 }
+
+/**
+ * 多维度大屏：按屏清单生成静态路由（/screen/station、/screen/merchant …）
+ * 用静态路径而不是 /screen/:key，未注册的 key 会走 catchAll → 404，
+ * 也不会被权限守卫拦成 /401。屏清单见 views/screen/screens.js。
+ */
+export const screenRoutes = SCREENS.map(screen => ({
+  path: `/screen/${screen.key}`,
+  component: () => import('@/views/screen/index'),
+  name: `screen-${screen.key}`,
+  hidden: true,
+  meta: {
+    title: '',
+    authPerm: screen.perm
+  }
+}))
 
 /** 修改密码：顶部用户菜单入口，所有登录用户可访问 */
 export const setPwdRoute = {
@@ -82,7 +99,12 @@ export const messageRoute = {
 }
 
 /** 无需鉴权的基础路由 */
-export const constantRoutes = baseRoutes.concat([largeScreenRoute, setPwdRoute, messageRoute])
+export const constantRoutes = baseRoutes.concat([
+  largeScreenRoute,
+  ...screenRoutes,
+  setPwdRoute,
+  messageRoute
+])
 
 /** 需按菜单 href 过滤的业务路由（不含兜底 *，* 在 addRoutes 时最后追加） */
 export const asyncRoutes = buildLayoutRoutes([
