@@ -178,7 +178,7 @@ export default {
           roam: false,
           zoom: provinceLevel ? 1.02 : 1.12,
           layoutCenter: ['50%', '53%'],
-          layoutSize: provinceLevel ? '98%' : '94%',
+          layoutSize: provinceLevel ? '100%' : '100%',
           label: { show: false },
           itemStyle: {
             areaColor: dark ? '#111a16' : '#f1f7f4',

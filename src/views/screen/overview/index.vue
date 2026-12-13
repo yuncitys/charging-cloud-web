@@ -52,7 +52,7 @@
         />
       </ScreenPanel>
 
-      <ScreenPanel class="p-rank" title="充电站排名" meta="按充电单量">
+      <ScreenPanel class="p-rank" title="充电站排名" meta="按充电单量 Top20">
         <RankList :rows="rankRows" />
       </ScreenPanel>
     </section>
@@ -175,7 +175,7 @@ export default {
     applyRank(data) {
       const rows = Array.isArray(data) ? data : []
       const max = rows.reduce((value, row) => Math.max(value, Number(row.orderCount) || 0), 1)
-      this.rankRows = rows.slice(0, 10).map(row => ({
+      this.rankRows = rows.slice(0, 20).map(row => ({
         name: row.networkName || '--',
         value: `${Number(row.orderCount) || 0} 单`,
         sub: `¥ ${this.formatAmount(row.orderMoeny)}`,
@@ -257,14 +257,14 @@ export default {
 }
 .overview-grid {
 	grid-template-areas:
-		"daily map map"
-		"week rank rank";
+		"daily map rank"
+		"week map rank";
 }
 .overview-grid > .p-daily { grid-area: daily; }
 .overview-grid > .p-map { grid-area: map; }
 .overview-grid > .p-week { grid-area: week; }
 .overview-grid > .p-rank { grid-area: rank; }
 ::v-deep .rank-row {
-	padding: 3px 0;
+	padding: 2px 0;
 }
 </style>
