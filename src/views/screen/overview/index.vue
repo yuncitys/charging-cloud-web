@@ -10,7 +10,7 @@
     </section>
 
     <section class="grid overview-grid">
-      <ScreenPanel class="p-daily" title="每日数据走势" meta="近 30 天">
+      <ScreenPanel class="p-daily" title="每日数据走势" meta="近 7 天">
         <BarLineChart
           :bars="dailyChart.bars"
           :line="dailyChart.line"
@@ -33,22 +33,13 @@
         <OverviewMap :theme="theme" />
       </ScreenPanel>
 
-      <ScreenPanel class="p-week" title="近七日充电趋势" meta="近 7 天">
-        <BarLineChart
-          :bars="weekChart.bars"
-          :line="weekChart.line"
-          :max-bar="weekChart.maxBar"
-          :max-line="weekChart.maxLine"
-          :legend="[
-            { label: '充电金额（元）', type: 'bar' },
-            { label: '订单数', type: 'line' }
-          ]"
-          :axis-labels="weekChart.axisLabels"
-          clickable
-          :tip-titles="weekChart.tipTitles"
-          :tip-lines="weekTipLines"
-          :width="522"
-          :height="340"
+      <ScreenPanel class="p-device" title="平台设备总览" meta="按枪数">
+        <DonutChart
+          :data="deviceDonut"
+          :size="190"
+          :thickness="22"
+          :center-value="String(deviceTotal)"
+          center-label="枪"
         />
       </ScreenPanel>
 
@@ -65,11 +56,12 @@ import ScreenPanel from '../components/ScreenPanel'
 import KpiTile from '../components/KpiTile'
 import BarLineChart from '../components/BarLineChart'
 import RankList from '../components/RankList'
+import DonutChart from '../components/DonutChart'
 import OverviewMap from '../components/OverviewMap'
 import {
   getCount,
   getCurve,
-  getSevenDayTrendByOrder,
+  getDeviceTypeOverview,
   getListByNetWorkDot
 } from '@/api/largeScreen/largeScreen'
 
@@ -78,14 +70,14 @@ const REFRESH_MS = 60000
 export default {
   name: 'ScreenOverview',
   components: {
-    ScreenShell, ScreenPanel, KpiTile, BarLineChart, RankList, OverviewMap
+    ScreenShell, ScreenPanel, KpiTile, BarLineChart, RankList, OverviewMap, DonutChart
   },
   data() {
     return {
       theme: 'dark',
       kpi: [],
       daily: { days: [], amount: [], orders: [] },
-      week: { days: [], amount: [], orders: [] },
+      deviceTypes: {},
       rankRows: [],
       timer: null,
       loadSeq: 0,
@@ -96,8 +88,26 @@ export default {
     dailyChart() {
       return this.buildChart(this.daily.days, this.daily.amount, this.daily.orders, 6)
     },
-    weekChart() {
-      return this.buildChart(this.week.days, this.week.amount, this.week.orders, 7)
+    deviceDonut() {
+      const labels = [
+        ['bike', '单车桩', '#2FCB77'],
+        ['carSlow', '汽车慢充', '#5BE39B'],
+        ['carFast', '汽车快充', '#5EA9FF'],
+        ['carSuper', '汽车超充', '#FFC24B'],
+        ['other', '其他', '#3A4550']
+      ]
+      const values = labels.map(([key]) => Number(this.deviceTypes[key]) || 0)
+      const total = values.reduce((sum, value) => sum + value, 0)
+      const pcts = this.percentages(values, total)
+      return labels.map(([key, label, color], index) => ({
+        label,
+        value: `${values[index]} 枪`,
+        pct: pcts[index],
+        color
+      }))
+    },
+    deviceTotal() {
+      return Object.values(this.deviceTypes).reduce((sum, value) => sum + (Number(value) || 0), 0)
     }
   },
   created() {
@@ -128,30 +138,27 @@ export default {
     },
     async loadAll() {
       const seq = ++this.loadSeq
-      const [count, curve, week, rank] = await Promise.all([
+      const [count, curve, deviceTypes, rank] = await Promise.all([
         this.load(() => getCount()),
         this.load(() => getCurve()),
-        this.load(() => getSevenDayTrendByOrder()),
+        this.load(() => getDeviceTypeOverview()),
         this.load(() => getListByNetWorkDot({ type: 1 }))
       ])
       if (this.destroyed || seq !== this.loadSeq) return
       this.applyCount(count)
       this.applyDaily(curve)
-      this.applyWeek(week)
+      this.deviceTypes = deviceTypes || {}
       this.applyRank(rank)
     },
     applyCount(data) {
-      const orderList = (data && data.countOrder) || []
-      const wx = orderList.find(item => Number(item.orderType) === 1) || {}
-      const card = orderList.find(item => Number(item.orderType) === 0) || {}
       const money = (data && data.countOrderMoney) || {}
       const user = (data && data.countUser) || {}
-      const todayOrders = Number(wx.currentDay || 0) + Number(card.currentDay || 0)
+      const todayOrders = Number(money.currentDayOrderCount || 0)
       this.kpi = [
         { label: '总交易金额', en: 'TOTAL ¥', value: this.formatAmount(money.totalMoeny), sub: '累计', accent: true },
         { label: '本月交易金额', en: 'MTD ¥', value: this.formatAmount(money.currentMonth), sub: '本月' },
         { label: '今日交易金额', en: 'TODAY ¥', value: this.formatAmount(money.currentDay), sub: '今日' },
-        { label: '今日订单', en: 'ORDERS', value: String(todayOrders), sub: '扫码 + 刷卡' },
+        { label: '今日订单', en: 'ORDERS', value: String(todayOrders), sub: '今日' },
         { label: '用户总数', en: 'USERS', value: String(user.totalUser || 0), sub: '累计' },
         { label: '进行中订单', en: 'ONGOING', value: String((data && data.orderCountByOrderStatus1) || 0), sub: '当前' }
       ]
@@ -162,14 +169,6 @@ export default {
         days: rows.map(row => row.DAY || ''),
         amount: rows.map(row => Number(row.totalMoney) || 0),
         orders: rows.map(row => Number(row.orderCount) || 0)
-      }
-    },
-    applyWeek(data) {
-      const rows = Array.isArray(data) ? data : []
-      this.week = {
-        days: rows.map(row => row.DAY || ''),
-        amount: rows.map(row => Number(row.chargingAmount) || 0),
-        orders: rows.map(row => Number(row.chargingOrder) || 0)
       }
     },
     applyRank(data) {
@@ -200,11 +199,17 @@ export default {
         { text: `订单 ${(this.daily.orders || [])[index] || 0} 单`, tone: 'info' }
       ]
     },
-    weekTipLines(index) {
-      return [
-        { text: `金额 ¥${this.formatAmount((this.week.amount || [])[index] || 0)}`, tone: 'accent' },
-        { text: `订单 ${(this.week.orders || [])[index] || 0} 单`, tone: 'info' }
-      ]
+    percentages(values, total) {
+      if (!total) return values.map(() => 0)
+      const raw = values.map(value => value * 100 / total)
+      const out = raw.map(value => Math.floor(value))
+      let remain = 100 - out.reduce((sum, value) => sum + value, 0)
+      const order = raw.map((value, index) => ({ index, rem: value - out[index] }))
+        .sort((a, b) => b.rem - a.rem)
+      for (let i = 0; i < order.length && remain > 0; i++, remain--) {
+        out[order[i].index] += 1
+      }
+      return out
     },
     niceMax(value) {
       if (!value || value <= 0) return 10
@@ -258,11 +263,11 @@ export default {
 .overview-grid {
 	grid-template-areas:
 		"daily map rank"
-		"week map rank";
+		"device map rank";
 }
 .overview-grid > .p-daily { grid-area: daily; }
 .overview-grid > .p-map { grid-area: map; }
-.overview-grid > .p-week { grid-area: week; }
+.overview-grid > .p-device { grid-area: device; }
 .overview-grid > .p-rank { grid-area: rank; }
 ::v-deep .rank-row {
 	padding: 2px 0;

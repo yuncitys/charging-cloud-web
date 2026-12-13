@@ -7,14 +7,18 @@ const DEFAULT_TICK_INTERVAL_MS = 5000
 function writeStorage(storage, key, value) {
   try {
     if (storage) storage.setItem(key, value)
-  } catch (e) {}
+  } catch (e) {
+    // storage 不可用时忽略
+  }
 }
 
 function readStorage(key) {
   try {
     const fromSession = window.sessionStorage.getItem(key)
     if (fromSession) return fromSession
-  } catch (e) {}
+  } catch (e) {
+    // sessionStorage 不可用时回退 localStorage
+  }
   try {
     return window.localStorage.getItem(key) || ''
   } catch (e) {
@@ -98,6 +102,13 @@ export function getCurve(data) {
   return request({
     ...formBody(data),
     url: '/api/web/visual/getCurve'
+  })
+}
+
+export function getDeviceTypeOverview() {
+  return request({
+    url: '/api/web/visual/getDeviceTypeOverview',
+    method: 'post'
   })
 }
 
