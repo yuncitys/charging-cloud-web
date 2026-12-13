@@ -148,12 +148,21 @@ export default {
       const dark = this.theme === 'dark'
       const provinceLevel = this.level === 'province'
       const max = Math.max(1, ...this.values.map(item => Number(item.totalDevice) || 0))
-      const seriesData = this.values
-        .filter(item => item && (item.networkProvince || item.networkCity))
-        .map(item => ({
-          name: provinceLevel ? item.networkCity : item.networkProvince,
-          value: Number(item.totalDevice) || 0
-        }))
+      const valueMap = {}
+      this.values.forEach(item => {
+        if (!item) return
+        const name = provinceLevel ? item.networkCity : item.networkProvince
+        if (name) valueMap[name] = Number(item.totalDevice) || 0
+      })
+      const map = echarts.getMap(this.mapName)
+      const geoJson = map && (map.geoJson || map.geoJSON)
+      const regionNames = (geoJson && geoJson.features || [])
+        .map(feature => feature && feature.properties && feature.properties.name)
+        .filter(Boolean)
+      // 包含所有行政区域，轮播到没有设备的区域时 tooltip 也能显示 0 台
+      const seriesData = regionNames.length
+        ? regionNames.map(name => ({ name, value: valueMap[name] || 0 }))
+        : Object.keys(valueMap).map(name => ({ name, value: valueMap[name] }))
       this.chart.setOption({
         animationDuration: 300,
         tooltip: {
@@ -216,12 +225,22 @@ export default {
       const names = (features || [])
         .map(feature => feature && feature.properties && feature.properties.name)
         .filter(Boolean)
-      if (!names.length) return
+      const valuedNames = this.values
+        .map(item => item && (this.level === 'province' ? item.networkCity : item.networkProvince))
+        .filter(Boolean)
+      const pool = valuedNames.length ? valuedNames : names
+      if (!pool.length) return
       this.spotlightTimer = setInterval(() => {
         if (document.hidden) return
-        const name = names[Math.floor(Math.random() * names.length)]
+        const name = pool[Math.floor(Math.random() * pool.length)]
+        const series = this.chart.getOption().series || []
+        const data = (series[0] && series[0].data) || []
+        const dataIndex = data.findIndex(item => item && item.name === name)
         this.chart.dispatchAction({ type: 'downplay', seriesIndex: 0 })
         this.chart.dispatchAction({ type: 'highlight', seriesIndex: 0, name })
+        if (dataIndex >= 0) {
+          this.chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex })
+        }
       }, 5000)
     },
     stopSpotlight() {
