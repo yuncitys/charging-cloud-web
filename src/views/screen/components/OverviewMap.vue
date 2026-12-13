@@ -1,15 +1,30 @@
 <template>
-  <div ref="mapEl" class="overview-map" />
+  <div class="overview-map-wrap">
+    <div ref="mapEl" class="overview-map" />
+    <div class="map-crumbs">
+      <span
+        v-for="(item, index) in breadcrumbs"
+        :key="item"
+        :class="['crumb', { on: index === breadcrumbs.length - 1 }]"
+        @click="goLevel(index)"
+      >{{ item }}</span>
+    </div>
+    <div class="map-scope">
+      <b>{{ mapName }}</b>
+      <span>{{ values.length }} 个地区 · 设备 {{ totalDevice }} 台</span>
+      <span v-if="selectedCity"> · {{ selectedCity }} {{ selectedCount }} 台</span>
+    </div>
+  </div>
 </template>
 
 <script>
 import echarts from 'echarts'
-import '@/common/map/china.js'
+import '@/common/echart'
 import { getProvinceByDevice } from '@/api/largeScreen/largeScreen'
 
 /**
- * 平台总览：自绘中国省级设备分布。
- * 不依赖旧 mapChart / 高德地图，使用 ECharts 地图 + 新主题 token 重绘。
+ * 平台总览：自绘中国省级设备分布，支持省 -> 市下钻。
+ * 数据：getProvinceByDevice() 全国；getProvinceByDevice({provinceName}) 省内城市。
  */
 export default {
   name: 'OverviewMap',
@@ -19,8 +34,19 @@ export default {
   data() {
     return {
       chart: null,
+      level: 'country',
+      mapName: '全国',
+      breadcrumbs: ['全国'],
+      countryValues: [],
       values: [],
+      selectedCity: '',
+      selectedCount: 0,
       destroyed: false
+    }
+  },
+  computed: {
+    totalDevice() {
+      return this.values.reduce((sum, item) => sum + (Number(item.totalDevice) || 0), 0)
     }
   },
   watch: {
@@ -36,6 +62,7 @@ export default {
     this.destroyed = true
     window.removeEventListener('resize', this.resize)
     if (this.chart) {
+      this.chart.off('click')
       this.chart.dispose()
       this.chart = null
     }
@@ -45,26 +72,86 @@ export default {
       const el = this.$refs.mapEl
       if (!el) return
       this.chart = echarts.init(el)
-      await this.loadData()
+      this.chart.on('click', this.handleClick)
+      await this.loadCountry()
       this.render()
     },
-    async loadData() {
-      const data = await getProvinceByDevice()
+    async loadCountry() {
+      const data = await this.fetchProvince()
+      if (this.destroyed) return
+      this.countryValues = data
+      this.level = 'country'
+      this.mapName = '全国'
+      this.breadcrumbs = ['全国']
+      this.values = data
+      this.selectedCity = ''
+      this.selectedCount = 0
+    },
+    async loadProvince(provinceName) {
+      const data = await this.fetchProvince(provinceName)
+      if (this.destroyed) return
+      this.level = 'province'
+      this.mapName = provinceName
+      this.breadcrumbs = ['全国', provinceName]
+      this.values = data
+      this.selectedCity = ''
+      this.selectedCount = 0
+      this.render()
+    },
+    fetchProvince(provinceName) {
+      const request = provinceName ? { provinceName } : {}
+      return getProvinceByDevice(request)
         .then(res => (res && res.code === 200 ? res.data : null))
         .catch(() => null)
-      if (this.destroyed) return
-      this.values = Array.isArray(data) ? data : []
+        .then(data => (Array.isArray(data) ? data : []))
+    },
+    handleClick(params) {
+      if (!params || !params.name) return
+      if (this.level === 'country') {
+        const province = this.toProvinceFullName(params.name)
+        if (!province || !echarts.getMap(province)) return
+        this.loadProvince(province)
+        return
+      }
+      // 省级：点击城市显示该市设备总数
+      this.selectedCity = params.name
+      this.selectedCount = Number(params.value) || 0
+    },
+    goLevel(index) {
+      if (index !== 0 || this.level === 'country') return
+      this.level = 'country'
+      this.mapName = '全国'
+      this.breadcrumbs = ['全国']
+      this.values = this.countryValues
+      this.selectedCity = ''
+      this.selectedCount = 0
+      this.render()
+    },
+    toProvinceFullName(name) {
+      const value = String(name || '').trim()
+      if (!value) return ''
+      if (/(省|市|自治区|特别行政区)$/.test(value)) return value
+      const special = {
+        北京: '北京市', 天津: '天津市', 上海: '上海市', 重庆: '重庆市',
+        内蒙古: '内蒙古自治区', 广西: '广西壮族自治区', 西藏: '西藏自治区',
+        宁夏: '宁夏回族自治区', 新疆: '新疆维吾尔自治区',
+        香港: '香港特别行政区', 澳门: '澳门特别行政区', 台湾: '台湾省'
+      }
+      return special[value] || `${value}省`
     },
     render() {
       if (!this.chart) return
       const dark = this.theme === 'dark'
+      const provinceLevel = this.level === 'province'
       const max = Math.max(1, ...this.values.map(item => Number(item.totalDevice) || 0))
-      const seriesData = this.values.map(item => ({
-        name: item.networkProvince,
-        value: Number(item.totalDevice) || 0
-      }))
+      const seriesData = this.values
+        .filter(item => item && (item.networkProvince || item.networkCity))
+        .map(item => ({
+          name: provinceLevel ? item.networkCity : item.networkProvince,
+          value: Number(item.totalDevice) || 0
+        }))
       this.chart.setOption({
-        animationDuration: 350,
+        animationDuration: 300,
         tooltip: {
           trigger: 'item',
           borderWidth: 1,
@@ -72,10 +159,7 @@ export default {
           backgroundColor: dark ? '#11151a' : '#ffffff',
           padding: [7, 10],
           textStyle: { color: dark ? '#e6ecf2' : '#1b2a3a', fontSize: 12 },
-          formatter: params => {
-            const value = Number(params.value) || 0
-            return `${params.name}<br/>终端 ${value} 台`
-          }
+          formatter: params => `${params.name}<br/>设备 ${Number(params.value) || 0} 台`
         },
         visualMap: {
           show: false,
@@ -88,13 +172,13 @@ export default {
           }
         },
         series: [{
-          name: '终端数',
+          name: '设备数',
           type: 'map',
-          map: '全国',
+          map: this.mapName,
           roam: false,
-          zoom: 1.12,
-          layoutCenter: ['50%', '52%'],
-          layoutSize: '94%',
+          zoom: provinceLevel ? 1.02 : 1.12,
+          layoutCenter: ['50%', '53%'],
+          layoutSize: provinceLevel ? '98%' : '94%',
           label: { show: false },
           itemStyle: {
             areaColor: dark ? '#111a16' : '#f1f7f4',
@@ -105,7 +189,7 @@ export default {
             label: {
               show: true,
               color: dark ? '#ffffff' : '#10251a',
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: 500
             },
             itemStyle: {
@@ -126,8 +210,52 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.overview-map-wrap {
+	position: absolute;
+	inset: 0;
+}
 .overview-map {
 	position: absolute;
 	inset: 0;
+}
+.map-crumbs {
+	position: absolute;
+	left: 14px;
+	top: 10px;
+	z-index: 2;
+	display: flex;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--sc-text-mute);
+
+	.crumb {
+		cursor: pointer;
+
+		&:not(:last-child)::after {
+			content: ' / ';
+			color: var(--sc-text-mute);
+		}
+		&.on {
+			color: var(--sc-accent);
+			cursor: default;
+		}
+	}
+}
+.map-scope {
+	position: absolute;
+	left: 14px;
+	bottom: 10px;
+	z-index: 2;
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	font-size: 10px;
+	color: var(--sc-text-dim);
+	font-family: var(--sc-mono);
+
+	b {
+		color: var(--sc-text);
+		font-weight: 500;
+	}
 }
 </style>
