@@ -18,6 +18,7 @@ import {
   resolveRoutePath
 } from '@/router/routePermission'
 import { MENU_TYPE } from '@/views/permission/constants/menuType'
+import { setServerRuleIds } from '@/utils/ruleIdConfig'
 
 const state = {
   meunList: [],
@@ -66,6 +67,7 @@ const mutations = {
     state.routesLoaded = loaded
   },
   RESET_PERMISSION(state) {
+    setServerRuleIds(null)
     state.meunList = []
     state.leftMeunList = []
     state.rightMoreMeunList = []
@@ -88,6 +90,8 @@ const actions = {
           return
         }
 
+        // 租户能力：只开单车的租户下发 ['1']，null/undefined 表示不限制（仅按部署级 BaseConfig）
+        setServerRuleIds(res.data.enabledRuleIds)
         const meunList = filterMenuByRoutes(res.data.menuList)
         const authentionList = res.data.authorizationList
         const adminUser = res.data.adminUser
