@@ -101,6 +101,7 @@
                 :disabled="item.productCode === 'core'"
                 style="margin-right: 8px;"
                 @click.native.prevent.stop="toggleModule(item)"
+                @keyup.native.stop
               >
                 {{ item.productName }}
               </el-checkbox>

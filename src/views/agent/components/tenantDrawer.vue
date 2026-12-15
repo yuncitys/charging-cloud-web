@@ -8,6 +8,7 @@
     :append-to-body="true"
     :destroy-on-close="true"
     :wrapper-closable="mode !== 'edit' && !saving"
+    :close-on-press-escape="mode !== 'edit' && !saving"
     direction="rtl"
     size="720px"
     custom-class="tenant-detail-drawer"
@@ -223,6 +224,17 @@ export default {
     },
     handleBeforeClose(done) {
       if (this.saving) {
+        return
+      }
+      if (this.mode === 'edit') {
+        // 编辑态点 X / 按 ESC：确认后才丢弃未保存修改
+        this.$confirm('放弃未保存的修改？', '提示', {
+          type: 'warning',
+          confirmButtonText: '放弃',
+          cancelButtonText: '继续编辑'
+        })
+          .then(() => done())
+          .catch(() => {})
         return
       }
       done()
