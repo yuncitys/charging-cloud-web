@@ -58,7 +58,11 @@
 
       <!-- 添加运营商户 -->
       <div style="margin: 15px 0;">
-        <el-button v-if="btnAuthen.permsVerifAuthention(':operator:tenant:add')" type="primary" @click="addOrUpdateHandle()">添加</el-button>
+        <el-button
+          v-if="btnAuthen.permsVerifAuthention(':operator:tenant:add') && btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
+          type="primary"
+          @click="openProvision"
+        >添加</el-button>
       </div>
 
       <el-table
@@ -132,6 +136,7 @@
     </div>
     <operatorDialog ref="operatorForm" @getLists="getLists" />
     <entitlementDrawer ref="entitlementDrawer" @refresh="getLists" />
+    <provisionWizard ref="provisionWizard" @success="getLists" />
   </div>
 </template>
 
@@ -145,11 +150,13 @@ import {
 } from '@/utils/index'
 import operatorDialog from './components/operatorDialog.vue'
 import entitlementDrawer from './components/entitlementDrawer.vue'
+import provisionWizard from './components/provisionWizard.vue'
 export default {
   name: 'OperatorList',
   components: {
     operatorDialog,
-    entitlementDrawer
+    entitlementDrawer,
+    provisionWizard
   },
   filters: {
     formatDate: function(time) {
@@ -191,6 +198,9 @@ export default {
       this.$nextTick(() => {
         this.$refs.operatorForm.openDialog(row, isDetail)
       })
+    },
+    openProvision() {
+      this.$refs.provisionWizard.open()
     },
     openEntitlement(row) {
       this.$refs.entitlementDrawer.open(row)
