@@ -1,191 +1,219 @@
 <template>
-  <el-dialog
-    :title="dialogTitle"
+  <!-- Element UI 2.15 的 el-drawer 只在 mounted 时 visible 为 true 才渲染 body，故加 v-if -->
+  <el-drawer
+    v-if="visible"
+    :title="drawerTitle"
     :visible.sync="visible"
-    :close-on-click-modal="false"
     :show-close="!submitting"
     :close-on-press-escape="!submitting"
     :before-close="handleBeforeClose"
     :append-to-body="true"
     :destroy-on-close="true"
-    width="720px"
+    direction="rtl"
+    size="760px"
+    custom-class="tenant-provision-drawer"
     @close="handleClose"
   >
-    <el-steps :active="activeStep" simple style="margin-bottom: 20px;">
-      <el-step title="基本信息" icon="el-icon-edit" />
-      <el-step title="开通模块" icon="el-icon-menu" />
-      <el-step title="授权渠道" icon="el-icon-connection" />
-      <el-step title="管理员账号" icon="el-icon-user" />
-    </el-steps>
+    <div v-loading="catalogLoading" class="provision-body">
+      <el-steps :active="activeStep" simple style="margin-bottom: 18px;">
+        <el-step title="基本信息" icon="el-icon-edit" />
+        <el-step title="开通模块" icon="el-icon-menu" />
+        <el-step title="授权渠道" icon="el-icon-connection" />
+        <el-step title="管理员账号" icon="el-icon-user" />
+      </el-steps>
 
-    <el-alert
-      v-if="catalogError"
-      type="error"
-      :closable="false"
-      show-icon
-      title="产品目录加载失败，无法继续开通（否则会漏开模块/渠道）"
-      style="margin-bottom: 12px;"
-    >
-      <el-button type="text" size="mini" @click="loadCatalog">重新加载</el-button>
-    </el-alert>
-
-    <!-- 步骤 1：基本信息 -->
-    <el-form
-      v-if="activeStep === 0"
-      ref="basicForm"
-      :model="form"
-      :rules="basicRules"
-      label-width="130px"
-    >
-      <el-form-item label="租户名称" prop="name">
-        <el-input v-model="form.name" placeholder="中文/英文/数字，最多 30 字，不可重复" maxlength="30" />
-      </el-form-item>
-      <el-form-item label="公司名称" prop="companyName">
-        <el-input v-model="form.companyName" placeholder="请输入公司名称" maxlength="50" />
-      </el-form-item>
-      <el-form-item label="统一社会信用代码" prop="socialCreditCode">
-        <el-input v-model="form.socialCreditCode" placeholder="18 位，不可重复" maxlength="50" />
-      </el-form-item>
-      <el-form-item label="租户管理员" prop="manageName">
-        <el-input v-model="form.manageName" placeholder="管理员姓名" maxlength="20" />
-      </el-form-item>
-      <el-form-item label="联系方式" prop="contactInfo">
-        <el-input v-model="form.contactInfo" placeholder="手机号 / 座机 / 邮箱" maxlength="50" />
-      </el-form-item>
-      <el-form-item label="备注">
-        <el-input v-model="form.operatorRemark" type="textarea" :rows="2" maxlength="200" show-word-limit />
-      </el-form-item>
-    </el-form>
-
-    <!-- 步骤 2：开通模块 -->
-    <div v-if="activeStep === 1" v-loading="catalogLoading">
       <el-alert
-        type="info"
+        v-if="catalogError"
+        type="error"
         :closable="false"
         show-icon
-        title="按需勾选业务模块；基础平台所有租户必有。只开单车的租户登录后看不到汽车相关菜单与订单 tab。"
+        title="产品目录加载失败，无法继续开通（否则会漏开模块/渠道）"
         style="margin-bottom: 12px;"
-      />
-      <el-checkbox-group v-model="form.moduleCodes">
-        <el-checkbox
-          v-for="item in modules"
-          :key="item.productCode"
-          :label="item.productCode"
-          :disabled="item.productCode === 'core'"
-        >
-          {{ item.productName }}
-          <span class="code-tag">{{ item.productCode }}</span>
-        </el-checkbox>
-      </el-checkbox-group>
-    </div>
+      >
+        <el-button type="text" size="mini" @click="loadCatalog">重新加载</el-button>
+      </el-alert>
 
-    <!-- 步骤 3：授权渠道 -->
-    <div v-if="activeStep === 2" v-loading="catalogLoading">
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        title="不勾选表示该租户不能使用对应渠道（支付发起会被拒、开票渠道下拉不展示）。未接入的渠道不可选。"
-        style="margin-bottom: 12px;"
-      />
-      <div v-for="group in serviceGroups" :key="group.code" class="service-group">
-        <div class="group-title">{{ group.label }}</div>
-        <el-checkbox-group v-model="form.serviceProducts">
-          <el-checkbox
-            v-for="item in group.items"
-            :key="item.productCode"
-            :label="item.productCode"
-            :disabled="item.status !== 0"
-          >
-            {{ item.productName }}
-            <span class="code-tag">{{ item.productCode }}</span>
-            <el-tag v-if="item.status !== 0" size="mini" type="info">未接入</el-tag>
-          </el-checkbox>
-        </el-checkbox-group>
+      <!-- 成功结果 -->
+      <div v-if="result" class="result">
+        <el-result icon="success" title="租户已开通" :sub-title="'租户ID：' + result.tenantId">
+          <template slot="extra">
+            <el-descriptions :column="1" border size="small" style="text-align: left;">
+              <el-descriptions-item label="登录账号">{{ result.adminName }}</el-descriptions-item>
+              <el-descriptions-item label="初始密码">
+                <span class="pwd">{{ result.initialPassword }}</span>
+                <el-button type="text" size="mini" @click="copyPassword">复制</el-button>
+                <span class="hint">（只显示这一次，关闭后不可再查看）</span>
+              </el-descriptions-item>
+              <el-descriptions-item label="已开通">{{ result.products.join('、') }}</el-descriptions-item>
+              <el-descriptions-item label="可用菜单">
+                {{ result.menus }} 条（角色绑定 {{ result.roleMenus }} 条）
+              </el-descriptions-item>
+              <el-descriptions-item label="有效期">{{ result.expireTime || '永久' }}</el-descriptions-item>
+            </el-descriptions>
+          </template>
+        </el-result>
       </div>
-    </div>
 
-    <!-- 步骤 4：管理员账号 -->
-    <el-form
-      v-if="activeStep === 3"
-      ref="adminForm"
-      :model="form"
-      :rules="adminRules"
-      label-width="130px"
-    >
-      <el-form-item label="登录账号" prop="adminName">
-        <el-input v-model="form.adminName" placeholder="留空则用租户名称（最多 20 字）" maxlength="20" />
-      </el-form-item>
-      <el-form-item label="姓名" prop="adminFullname">
-        <el-input v-model="form.adminFullname" placeholder="留空则用租户管理员姓名" maxlength="20" />
-      </el-form-item>
-      <el-form-item label="手机号" prop="adminPhone">
-        <el-input v-model="form.adminPhone" placeholder="留空则用联系方式（联系方式为邮箱时必须填手机号）" maxlength="20" />
-      </el-form-item>
-      <el-form-item label="初始密码" prop="adminPassword">
-        <el-input v-model="form.adminPassword" placeholder="留空默认 888888" maxlength="20" show-password />
-      </el-form-item>
-      <el-form-item label="授权有效期">
-        <el-radio-group v-model="form.expireMode">
-          <el-radio label="forever">永久</el-radio>
-          <el-radio label="days">限期</el-radio>
-        </el-radio-group>
-        <el-input-number
-          v-if="form.expireMode === 'days'"
-          v-model="form.expireDays"
-          :min="1"
-          :max="3650"
-          :step="30"
-          controls-position="right"
-          style="margin-left: 8px;"
+      <!-- 步骤 1：基本信息 -->
+      <el-form
+        v-if="!result && activeStep === 0"
+        ref="basicForm"
+        :model="form"
+        :rules="basicRules"
+        label-width="130px"
+        class="step-form"
+      >
+        <el-form-item label="租户名称" prop="name">
+          <el-input v-model="form.name" placeholder="中文/英文/数字，最多 30 字，不可重复" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="公司名称" prop="companyName">
+          <el-input v-model="form.companyName" placeholder="请输入公司名称" maxlength="50" />
+        </el-form-item>
+        <el-form-item label="统一社会信用代码" prop="socialCreditCode">
+          <el-input v-model="form.socialCreditCode" placeholder="18 位，不可重复" maxlength="50" />
+        </el-form-item>
+        <el-form-item label="租户管理员" prop="manageName">
+          <el-input v-model="form.manageName" placeholder="管理员姓名" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="联系方式" prop="contactInfo">
+          <el-input v-model="form.contactInfo" placeholder="手机号 / 座机 / 邮箱" maxlength="50" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.operatorRemark" type="textarea" :rows="2" maxlength="200" show-word-limit />
+        </el-form-item>
+      </el-form>
+
+      <!-- 步骤 2：开通模块（可展开看这个模块给到什么页面/按钮） -->
+      <div v-if="!result && activeStep === 1">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="按需勾选业务模块；点「查看菜单」可以看到该模块包含的页面与按钮。基础平台所有租户必有。"
+          style="margin-bottom: 12px;"
         />
-        <span v-if="form.expireMode === 'days'" class="hint">天</span>
-      </el-form-item>
-    </el-form>
+        <el-collapse v-model="expandedModules" @change="onModuleExpand">
+          <el-collapse-item v-for="item in modules" :key="item.productCode" :name="item.productCode">
+            <template slot="title">
+              <el-checkbox
+                :value="form.moduleCodes.includes(item.productCode)"
+                :disabled="item.productCode === 'core'"
+                style="margin-right: 8px;"
+                @click.native.stop="toggleModule(item)"
+              >
+                {{ item.productName }}
+              </el-checkbox>
+              <span class="code-tag">{{ item.productCode }}</span>
+              <el-tag v-if="item.productCode === 'core'" size="mini" type="info">必有</el-tag>
+              <span v-if="menuSummary[item.productCode]" class="menu-summary">
+                页面 {{ menuSummary[item.productCode].pages }} / 按钮 {{ menuSummary[item.productCode].buttons }}
+              </span>
+            </template>
+            <div v-loading="menuLoading[item.productCode]">
+              <el-tree
+                v-if="moduleTrees[item.productCode] && moduleTrees[item.productCode].length"
+                :data="moduleTrees[item.productCode]"
+                :props="{ label: 'title', children: 'children' }"
+                node-key="id"
+                :default-expanded-keys="firstLevelKeys(item.productCode)"
+                :expand-on-click-node="true"
+                class="module-tree"
+              >
+                <span slot-scope="{ data }" class="tree-node">
+                  <el-tag size="mini" :type="menuTagType(data.menuType)">{{ menuTagText(data.menuType) }}</el-tag>
+                  <span class="tree-title">{{ data.title }}</span>
+                  <span v-if="data.href" class="tree-href">{{ data.href }}</span>
+                </span>
+              </el-tree>
+              <div v-else-if="!menuLoading[item.productCode]" class="hint">该模块暂无菜单</div>
+            </div>
+          </el-collapse-item>
+        </el-collapse>
+      </div>
 
-    <!-- 成功结果 -->
-    <div v-if="result" class="result">
-      <el-result icon="success" title="租户已开通" :sub-title="'租户ID：' + result.tenantId">
-        <template slot="extra">
-          <el-descriptions :column="1" border size="small" style="text-align: left;">
-            <el-descriptions-item label="登录账号">{{ result.adminName }}</el-descriptions-item>
-            <el-descriptions-item label="初始密码">
-              <span class="pwd">{{ result.initialPassword }}</span>
-              <el-button type="text" size="mini" @click="copyPassword">复制</el-button>
-            </el-descriptions-item>
-            <el-descriptions-item label="已开通">{{ result.products.join('、') }}</el-descriptions-item>
-            <el-descriptions-item label="可用菜单">{{ result.menus }} 条（角色绑定 {{ result.roleMenus }} 条）</el-descriptions-item>
-            <el-descriptions-item label="有效期">{{ result.expireTime || '永久' }}</el-descriptions-item>
-          </el-descriptions>
-        </template>
-      </el-result>
+      <!-- 步骤 3：授权渠道 -->
+      <div v-if="!result && activeStep === 2">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="不勾选表示该租户不能使用对应渠道（支付发起会被拒、开票渠道下拉不展示）。未接入的渠道不可选。"
+          style="margin-bottom: 12px;"
+        />
+        <div v-for="group in serviceGroups" :key="group.code" class="service-group">
+          <div class="group-title">{{ group.label }}</div>
+          <el-checkbox-group v-model="form.serviceProducts">
+            <el-checkbox
+              v-for="item in group.items"
+              :key="item.productCode"
+              :label="item.productCode"
+              :disabled="item.status !== 0"
+            >
+              {{ item.productName }}
+              <span class="code-tag">{{ item.productCode }}</span>
+              <el-tag v-if="item.status !== 0" size="mini" type="info">未接入</el-tag>
+            </el-checkbox>
+          </el-checkbox-group>
+        </div>
+      </div>
+
+      <!-- 步骤 4：管理员账号 -->
+      <el-form
+        v-if="!result && activeStep === 3"
+        ref="adminForm"
+        :model="form"
+        :rules="adminRules"
+        label-width="130px"
+        class="step-form"
+      >
+        <el-form-item label="登录账号" prop="adminName">
+          <el-input v-model="form.adminName" placeholder="留空则用租户名称（最多 20 字）" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="姓名" prop="adminFullname">
+          <el-input v-model="form.adminFullname" placeholder="留空则用租户管理员姓名" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="adminPhone">
+          <el-input v-model="form.adminPhone" placeholder="留空则用联系方式（联系方式为邮箱时必须填手机号）" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="初始密码" prop="adminPassword">
+          <el-input v-model="form.adminPassword" placeholder="留空默认 888888" maxlength="20" show-password />
+        </el-form-item>
+        <el-form-item label="授权有效期">
+          <el-radio-group v-model="form.expireMode">
+            <el-radio label="forever">永久</el-radio>
+            <el-radio label="days">限期</el-radio>
+          </el-radio-group>
+          <el-input-number
+            v-if="form.expireMode === 'days'"
+            v-model="form.expireDays"
+            :min="1"
+            :max="3650"
+            :step="30"
+            controls-position="right"
+            style="margin-left: 8px;"
+          />
+          <span v-if="form.expireMode === 'days'" class="hint">天</span>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <div slot="footer" class="dialog-footer">
+    <div class="drawer-footer">
       <template v-if="!result">
         <el-button v-if="activeStep > 0" @click="prevStep">上一步</el-button>
-        <el-button
-          v-if="activeStep < 3"
-          type="primary"
-          :loading="catalogLoading"
-          :disabled="catalogError && activeStep >= 1"
-          @click="nextStep"
-        >下一步</el-button>
-        <el-button
-          v-else
-          type="primary"
-          :loading="submitting"
-          :disabled="!!catalogError"
-          @click="submit"
-        >提交开通</el-button>
+        <el-button v-if="activeStep < 3" type="primary" :disabled="catalogError && activeStep >= 1" @click="nextStep">
+          下一步
+        </el-button>
+        <el-button v-else type="primary" :loading="submitting" :disabled="!!catalogError" @click="submit">
+          提交开通
+        </el-button>
       </template>
       <el-button v-else type="primary" @click="handleClose">完成</el-button>
     </div>
-  </el-dialog>
+  </el-drawer>
 </template>
 
 <script>
-import { getEntitlementCatalog } from '@/api/operator/entitlement'
+import { getEntitlementCatalog, getModuleMenus } from '@/api/operator/entitlement'
 import { provisionTenant } from '@/api/operator/operator'
 
 const SERVICE_LABELS = {
@@ -233,6 +261,9 @@ export default {
       modules: [],
       services: [],
       result: null,
+      expandedModules: [],
+      moduleTrees: {},
+      menuLoading: {},
       form: this.defaultForm(),
       basicRules: {
         name: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
@@ -255,7 +286,7 @@ export default {
     }
   },
   computed: {
-    dialogTitle() {
+    drawerTitle() {
       return this.result ? '开通成功' : '开通租户（' + (this.activeStep + 1) + '/4）'
     },
     serviceGroups() {
@@ -268,6 +299,25 @@ export default {
         groups[code].items.push(item)
       })
       return Object.keys(groups).map(key => groups[key])
+    },
+    // 每个模块的页面/按钮数量（树加载后统计）
+    menuSummary() {
+      const summary = {}
+      Object.keys(this.moduleTrees).forEach(code => {
+        let pages = 0
+        let buttons = 0
+        const walk = nodes => (nodes || []).forEach(n => {
+          if (n.menuType === 2) {
+            buttons += 1
+          } else if (n.menuType === 1) {
+            pages += 1
+          }
+          walk(n.children)
+        })
+        walk(this.moduleTrees[code])
+        summary[code] = { pages, buttons }
+      })
+      return summary
     }
   },
   methods: {
@@ -293,6 +343,10 @@ export default {
       this.visible = true
       this.activeStep = 0
       this.result = null
+      this.catalogError = false
+      this.expandedModules = []
+      this.moduleTrees = {}
+      this.menuLoading = {}
       this.form = this.defaultForm()
       this.loadCatalog()
       this.$nextTick(() => {
@@ -313,12 +367,59 @@ export default {
           }
         })
         .catch(() => {
-          // 目录拿不到就无法选模块/渠道，必须拦住后续步骤，否则会静默只开 core
           this.catalogError = true
         })
         .finally(() => {
           this.catalogLoading = false
         })
+    },
+    toggleModule(item) {
+      if (item.productCode === 'core') {
+        return
+      }
+      const idx = this.form.moduleCodes.indexOf(item.productCode)
+      if (idx >= 0) {
+        this.form.moduleCodes.splice(idx, 1)
+      } else {
+        this.form.moduleCodes.push(item.productCode)
+      }
+    },
+    onModuleExpand(codes) {
+      // 只加载尚未取过的模块菜单
+      codes.forEach(code => {
+        if (!this.moduleTrees[code] && !this.menuLoading[code]) {
+          this.loadModuleTree(code)
+        }
+      })
+    },
+    loadModuleTree(code) {
+      this.menuLoading = { ...this.menuLoading, [code]: true }
+      getModuleMenus([code])
+        .then(res => {
+          const tree = (res && res.code === 200 && res.data && res.data.tree) || []
+          this.moduleTrees = { ...this.moduleTrees, [code]: tree }
+        })
+        .catch(() => {
+          this.$message.error('模块菜单加载失败：' + code)
+          this.moduleTrees = { ...this.moduleTrees, [code]: [] }
+        })
+        .finally(() => {
+          this.menuLoading = { ...this.menuLoading, [code]: false }
+        })
+    },
+    firstLevelKeys(code) {
+      // 默认展开一级目录，避免一次性展开几百个按钮
+      return ((this.moduleTrees[code] || []).filter(n => n.parentId === 0 || n.grade === 1)).map(n => n.id)
+    },
+    menuTagType(menuType) {
+      if (menuType === 0) return 'warning'
+      if (menuType === 1) return 'primary'
+      return 'info'
+    },
+    menuTagText(menuType) {
+      if (menuType === 0) return '目录'
+      if (menuType === 1) return '页面'
+      return '按钮'
     },
     nextStep() {
       if (this.activeStep === 0) {
@@ -394,7 +495,6 @@ export default {
       }
     },
     handleBeforeClose(done) {
-      // 提交中不允许关闭：否则租户已建但「只返回一次」的初始密码会被丢掉
       if (this.submitting) {
         return
       }
@@ -409,6 +509,12 @@ export default {
 </script>
 
 <style scoped>
+.provision-body {
+  padding: 0 4px 16px;
+}
+.step-form {
+  max-width: 560px;
+}
 .service-group {
   margin-bottom: 8px;
 }
@@ -420,10 +526,32 @@ export default {
 .code-tag {
   color: #909399;
   font-size: 12px;
-  margin-left: 4px;
+  margin: 0 6px;
 }
 .hint {
   color: #909399;
+  font-size: 12px;
+}
+.menu-summary {
+  color: #909399;
+  font-size: 12px;
+  margin-left: 8px;
+}
+.module-tree {
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px 0;
+}
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tree-title {
+  color: #303133;
+}
+.tree-href {
+  color: #c0c4cc;
   font-size: 12px;
 }
 .pwd {
@@ -433,5 +561,15 @@ export default {
 }
 .result {
   padding: 4px 0 12px;
+}
+.drawer-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 20px;
+  border-top: 1px solid #ebeef5;
+  background: #fff;
+  text-align: right;
 }
 </style>

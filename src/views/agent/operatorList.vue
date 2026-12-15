@@ -80,31 +80,23 @@
         </el-table-column>
         <el-table-column prop="name" label="租户名称" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="companyName" label="公司名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="socialCreditCode" label="社会信用代码" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="manageName" label="机构管理员" align="center" :show-overflow-tooltip="isPc" />
         <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column prop="createTime" label="创建时间" align="center" width="170" :show-overflow-tooltip="isPc">
           <template slot-scope="scope">
             <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" align="center" width="230">
           <template slot-scope="scope">
             <div style="display: flex;justify-content: center;align-items: center;">
+              <el-button type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
                 type="primary"
                 size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
+                @click="openEdit(scope.row)"
               >编辑</el-button>
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row,true)">详情</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
                 type="success"
@@ -134,7 +126,7 @@
         />
       </div>
     </div>
-    <operatorDialog ref="operatorForm" @getLists="getLists" />
+    <tenantDrawer ref="tenantDrawer" @success="getLists" @entitlement="openEntitlement" />
     <entitlementDrawer ref="entitlementDrawer" @refresh="getLists" />
     <provisionWizard ref="provisionWizard" @success="getLists" />
   </div>
@@ -148,13 +140,13 @@ import {
 import {
   parseTime
 } from '@/utils/index'
-import operatorDialog from './components/operatorDialog.vue'
+import tenantDrawer from './components/tenantDrawer.vue'
 import entitlementDrawer from './components/entitlementDrawer.vue'
 import provisionWizard from './components/provisionWizard.vue'
 export default {
   name: 'OperatorList',
   components: {
-    operatorDialog,
+    tenantDrawer,
     entitlementDrawer,
     provisionWizard
   },
@@ -193,11 +185,11 @@ export default {
     // this.stopF5Refresh()
   },
   methods: {
-    addOrUpdateHandle(row, isDetail) {
-      this.formVisible = true
-      this.$nextTick(() => {
-        this.$refs.operatorForm.openDialog(row, isDetail)
-      })
+    openDetail(row) {
+      this.$refs.tenantDrawer.open(row, 'detail')
+    },
+    openEdit(row) {
+      this.$refs.tenantDrawer.open(row, 'edit')
     },
     openProvision() {
       this.$refs.provisionWizard.open()

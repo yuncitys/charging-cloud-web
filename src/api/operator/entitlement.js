@@ -41,3 +41,12 @@ export function rebuildTenantEntitlement(tenantId) {
     params: { tenantId }
   })
 }
+
+/** 模块包含的菜单树（含按钮），用于开通模块时展示「这个模块给到什么页面/按钮」 */
+export function getModuleMenus(moduleCodes) {
+  return request({
+    url: `${BASE}/moduleMenus`,
+    method: 'get',
+    params: { moduleCodes: Array.isArray(moduleCodes) ? moduleCodes.join(',') : moduleCodes }
+  })
+}
