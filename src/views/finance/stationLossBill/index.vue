@@ -202,7 +202,7 @@
         </el-form-item>
         <el-form-item label="单站试算">
           <el-select v-model="previewStationId" filterable clearable placeholder="选择站点试算计算过程" style="width: 240px" />
-          <el-button size="mini" style="margin-left: 8px" @click="onPreview">试算</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:preview')" size="mini" style="margin-left: 8px" @click="onPreview">试算</el-button>
         </el-form-item>
       </el-form>
 
@@ -321,8 +321,8 @@
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:lock')" type="primary" size="small" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:reversal')" type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:invalid')" type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
-          <el-button type="primary" size="small" @click="onRemark(detail)">备注</el-button>
-          <el-button type="primary" size="small" @click="onPreviewById(detail)">重新试算</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:remark')" type="primary" size="small" @click="onRemark(detail)">备注</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:preview')" type="primary" size="small" @click="onPreviewById(detail)">重新试算</el-button>
         </div>
       </div>
     </el-drawer>

@@ -135,7 +135,7 @@
               <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:invalid')" size="mini" type="danger" @click="onInvalid(scope.row)">作废</el-button>
             </template>
             <el-button v-else-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:invalid')" size="mini" type="warning" @click="onRestore(scope.row)">恢复</el-button>
-            <el-button v-if="scope.row.attachmentUrl" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
+            <el-button v-if="scope.row.attachmentUrl && btnAuthen.permsVerifAuthention(':web:stationLoss:meter:attachment')" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -238,7 +238,7 @@
       <div class="import-toolbar">
         <span class="import-label">导入账期</span>
         <el-date-picker v-model="importPeriodKey" type="month" value-format="yyyy-MM" placeholder="账期" style="width: 160px" />
-        <el-button type="primary" icon="el-icon-download" @click="onDownloadTemplate">下载导入模板</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:template')" type="primary" icon="el-icon-download" @click="onDownloadTemplate">下载导入模板</el-button>
         <span class="import-hint">模板含表头与一行示例，按列填写后上传</span>
       </div>
       <el-upload
