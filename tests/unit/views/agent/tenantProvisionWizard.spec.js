@@ -22,14 +22,14 @@ const message = () => ({ error: jest.fn(), success: jest.fn(), warning: jest.fn(
 
 function mountWizard() {
   const $message = message()
-  const wrapper = shallowMount(ProvisionWizard, { mocks: { $message } })
+  const wrapper = shallowMount(ProvisionWizard, { mocks: { $message }})
   wrapper.vm.treeReqSeq = 1
   return { wrapper, $message }
 }
 
 function mountDrawer() {
   const $message = message()
-  const wrapper = shallowMount(TenantDrawer, { mocks: { $message } })
+  const wrapper = shallowMount(TenantDrawer, { mocks: { $message }})
   return { wrapper, $message }
 }
 
@@ -55,7 +55,7 @@ describe('开租户向导 drawer 版', () => {
     expect(vm.form.moduleCodes).toEqual(['core'])
   })
 
-  it('提交 payload：永久=0、限期=N，且带上模块/渠道/账号字段', async () => {
+  it('提交 payload：永久=0、限期=N，且带上模块/渠道/账号字段', async() => {
     const { wrapper } = mountWizard()
     const vm = wrapper.vm
     vm.form = Object.assign(vm.defaultForm(), {
@@ -71,7 +71,7 @@ describe('开租户向导 drawer 版', () => {
       expireDays: 30
     })
     vm.$refs.adminForm = { validate: cb => cb(true) }
-    provisionTenant.mockResolvedValue({ code: 200, data: { tenantId: '9' } })
+    provisionTenant.mockResolvedValue({ code: 200, data: { tenantId: '9' }})
 
     vm.submit()
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -110,14 +110,14 @@ describe('开租户向导 drawer 版', () => {
       core: [
         { id: 1, menuType: 0, title: '目录', children: [
           { id: 2, menuType: 1, title: '页面', children: [{ id: 3, menuType: 2, title: '按钮' }] }
-        ]}
+        ] }
       ]
     }
 
     expect(wrapper.vm.menuSummary.core).toEqual({ pages: 1, buttons: 1 })
   })
 
-  it('模块菜单接口非 200 时不缓存（避免被当成“暂无菜单”）', async () => {
+  it('模块菜单接口非 200 时不缓存（避免被当成“暂无菜单”）', async() => {
     const { wrapper, $message } = mountWizard()
     const { getModuleMenus } = require('@/api/operator/entitlement')
     getModuleMenus.mockResolvedValue({ code: 500, msg: '仅平台账号可查看模块菜单' })
@@ -126,6 +126,8 @@ describe('开租户向导 drawer 版', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(wrapper.vm.moduleTrees.bike).toBeUndefined()
+    // 失败态要能被模板识别（显示「加载失败/重试」），而不是被当成「暂无菜单」
+    expect(wrapper.vm.menuError.bike).toBe(true)
     expect($message.error).toHaveBeenCalledWith('仅平台账号可查看模块菜单')
   })
 })
@@ -135,7 +137,7 @@ describe('租户详情/编辑抽屉', () => {
     jest.clearAllMocks()
   })
 
-  it('详情打开时回填表单并展示能力文案', async () => {
+  it('详情打开时回填表单并展示能力文案', async() => {
     const { wrapper } = mountDrawer()
     getTenantEntitlement.mockResolvedValue({
       code: 200,
@@ -161,7 +163,7 @@ describe('租户详情/编辑抽屉', () => {
     expect(updateOperator).not.toHaveBeenCalled()
   })
 
-  it('保存成功回到详情并刷新更新时间', async () => {
+  it('保存成功回到详情并刷新更新时间', async() => {
     const { wrapper } = mountDrawer()
     wrapper.vm.mode = 'edit'
     wrapper.vm.detail = { operatorId: 3, name: '租户三' }

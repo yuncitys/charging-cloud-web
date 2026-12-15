@@ -191,11 +191,13 @@ export default {
       if (this.saving) {
         return
       }
+      // 先置位再校验：validate 回调可能是异步的，否则快速连点会发两次请求
+      this.saving = true
       this.$refs.form.validate(valid => {
         if (!valid) {
+          this.saving = false
           return
         }
-        this.saving = true
         updateOperator(this.form)
           .then(res => {
             if (res && res.code === 200) {

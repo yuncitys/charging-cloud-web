@@ -112,8 +112,12 @@
               </span>
             </template>
             <div v-loading="menuLoading[item.productCode]">
+              <div v-if="menuError[item.productCode] && !menuLoading[item.productCode]" class="menu-error">
+                <span class="hint">菜单加载失败</span>
+                <el-button type="text" size="mini" @click="loadModuleTree(item.productCode)">重试</el-button>
+              </div>
               <el-tree
-                v-if="moduleTrees[item.productCode] && moduleTrees[item.productCode].length"
+                v-else-if="moduleTrees[item.productCode] && moduleTrees[item.productCode].length"
                 :data="moduleTrees[item.productCode]"
                 :props="{ label: 'title', children: 'children' }"
                 node-key="id"
@@ -266,6 +270,7 @@ export default {
       expandedModules: [],
       moduleTrees: {},
       menuLoading: {},
+      menuError: {},
       treeReqSeq: 0,
       form: this.defaultForm(),
       basicRules: {
@@ -350,6 +355,7 @@ export default {
       this.expandedModules = []
       this.moduleTrees = {}
       this.menuLoading = {}
+      this.menuError = {}
       // 重开向导时让上一次的在途请求作废，避免旧响应回写
       this.treeReqSeq = (this.treeReqSeq || 0) + 1
       this.form = this.defaultForm()
@@ -408,13 +414,16 @@ export default {
           if (res && res.code === 200) {
             const tree = (res.data && res.data.tree) || []
             this.moduleTrees = { ...this.moduleTrees, [code]: tree }
+            this.menuError = { ...this.menuError, [code]: false }
           } else {
-            // 非 200 不缓存（否则会被当成「该模块暂无菜单」且无法重试）
+            // 非 200 不缓存（否则会被当成「该模块暂无菜单」），标记失败态供模板显示「重试」
+            this.menuError = { ...this.menuError, [code]: true }
             this.$message.error((res && res.msg) || ('模块菜单加载失败：' + code))
           }
         })
         .catch(() => {
           if (seq === this.treeReqSeq) {
+            this.menuError = { ...this.menuError, [code]: true }
             this.$message.error('模块菜单加载失败：' + code)
           }
         })
@@ -558,6 +567,9 @@ export default {
   max-height: 320px;
   overflow: auto;
   padding: 4px 0;
+}
+.menu-error {
+  padding: 6px 0;
 }
 .tree-node {
   display: flex;
