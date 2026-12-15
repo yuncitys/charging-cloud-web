@@ -122,6 +122,74 @@ describe('开租户向导 drawer 版', () => {
     expect(wrapper.vm.menuSummary.core).toEqual({ pages: 1, buttons: 1 })
   })
 
+  it('模块菜单统计：context=true 的挂靠祖先（共用页面/目录）不计入', () => {
+    const { wrapper } = mountWizard()
+    wrapper.vm.moduleTrees = {
+      car: [
+        { id: 100, menuType: 0, title: '站点与设备', context: true, children: [
+          { id: 101, menuType: 1, title: '设备列表', context: true, children: [
+            { id: 102, menuType: 2, title: '设备枪列表' }
+          ] },
+          { id: 900, menuType: 0, title: '汽车计费', children: [
+            { id: 524, menuType: 1, title: '汽车收费方案' }
+          ] }
+        ] }
+      ]
+    }
+
+    expect(wrapper.vm.menuSummary.car).toEqual({ pages: 1, buttons: 1 })
+  })
+
+  it('模块菜单树：共用祖先节点带 is-context 与「共用」标签，且默认全展开', async() => {
+    const $message = message()
+    const ElTreeStub = {
+      functional: true,
+      render(h, ctx) {
+        const nodes = []
+        const walk = list => (list || []).forEach(n => {
+          nodes.push(ctx.scopedSlots && ctx.scopedSlots.default ? ctx.scopedSlots.default({ data: n }) : null)
+          walk(n.children)
+        })
+        walk(ctx.props.data)
+        return h('div', { class: 'tree-stub' }, nodes)
+      }
+    }
+    const wrapper = shallowMount(ProvisionWizard, {
+      mocks: { $message },
+      stubs: { 'el-tree': ElTreeStub }
+    })
+    const vm = wrapper.vm
+    vm.visible = true
+    await vm.$nextTick()
+    vm.activeStep = 1
+    vm.expandedModules = ['car']
+    vm.modules = [{ productCode: 'car', productName: '汽车充电' }]
+    vm.form.moduleCodes = ['car']
+    vm.moduleTrees = {
+      car: [{
+        id: 100, parentId: 0, grade: 1, menuType: 0, title: '站点与设备', context: true, children: [
+          { id: 101, parentId: 100, grade: 2, menuType: 1, title: '设备列表', context: true, children: [
+            { id: 102, parentId: 101, grade: 3, menuType: 2, title: '设备枪列表' }
+          ] },
+          { id: 900, parentId: 100, grade: 2, menuType: 0, title: '汽车计费', children: [
+            { id: 524, parentId: 900, grade: 3, menuType: 1, title: '汽车收费方案' }
+          ] }
+        ]
+      }]
+    }
+    await vm.$nextTick()
+
+    // 共用祖先节点：置灰 class + 「共用」标签
+    const ctxNodes = wrapper.findAll('.tree-node.is-context')
+    expect(ctxNodes.length).toBe(2)
+    expect(wrapper.findAll('.tree-node__ctx').length).toBe(2)
+    // 模块自身节点不带 context 标记
+    const allNodes = wrapper.findAll('.tree-node')
+    expect(allNodes.length).toBe(5)
+    // 默认展开所有非叶子节点（含共用祖先与模块目录）
+    expect(vm.defaultExpandKeys('car')).toEqual([100, 101, 900])
+  })
+
   it('模块菜单接口非 200 时不缓存（避免被当成“暂无菜单”）', async() => {
     const { wrapper, $message } = mountWizard()
     const { getModuleMenus } = require('@/api/operator/entitlement')

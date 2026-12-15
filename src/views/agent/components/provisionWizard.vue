@@ -143,12 +143,13 @@
               :data="moduleTrees[item.productCode]"
               :props="{ label: 'title', children: 'children' }"
               node-key="id"
-              :default-expanded-keys="firstLevelKeys(item.productCode)"
+              :default-expanded-keys="defaultExpandKeys(item.productCode)"
               class="module-tree"
             >
-              <span slot-scope="{ data }" class="tree-node">
+              <span slot-scope="{ data }" class="tree-node" :class="{ 'is-context': data.context }">
                 <span class="tree-node__type" :class="'type-' + data.menuType">{{ menuTagText(data.menuType) }}</span>
                 <span class="tree-node__title">{{ data.title }}</span>
+                <span v-if="data.context" class="tree-node__ctx">共用</span>
                 <span v-if="data.href" class="tree-node__href">{{ data.href }}</span>
               </span>
             </el-tree>
@@ -365,10 +366,13 @@ export default {
         let pages = 0
         let buttons = 0
         const walk = nodes => (nodes || []).forEach(n => {
-          if (n.menuType === 2) {
-            buttons += 1
-          } else if (n.menuType === 1) {
-            pages += 1
+          // context=true 是挂靠祖先（共用目录/页面），不属于该模块，不计入页面/按钮统计
+          if (!n.context) {
+            if (n.menuType === 2) {
+              buttons += 1
+            } else if (n.menuType === 1) {
+              pages += 1
+            }
           }
           walk(n.children)
         })
@@ -498,8 +502,17 @@ export default {
           }
         })
     },
-    firstLevelKeys(code) {
-      return ((this.moduleTrees[code] || []).filter(n => n.parentId === 0 || n.grade === 1)).map(n => n.id)
+    defaultExpandKeys(code) {
+      // 默认全展开（含共用祖先链与模块自身的目录/页面），打开就能看到模块给到的所有页面与按钮
+      const keys = []
+      const walk = nodes => (nodes || []).forEach(n => {
+        if (n.children && n.children.length) {
+          keys.push(n.id)
+          walk(n.children)
+        }
+      })
+      walk(this.moduleTrees[code])
+      return keys
     },
     summaryFor(code) {
       // 优先用已加载的树统计（与实际展开内容一致），否则用 catalog 直出的统计
@@ -699,9 +712,22 @@ export default {
     color: #303133;
   }
 
+  &__ctx {
+    font-size: 11px;
+    line-height: 16px;
+    color: #909399;
+    background: #f4f4f5;
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+
   &__href {
     color: #c0c4cc;
     font-size: 12px;
+  }
+
+  &.is-context .tree-node__title {
+    color: #a8abb2;
   }
 }
 
