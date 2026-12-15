@@ -2,12 +2,14 @@
 import { shallowMount } from '@vue/test-utils'
 import OperatorList from '@/views/agent/operatorList.vue'
 import EntitlementDrawer from '@/views/agent/components/entitlementDrawer.vue'
+import TenantDrawer from '@/views/agent/components/tenantDrawer.vue'
 import { getOperatorList } from '@/api/operator/operator'
 import {
   getEntitlementSummaries,
   getEntitlementCatalog,
   getTenantEntitlement,
-  grantTenantEntitlement
+  grantTenantEntitlement,
+  rebuildTenantEntitlement
 } from '@/api/operator/entitlement'
 
 jest.mock('@/api/operator/operator', () => ({
@@ -115,6 +117,75 @@ describe('租户列表：能力摘要', () => {
   })
 })
 
+describe('租户详情抽屉：只读角色', () => {
+  it('无 edit 权限时不请求能力接口、不渲染编辑入口', async() => {
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: {
+        $message,
+        btnAuthen: { permsVerifAuthention: () => false }
+      }
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(getTenantEntitlement).not.toHaveBeenCalled()
+    expect(wrapper.vm.canEdit).toBe(false)
+    expect(wrapper.vm.canViewEntitlement).toBe(false)
+    expect(wrapper.vm.footerHint).toContain('只能查看基本信息')
+
+    // 直接调 switchToEdit 也要被拦住
+    wrapper.vm.switchToEdit()
+    expect(wrapper.vm.mode).toBe('detail')
+  })
+
+  it('未物化租户的能力摘要 unlimited=true 时菜单数不显示 0', async() => {
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    getTenantEntitlement.mockResolvedValue({ code: 200, data: { unlimited: true, menuIds: [] }})
+    wrapper.vm.open({ operatorId: 7 }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.entitlement.unlimited).toBe(true)
+    expect(wrapper.vm.menuCount).toBe(0)
+  })
+})
+
+describe('租户列表：摘要早退与失败', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    getOperatorList.mockResolvedValue({ code: 200, data: [], count: 0 })
+  })
+
+  it('空 ids 早退时也会作废在途请求', async() => {
+    const { wrapper } = mountList(true)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const before = wrapper.vm.summariesSeq
+    wrapper.vm.list = []
+    wrapper.vm.loadSummaries()
+
+    expect(wrapper.vm.summariesSeq).toBeGreaterThan(before)
+    expect(wrapper.vm.summaries).toEqual({})
+    expect(getEntitlementSummaries).not.toHaveBeenCalled()
+  })
+
+  it('接口返回非 200 时清空摘要并置错误态（露出重试入口）', async() => {
+    const { wrapper } = mountList(true)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    wrapper.vm.list = [{ operatorId: 3 }]
+    wrapper.vm.summaries = { '3': { modules: ['core'] }}
+    getEntitlementSummaries.mockResolvedValue({ code: 500, msg: 'boom' })
+
+    wrapper.vm.loadSummaries()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.summaries).toEqual({})
+    expect(wrapper.vm.summariesError).toBe(true)
+  })
+})
+
 describe('能力抽屉：保存后表单回填', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -145,6 +216,34 @@ describe('能力抽屉：保存后表单回填', () => {
     expect(vm.form.serviceProducts).toEqual(['pay.wxpay'])
     expect(vm.form.expireMode).toBe('keep')
     expect(vm.form.remark).toBe('')
+  })
+
+  it('重建中不能保存，保存中不能重建', () => {
+    const $message = message()
+    const wrapper = shallowMount(EntitlementDrawer, { mocks: { $message }})
+    wrapper.vm.rebuilding = true
+    wrapper.vm.handleSave()
+    expect(grantTenantEntitlement).not.toHaveBeenCalled()
+
+    wrapper.vm.rebuilding = false
+    wrapper.vm.saving = true
+    wrapper.vm.handleRebuild()
+    expect(rebuildTenantEntitlement).not.toHaveBeenCalled()
+  })
+
+  it('重建成功后同样回填表单', async() => {
+    const $message = message()
+    const wrapper = shallowMount(EntitlementDrawer, { mocks: { $message }})
+    wrapper.vm.tenantId = '3'
+    wrapper.vm.form = { moduleCodes: ['core', 'bike', 'car'], serviceProducts: ['pay.wxpay'], expireMode: 'days', expireDays: 30, remark: 'x' }
+    rebuildTenantEntitlement.mockResolvedValue({ code: 200, data: { modules: ['core'], services: [], menuIds: [] }})
+
+    wrapper.vm.handleRebuild()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.form.moduleCodes).toEqual(['core'])
+    expect(wrapper.vm.form.serviceProducts).toEqual([])
+    expect(wrapper.vm.form.expireMode).toBe('keep')
   })
 
   it('加载失败时禁止保存（不请求接口）', () => {

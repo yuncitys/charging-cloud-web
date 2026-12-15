@@ -129,9 +129,15 @@
     <div class="drawer-footer">
       <div class="drawer-footer__left">「重建权益」按订阅重算，排障用</div>
       <div class="drawer-footer__right">
-        <el-button size="small" :loading="rebuilding" @click="handleRebuild">重建权益</el-button>
+        <el-button size="small" :loading="rebuilding" :disabled="saving" @click="handleRebuild">重建权益</el-button>
         <el-button size="small" @click="visible = false">取消</el-button>
-        <el-button size="small" type="primary" :loading="saving" :disabled="!!loadError" @click="handleSave">保存</el-button>
+        <el-button
+          size="small"
+          type="primary"
+          :loading="saving"
+          :disabled="!!loadError || rebuilding"
+          @click="handleSave"
+        >保存</el-button>
       </div>
     </div>
   </el-drawer>
@@ -261,10 +267,20 @@ export default {
       const fallback = { core: '基础平台', bike: '电单车', car: '汽车' }
       return fallback[code] || code
     },
+    // 回填表单：否则再点保存会重复提交上次的勾选，限期模式还会重算到期时间
+    syncFormFromCurrent() {
+      this.form.moduleCodes = (this.current.modules || []).slice()
+      this.form.serviceProducts = (this.current.services || []).slice()
+      this.form.expireMode = 'keep'
+      this.form.remark = ''
+    },
     isHeld(productCode) {
       return (this.current.services || []).indexOf(productCode) >= 0
     },
     handleSave() {
+      if (this.saving || this.rebuilding) {
+        return
+      }
       if (this.loadError) {
         this.$message.error('当前数据未加载成功，请关闭后重试')
         return
@@ -287,11 +303,7 @@ export default {
           if (res.code === 200) {
             this.$message.success('授权已保存，受影响账号重新登录后生效')
             this.current = res.data || {}
-            // 回填表单：否则再点保存会重复提交上次的勾选，限期模式还会重算到期时间
-            this.form.moduleCodes = (this.current.modules || []).slice()
-            this.form.serviceProducts = (this.current.services || []).slice()
-            this.form.expireMode = 'keep'
-            this.form.remark = ''
+            this.syncFormFromCurrent()
             this.$emit('refresh')
           } else {
             this.$message.error(res.msg || '授权失败')
@@ -305,7 +317,7 @@ export default {
         })
     },
     handleRebuild() {
-      if (this.rebuilding) {
+      if (this.rebuilding || this.saving) {
         return
       }
       this.rebuilding = true
@@ -314,6 +326,7 @@ export default {
           if (res.code === 200) {
             this.$message.success('已按订阅重算')
             this.current = res.data || {}
+            this.syncFormFromCurrent()
             this.$emit('refresh')
           } else {
             this.$message.error(res.msg || '重建失败')
