@@ -11,19 +11,20 @@ import {
 } from '@/api/operator/entitlement'
 
 jest.mock('@/api/operator/operator', () => ({
-  getOperatorList: jest.fn(),
-  deleteOperator: jest.fn(),
-  updateOperator: jest.fn(),
-  provisionTenant: jest.fn()
+  getOperatorList: jest.fn(() => Promise.resolve({ code: 200, data: [], count: 0 })),
+  deleteOperator: jest.fn(() => Promise.resolve({ code: 200 })),
+  updateOperator: jest.fn(() => Promise.resolve({ code: 200 })),
+  provisionTenant: jest.fn(() => Promise.resolve({ code: 200 }))
 }))
 
 jest.mock('@/api/operator/entitlement', () => ({
-  getEntitlementSummaries: jest.fn(),
-  getEntitlementCatalog: jest.fn(),
-  getTenantEntitlement: jest.fn(),
-  grantTenantEntitlement: jest.fn(),
-  rebuildTenantEntitlement: jest.fn(),
-  getModuleMenus: jest.fn()
+  // 默认就返回已 resolve 的 Promise：组件 created() 里会立即调用，mock 未初始化时不能是 undefined
+  getEntitlementSummaries: jest.fn(() => Promise.resolve({ code: 200, data: [] })),
+  getEntitlementCatalog: jest.fn(() => Promise.resolve({ code: 200, data: { modules: [], services: [], stats: {}}})),
+  getTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}})),
+  grantTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}})),
+  rebuildTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}})),
+  getModuleMenus: jest.fn(() => Promise.resolve({ code: 200, data: { tree: [] }}))
 }))
 
 const message = () => ({ error: jest.fn(), success: jest.fn(), warning: jest.fn() })
@@ -57,6 +58,8 @@ describe('租户列表：能力摘要', () => {
 
   it('有权限时按当前页 ids 请求，且用本次结果整体替换（不残留旧 key）', async() => {
     const { wrapper } = mountList(true)
+    // 等 created() 里的首次 getLists/loadSummaries 落地，避免其序号自增作废本次请求
+    await new Promise(resolve => setTimeout(resolve, 0))
     wrapper.vm.list = [{ operatorId: 3 }, { operatorId: 10 }]
     wrapper.vm.summaries = { '99': { modules: ['car'] }}
     getEntitlementSummaries.mockResolvedValue({
@@ -74,6 +77,8 @@ describe('租户列表：能力摘要', () => {
 
   it('过期响应不覆盖新结果（请求序号）', async() => {
     const { wrapper } = mountList(true)
+    // 等 created() 里的首次 getLists/loadSummaries 落地，避免其序号自增作废本次请求
+    await new Promise(resolve => setTimeout(resolve, 0))
     wrapper.vm.list = [{ operatorId: 3 }]
     let resolveFirst
     getEntitlementSummaries
@@ -95,6 +100,8 @@ describe('租户列表：能力摘要', () => {
 
   it('未物化（unlimited）的租户摘要会带出 unlimited 标记，供列表显示告警态', async() => {
     const { wrapper } = mountList(true)
+    // 等 created() 里的首次 getLists/loadSummaries 落地，避免其序号自增作废本次请求
+    await new Promise(resolve => setTimeout(resolve, 0))
     wrapper.vm.list = [{ operatorId: 7 }]
     getEntitlementSummaries.mockResolvedValue({
       code: 200,

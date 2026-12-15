@@ -129,7 +129,7 @@
     <div class="drawer-footer">
       <div class="drawer-footer__left">「重建权益」按订阅重算，排障用</div>
       <div class="drawer-footer__right">
-        <el-button size="small" @click="handleRebuild">重建权益</el-button>
+        <el-button size="small" :loading="rebuilding" @click="handleRebuild">重建权益</el-button>
         <el-button size="small" @click="visible = false">取消</el-button>
         <el-button size="small" type="primary" :loading="saving" :disabled="!!loadError" @click="handleSave">保存</el-button>
       </div>
@@ -159,6 +159,7 @@ export default {
       visible: false,
       loading: false,
       saving: false,
+      rebuilding: false,
       tenantId: '',
       tenantName: '',
       modules: [],
@@ -296,20 +297,34 @@ export default {
             this.$message.error(res.msg || '授权失败')
           }
         })
+        .catch(err => {
+          this.$message.error((err && err.message) || '授权失败，请稍后重试')
+        })
         .finally(() => {
           this.saving = false
         })
     },
     handleRebuild() {
-      rebuildTenantEntitlement(this.tenantId).then(res => {
-        if (res.code === 200) {
-          this.$message.success('已按订阅重算')
-          this.current = res.data || {}
-          this.$emit('refresh')
-        } else {
-          this.$message.error(res.msg || '重建失败')
-        }
-      })
+      if (this.rebuilding) {
+        return
+      }
+      this.rebuilding = true
+      rebuildTenantEntitlement(this.tenantId)
+        .then(res => {
+          if (res.code === 200) {
+            this.$message.success('已按订阅重算')
+            this.current = res.data || {}
+            this.$emit('refresh')
+          } else {
+            this.$message.error(res.msg || '重建失败')
+          }
+        })
+        .catch(err => {
+          this.$message.error((err && err.message) || '重建失败，请稍后重试')
+        })
+        .finally(() => {
+          this.rebuilding = false
+        })
     },
     handleClose() {
       this.visible = false
@@ -327,6 +342,7 @@ export default {
   flex-wrap: wrap;
 
   .module-chip {
+    margin-left: 0 !important; /* 覆盖 el-checkbox.is-bordered + is-bordered 的 10px 左间距 */
     margin-right: 0;
     border-radius: 8px;
   }

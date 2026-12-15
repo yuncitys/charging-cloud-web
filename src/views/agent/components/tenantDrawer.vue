@@ -32,7 +32,7 @@
       <div class="section-card">
         <div class="section-card__head">
           <div class="section-card__title">基本信息</div>
-          <el-button v-if="mode === 'detail'" type="text" size="mini" @click="switchToEdit">编辑</el-button>
+          <el-button v-if="mode === 'detail' && canEdit" type="text" size="mini" @click="switchToEdit">编辑</el-button>
         </div>
 
         <el-descriptions v-if="mode === 'detail'" :column="2" size="small" :colon="false" class="detail-descriptions">
@@ -107,7 +107,10 @@
           </div>
           <div class="stat-card">
             <div class="stat-card__label">可用菜单</div>
-            <div class="stat-card__value">{{ menuCount }} 条</div>
+            <div class="stat-card__value">
+              <template v-if="entitlement.unlimited">不限制<small class="hint">（未物化）</small></template>
+              <template v-else>{{ menuCount }} 条</template>
+            </div>
           </div>
           <div class="stat-card">
             <div class="stat-card__label">车类型限制</div>
@@ -119,12 +122,12 @@
 
     <div class="drawer-footer">
       <div class="drawer-footer__left">
-        {{ mode === 'edit' ? '修改后立即生效，租户账号无需重新开通' : '能力不在此处修改，点右上「管理能力」' }}
+        {{ footerHint }}
       </div>
       <div class="drawer-footer__right">
         <template v-if="mode === 'detail'">
           <el-button :disabled="saving" @click="visible = false">关闭</el-button>
-          <el-button type="primary" :disabled="saving" @click="switchToEdit">编辑</el-button>
+          <el-button v-if="canEdit" type="primary" :disabled="saving" @click="switchToEdit">编辑</el-button>
         </template>
         <template v-else>
           <el-button :disabled="saving" @click="mode = 'detail'">取消编辑</el-button>
@@ -174,6 +177,9 @@ export default {
       return this.detail.operatorId || this.detail.tenantId
     },
     canViewEntitlement() {
+      return !!(this.btnAuthen && this.btnAuthen.permsVerifAuthention(':operator:tenant:edit'))
+    },
+    canEdit() {
       return !!(this.btnAuthen && this.btnAuthen.permsVerifAuthention(':operator:tenant:edit'))
     },
     modulesText() {
@@ -242,6 +248,10 @@ export default {
         })
     },
     switchToEdit() {
+      if (!this.canEdit) {
+        this.$message.warning('当前账号无编辑租户的权限')
+        return
+      }
       this.form = this.toForm(this.detail)
       this.mode = 'edit'
     },

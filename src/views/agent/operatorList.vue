@@ -106,7 +106,11 @@
           <template slot-scope="scope">
             <el-button type="text" size="mini" @click="openDetail(scope.row)">详情</el-button>
             <el-button v-if="canEdit" type="text" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
-            <el-dropdown trigger="click" @command="cmd => handleCommand(cmd, scope.row)">
+            <el-dropdown
+              v-if="canEdit || canDelete"
+              trigger="click"
+              @command="cmd => handleCommand(cmd, scope.row)"
+            >
               <el-button type="text" size="mini" class="more-btn">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
               <el-dropdown-menu slot="dropdown">
                 <el-dropdown-item v-if="canEdit" command="edit">编辑基本信息</el-dropdown-item>
@@ -171,7 +175,6 @@ export default {
       list: [],
       total: 0,
       summaries: {},
-      summariesLoading: false,
       summariesError: false,
       summariesSeq: 0,
       listQuery: {
@@ -220,17 +223,19 @@ export default {
     loadSummaries() {
       // 摘要接口要求 :operator:tenant:edit；只读角色不请求，避免每次翻页弹全局报错
       if (!this.canEdit) {
+        this.summariesSeq += 1 // 让在途请求作废
         this.summaries = {}
-        this.summariesLoading = false
+        this.summariesError = false
         return
       }
       const ids = this.list.map(row => row.operatorId).filter(Boolean).map(String)
       if (!ids.length) {
+        this.summariesSeq += 1
         this.summaries = {}
+        this.summariesError = false
         return
       }
       const seq = ++this.summariesSeq
-      this.summariesLoading = true
       this.summariesError = false
       getEntitlementSummaries(ids)
         .then(res => {
@@ -245,17 +250,15 @@ export default {
             // 直接用本次结果替换（不合并旧 key，避免已删除/翻走的租户残留）
             this.summaries = map
           } else {
+            // 失败时清空，避免旧摘要掩盖「重试」入口
+            this.summaries = {}
             this.summariesError = true
           }
         })
         .catch(() => {
           if (seq === this.summariesSeq) {
+            this.summaries = {}
             this.summariesError = true
-          }
-        })
-        .finally(() => {
-          if (seq === this.summariesSeq) {
-            this.summariesLoading = false
           }
         })
     },
