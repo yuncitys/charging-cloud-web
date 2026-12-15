@@ -176,6 +176,12 @@ export default {
     tenantId() {
       return this.detail.operatorId || this.detail.tenantId
     },
+    footerHint() {
+      if (this.mode === 'edit') {
+        return '修改后立即生效，租户账号无需重新开通'
+      }
+      return this.canViewEntitlement ? '能力不在此处修改，点「管理能力」' : '当前账号只能查看基本信息'
+    },
     canViewEntitlement() {
       return !!(this.btnAuthen && this.btnAuthen.permsVerifAuthention(':operator:tenant:edit'))
     },
