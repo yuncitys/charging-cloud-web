@@ -39,10 +39,11 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button type="primary" icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
-          <el-button type="primary" icon="el-icon-upload2" @click="onOpenImport">导入 Excel</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:save')" type="primary" icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:import')" type="primary" icon="el-icon-upload2" @click="onOpenImport">导入 Excel</el-button>
           <el-button
+            v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:validate')"
             type="primary"
             icon="el-icon-check"
             :disabled="!searchForm.stationId"
@@ -130,10 +131,10 @@
         <el-table-column label="操作" align="center" width="190" fixed="right">
           <template slot-scope="scope">
             <template v-if="scope.row.status !== 2">
-              <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
-              <el-button size="mini" type="danger" @click="onInvalid(scope.row)">作废</el-button>
+              <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:save')" size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
+              <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:invalid')" size="mini" type="danger" @click="onInvalid(scope.row)">作废</el-button>
             </template>
-            <el-button v-else size="mini" type="warning" @click="onRestore(scope.row)">恢复</el-button>
+            <el-button v-else-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:invalid')" size="mini" type="warning" @click="onRestore(scope.row)">恢复</el-button>
             <el-button v-if="scope.row.attachmentUrl" size="mini" type="primary" @click="onViewAttachment(scope.row)">凭证</el-button>
           </template>
         </el-table-column>
@@ -218,7 +219,7 @@
             <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="saving" @click="onSave">保存</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:save')" type="primary" :loading="saving" @click="onSave">保存</el-button>
             <el-button @click="drawerVisible = false">取消</el-button>
           </el-form-item>
         </el-form>

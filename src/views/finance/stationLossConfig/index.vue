@@ -19,8 +19,8 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button type="primary" icon="el-icon-plus" @click="onAdd">新增电损配置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:save')" type="primary" icon="el-icon-plus" @click="onAdd">新增电损配置</el-button>
           <el-checkbox v-model="searchForm.onlyCurrent" style="margin-left: 12px" @change="search">
             只看当前生效版本
           </el-checkbox>
@@ -103,10 +103,10 @@
         </el-table-column>
         <el-table-column label="操作" align="center" width="240" fixed="right">
           <template slot-scope="scope">
-            <el-button size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:save')" size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
             <el-button size="mini" type="primary" @click="onHistory(scope.row)">历史</el-button>
             <el-button
-              v-if="scope.row.isCurrent === 1"
+              v-if="scope.row.isCurrent === 1 && btnAuthen.permsVerifAuthention(':web:stationLoss:config:close')"
               size="mini"
               type="warning"
               @click="onClose(scope.row)"
@@ -243,7 +243,7 @@
             <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="saving" @click="onSave">保存</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:save')" type="primary" :loading="saving" @click="onSave">保存</el-button>
             <el-button @click="drawerVisible = false">取消</el-button>
           </el-form-item>
         </el-form>
