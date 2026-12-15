@@ -35,7 +35,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-card__label">三方渠道</div>
-            <div class="stat-card__value">{{ currentServicesText }}</div>
+            <div class="stat-card__value" :title="currentServicesTitle">{{ currentServicesText }}</div>
           </div>
           <div class="stat-card">
             <div class="stat-card__label">可用菜单</div>
@@ -183,11 +183,17 @@ export default {
     },
     currentModulesText() {
       const list = this.current.modules || []
-      return list.length ? list.join('、') : '-'
+      if (!list.length) {
+        return '-'
+      }
+      return list.map(code => this.moduleLabel(code)).join('、')
     },
     currentServicesText() {
       const list = this.current.services || []
-      return list.length ? list.join('、') : '未开通'
+      return list.length ? list.length + ' 个渠道' : '未开通'
+    },
+    currentServicesTitle() {
+      return (this.current.services || []).join('、')
     },
     currentMenuCount() {
       return (this.current.menuIds || []).length
@@ -246,6 +252,14 @@ export default {
           this.loading = false
         })
     },
+    moduleLabel(code) {
+      const hit = (this.modules || []).find(m => m.productCode === code)
+      if (hit && hit.productName) {
+        return hit.productName
+      }
+      const fallback = { core: '基础平台', bike: '电单车', car: '汽车' }
+      return fallback[code] || code
+    },
     isHeld(productCode) {
       return (this.current.services || []).indexOf(productCode) >= 0
     },
@@ -272,6 +286,11 @@ export default {
           if (res.code === 200) {
             this.$message.success('授权已保存，受影响账号重新登录后生效')
             this.current = res.data || {}
+            // 回填表单：否则再点保存会重复提交上次的勾选，限期模式还会重算到期时间
+            this.form.moduleCodes = (this.current.modules || []).slice()
+            this.form.serviceProducts = (this.current.services || []).slice()
+            this.form.expireMode = 'keep'
+            this.form.remark = ''
             this.$emit('refresh')
           } else {
             this.$message.error(res.msg || '授权失败')

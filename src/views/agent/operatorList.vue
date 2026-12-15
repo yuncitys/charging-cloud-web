@@ -27,6 +27,9 @@
         <el-form-item label="联系方式">
           <el-input v-model="listQuery.managePhone" placeholder="手机号/邮箱" clearable style="width: 170px" @keyup.enter.native="handleFilter" />
         </el-form-item>
+        <el-form-item label="公司名称">
+          <el-input v-model="listQuery.companyName" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
         <el-form-item label="信用代码">
           <el-input v-model="listQuery.socialCreditCode" placeholder="统一社会信用代码" clearable style="width: 190px" @keyup.enter.native="handleFilter" />
         </el-form-item>
@@ -68,7 +71,11 @@
 
         <el-table-column label="已开通能力" min-width="280">
           <template slot-scope="scope">
-            <div v-if="summaryOf(scope.row).modules.length" class="cap-cell">
+            <div v-if="summaryOf(scope.row).unlimited" class="cap-cell">
+              <el-tag size="mini" type="warning" effect="light">未物化 · 不限制</el-tag>
+              <span class="cap-extra">等同全量菜单</span>
+            </div>
+            <div v-else-if="summaryOf(scope.row).modules.length" class="cap-cell">
               <el-tag
                 v-for="code in summaryOf(scope.row).modules"
                 :key="code"
@@ -83,7 +90,9 @@
               </span>
             </div>
             <el-tag v-else-if="summaryOf(scope.row).loaded" size="mini" type="info">未开通能力</el-tag>
-            <span v-else class="cell-sub">—</span>
+            <span v-else-if="!canEdit" class="cell-sub">无权限查看</span>
+            <el-button v-else-if="summariesError" type="text" size="mini" @click="loadSummaries">加载失败，重试</el-button>
+            <span v-else class="cell-sub">加载中…</span>
           </template>
         </el-table-column>
 
@@ -96,7 +105,7 @@
         <el-table-column label="操作" width="190" align="right" fixed="right">
           <template slot-scope="scope">
             <el-button type="text" size="mini" @click="openDetail(scope.row)">详情</el-button>
-            <el-button type="text" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
+            <el-button v-if="canEdit" type="text" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
             <el-dropdown trigger="click" @command="cmd => handleCommand(cmd, scope.row)">
               <el-button type="text" size="mini" class="more-btn">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
               <el-dropdown-menu slot="dropdown">
@@ -162,12 +171,16 @@ export default {
       list: [],
       total: 0,
       summaries: {},
+      summariesLoading: false,
+      summariesError: false,
+      summariesSeq: 0,
       listQuery: {
         page: 1,
         limit: 10,
         name: '',
         manageName: '',
         managePhone: '',
+        companyName: '',
         socialCreditCode: ''
       }
     }
@@ -205,22 +218,45 @@ export default {
         })
     },
     loadSummaries() {
-      const ids = this.list.map(row => row.operatorId).filter(Boolean)
-      if (!ids.length) {
+      // 摘要接口要求 :operator:tenant:edit；只读角色不请求，避免每次翻页弹全局报错
+      if (!this.canEdit) {
+        this.summaries = {}
+        this.summariesLoading = false
         return
       }
+      const ids = this.list.map(row => row.operatorId).filter(Boolean).map(String)
+      if (!ids.length) {
+        this.summaries = {}
+        return
+      }
+      const seq = ++this.summariesSeq
+      this.summariesLoading = true
+      this.summariesError = false
       getEntitlementSummaries(ids)
         .then(res => {
+          if (seq !== this.summariesSeq) {
+            return
+          }
           if (res && res.code === 200) {
             const map = {}
             ;(res.data || []).forEach(item => {
               map[String(item.tenantId)] = Object.assign({}, item, { loaded: true })
             })
-            this.summaries = Object.assign({}, this.summaries, map)
+            // 直接用本次结果替换（不合并旧 key，避免已删除/翻走的租户残留）
+            this.summaries = map
+          } else {
+            this.summariesError = true
           }
         })
         .catch(() => {
-          // 摘要失败不影响列表主流程
+          if (seq === this.summariesSeq) {
+            this.summariesError = true
+          }
+        })
+        .finally(() => {
+          if (seq === this.summariesSeq) {
+            this.summariesLoading = false
+          }
         })
     },
     summaryOf(row) {
@@ -235,7 +271,7 @@ export default {
       return 'info'
     },
     resetFilter() {
-      this.listQuery = { page: 1, limit: this.listQuery.limit, name: '', manageName: '', managePhone: '', socialCreditCode: '' }
+      this.listQuery = { page: 1, limit: this.listQuery.limit, name: '', manageName: '', managePhone: '', companyName: '', socialCreditCode: '' }
       this.getLists()
     },
     handleFilter() {
@@ -288,6 +324,10 @@ export default {
   }
 }
 </script>
+
+<style lang="scss">
+@import '~@/views/agent/styles/tenant-global.scss';
+</style>
 
 <style lang="scss" scoped>
 .tenant-page {

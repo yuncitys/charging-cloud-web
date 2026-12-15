@@ -124,8 +124,8 @@
             <span class="code-tag">{{ item.productCode }}</span>
             <el-tag v-if="item.productCode === 'core'" size="mini" type="info" effect="plain">必有</el-tag>
             <span class="module-item__meta">
-              <template v-if="menuSummary[item.productCode]">
-                页面 {{ menuSummary[item.productCode].pages }} · 按钮 {{ menuSummary[item.productCode].buttons }}
+              <template v-if="summaryFor(item.productCode)">
+                页面 {{ summaryFor(item.productCode).pages }} · 按钮 {{ summaryFor(item.productCode).buttons }}
               </template>
             </span>
             <el-button type="text" size="mini" class="module-item__toggle" @click="toggleExpand(item.productCode)">
@@ -305,6 +305,7 @@ export default {
       catalogError: false,
       modules: [],
       services: [],
+      catalogStats: {},
       result: null,
       expandedModules: [],
       moduleTrees: {},
@@ -411,6 +412,8 @@ export default {
           if (res && res.code === 200) {
             this.modules = (res.data && res.data.modules) || []
             this.services = (res.data && res.data.services) || []
+            // 每个模块的页面/按钮数量（后端 catalog 直出，卡片不用先展开才能看到）
+            this.catalogStats = (res.data && res.data.stats) || {}
           } else {
             this.catalogError = true
             this.$message.error((res && res.msg) || '产品目录加载失败')
@@ -445,13 +448,6 @@ export default {
         this.loadModuleTree(code)
       }
     },
-    onModuleExpand(codes) {
-      codes.forEach(code => {
-        if (!this.moduleTrees[code] && !this.menuLoading[code]) {
-          this.loadModuleTree(code)
-        }
-      })
-    },
     loadModuleTree(code) {
       const seq = this.treeReqSeq
       this.menuLoading = Object.assign({}, this.menuLoading, { [code]: true })
@@ -483,6 +479,10 @@ export default {
     },
     firstLevelKeys(code) {
       return ((this.moduleTrees[code] || []).filter(n => n.parentId === 0 || n.grade === 1)).map(n => n.id)
+    },
+    summaryFor(code) {
+      // 优先用已加载的树统计（与实际展开内容一致），否则用 catalog 直出的统计
+      return this.menuSummary[code] || this.catalogStats[code] || null
     },
     menuTagText(menuType) {
       if (menuType === 0) return '目录'

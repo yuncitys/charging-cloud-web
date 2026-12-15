@@ -29,7 +29,12 @@ function mountWizard() {
 
 function mountDrawer() {
   const $message = message()
-  const wrapper = shallowMount(TenantDrawer, { mocks: { $message }})
+  const wrapper = shallowMount(TenantDrawer, {
+    mocks: {
+      $message,
+      btnAuthen: { permsVerifAuthention: () => true }
+    }
+  })
   return { wrapper, $message }
 }
 
@@ -148,7 +153,8 @@ describe('租户详情/编辑抽屉', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(wrapper.vm.form.operatorId).toBe(3)
-    expect(wrapper.vm.modulesText).toBe('core、bike')
+    // 统计卡展示中文名而不是内部编码
+    expect(wrapper.vm.modulesText).toBe('基础平台、电单车')
     expect(wrapper.vm.menuCount).toBe(3)
     expect(wrapper.vm.ruleText).toBe('仅电动单车')
   })

@@ -93,9 +93,10 @@
       <div class="section-card">
         <div class="section-card__head">
           <div class="section-card__title">已开通能力</div>
-          <el-button type="text" size="mini" @click="$emit('entitlement', detail)">管理能力</el-button>
+          <el-button v-if="canViewEntitlement" type="text" size="mini" @click="$emit('entitlement', detail)">管理能力</el-button>
         </div>
-        <div class="stat-grid">
+        <div v-if="!canViewEntitlement" class="hint">当前账号无查看能力的权限</div>
+        <div v-else class="stat-grid">
           <div class="stat-card">
             <div class="stat-card__label">业务模块</div>
             <div class="stat-card__value">{{ modulesText }}</div>
@@ -172,13 +173,20 @@ export default {
     tenantId() {
       return this.detail.operatorId || this.detail.tenantId
     },
+    canViewEntitlement() {
+      return !!(this.btnAuthen && this.btnAuthen.permsVerifAuthention(':operator:tenant:edit'))
+    },
     modulesText() {
       const list = this.entitlement.modules || []
-      return list.length ? list.join('、') : '-'
+      if (!list.length) {
+        return '-'
+      }
+      const labels = { core: '基础平台', bike: '电单车', car: '汽车' }
+      return list.map(code => labels[code] || code).join('、')
     },
     servicesText() {
       const list = this.entitlement.services || []
-      return list.length ? list.join('、') : '未开通'
+      return list.length ? list.length + ' 个渠道' : '未开通'
     },
     menuCount() {
       return (this.entitlement.menuIds || []).length
@@ -215,7 +223,8 @@ export default {
       }
     },
     loadEntitlement() {
-      if (!this.tenantId) {
+      // 能力接口要求 :operator:tenant:edit；只读角色不请求，避免报错 toast
+      if (!this.tenantId || !this.canViewEntitlement) {
         return
       }
       this.loading = true

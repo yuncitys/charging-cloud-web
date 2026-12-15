@@ -7,7 +7,7 @@ $bg-card: #ffffff;
 $bg-soft: #f7f9fc;
 
 .tenant-drawer-body {
-  padding: 4px 4px 76px; /* 给绝对定位 footer 留位 */
+  padding: 16px 16px 76px; /* 与抽屉 header 的 20px 视觉对齐；底部给绝对定位 footer 留位 */
   background: $bg-soft;
   min-height: 100%;
 }
@@ -63,7 +63,7 @@ $bg-soft: #f7f9fc;
     font-weight: 600;
     color: $text-main;
     line-height: 1.4;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 }
 

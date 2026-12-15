@@ -1,0 +1,6 @@
+/* 抽屉是 append-to-body 的，scoped 样式够不到，这里放全局宽度兜底（窄屏不裁切） */
+.tenant-provision-drawer,
+.tenant-detail-drawer,
+.tenant-entitlement-drawer {
+  max-width: 100vw;
+}
