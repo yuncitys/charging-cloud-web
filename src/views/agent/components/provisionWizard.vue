@@ -165,18 +165,26 @@
           </div>
         </div>
         <div v-for="group in serviceGroups" :key="group.code" class="service-group">
-          <div class="service-group__title">{{ group.label }}</div>
-          <el-checkbox-group v-model="form.serviceProducts">
+          <div class="service-group__head">
+            <div class="service-group__title">
+              {{ group.label }}<small>{{ serviceGroupHint(group) }}</small>
+            </div>
+            <span class="hint">已选 {{ selectedServiceCount(group) }} / {{ group.items.length }}</span>
+          </div>
+          <el-checkbox-group v-model="form.serviceProducts" class="service-grid">
             <el-checkbox
               v-for="item in group.items"
               :key="item.productCode"
               :label="item.productCode"
               :disabled="item.status !== 0"
               class="service-item"
+              :class="{ 'is-offline': item.status !== 0 }"
             >
-              {{ item.productName }}
-              <span class="code-tag">{{ item.productCode }}</span>
-              <el-tag v-if="item.status !== 0" size="mini" type="info" effect="plain">未接入</el-tag>
+              <span class="service-item__row">
+                <span class="service-item__name">{{ item.productName }}</span>
+                <el-tag v-if="item.status !== 0" size="mini" type="info" effect="plain">未接入</el-tag>
+              </span>
+              <span class="service-item__code">{{ item.productCode }}</span>
             </el-checkbox>
           </el-checkbox-group>
         </div>
@@ -213,20 +221,22 @@
             </el-col>
             <el-col :span="24">
               <el-form-item label="授权有效期">
-                <el-radio-group v-model="form.expireMode">
-                  <el-radio-button label="forever">永久</el-radio-button>
-                  <el-radio-button label="days">限期</el-radio-button>
-                </el-radio-group>
-                <el-input-number
-                  v-if="form.expireMode === 'days'"
-                  v-model="form.expireDays"
-                  :min="1"
-                  :max="3650"
-                  :step="30"
-                  controls-position="right"
-                  style="margin-left: 10px;"
-                />
-                <span v-if="form.expireMode === 'days'" class="hint" style="margin-left: 6px;">天</span>
+                <div class="expire-row">
+                  <el-radio-group v-model="form.expireMode">
+                    <el-radio-button label="forever">永久</el-radio-button>
+                    <el-radio-button label="days">限期</el-radio-button>
+                  </el-radio-group>
+                  <template v-if="form.expireMode === 'days'">
+                    <el-input-number
+                      v-model="form.expireDays"
+                      :min="1"
+                      :max="3650"
+                      :step="30"
+                      controls-position="right"
+                    />
+                    <span class="hint">天</span>
+                  </template>
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -369,6 +379,17 @@ export default {
     }
   },
   methods: {
+    selectedServiceCount(group) {
+      const chosen = this.form.serviceProducts || []
+      return group.items.filter(item => chosen.indexOf(item.productCode) >= 0).length
+    },
+    serviceGroupHint(group) {
+      const offline = group.items.filter(item => item.status !== 0).length
+      if (!offline) {
+        return group.items.length + ' 个渠道'
+      }
+      return group.items.length + ' 个渠道，' + offline + ' 个未接入不可选'
+    },
     defaultForm() {
       return {
         name: '',
@@ -689,19 +710,31 @@ export default {
 }
 
 .service-group {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
 
   &__title {
     font-size: 13px;
-    color: #606266;
-    margin: 6px 0 8px;
+    color: $text-main;
     font-weight: 500;
-  }
-}
 
-.service-item {
-  width: 260px;
-  margin-right: 0;
+    small {
+      font-weight: 400;
+      color: $text-sub;
+      margin-left: 6px;
+      font-size: 12px;
+    }
+  }
 }
 
 .pwd {

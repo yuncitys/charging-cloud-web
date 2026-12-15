@@ -186,3 +186,18 @@ describe('租户详情/编辑抽屉', () => {
     expect(wrapper.vm.detail.updateTime).toBeDefined()
   })
 })
+
+describe('开租户向导：授权渠道分组 helper', () => {
+  it('已选计数与未接入提示', () => {
+    const $message = message()
+    const wrapper = shallowMount(ProvisionWizard, { mocks: { $message }})
+    wrapper.vm.services = [
+      { productCode: 'invoice.piaotong', productName: '票通开票', status: 0 },
+      { productCode: 'invoice.nuonuo', productName: '诺诺开票', status: 1 }
+    ]
+    wrapper.vm.form.serviceProducts = ['invoice.piaotong']
+    const group = wrapper.vm.serviceGroups[0]
+    expect(wrapper.vm.selectedServiceCount(group)).toBe(1)
+    expect(wrapper.vm.serviceGroupHint(group)).toBe('2 个渠道，1 个未接入不可选')
+  })
+})

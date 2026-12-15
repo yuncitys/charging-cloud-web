@@ -71,19 +71,25 @@
 
       <div v-for="group in serviceGroups" :key="group.code" class="section-card">
         <div class="section-card__head">
-          <div class="section-card__title">{{ group.label }}</div>
+          <div class="section-card__title">
+            {{ group.label }}<small>{{ serviceGroupHint(group) }}</small>
+          </div>
+          <span class="hint">已选 {{ selectedServiceCount(group) }} / {{ group.items.length }}</span>
         </div>
-        <el-checkbox-group v-model="form.serviceProducts">
+        <el-checkbox-group v-model="form.serviceProducts" class="service-grid">
           <el-checkbox
             v-for="item in group.items"
             :key="item.productCode"
             :label="item.productCode"
             :disabled="item.status !== 0 && !isHeld(item.productCode)"
             class="service-item"
+            :class="{ 'is-offline': item.status !== 0 && !isHeld(item.productCode) }"
           >
-            {{ item.productName }}
-            <span class="code-tag">{{ item.productCode }}</span>
-            <el-tag v-if="item.status !== 0" size="mini" type="info" effect="plain">未接入</el-tag>
+            <span class="service-item__row">
+              <span class="service-item__name">{{ item.productName }}</span>
+              <el-tag v-if="item.status !== 0" size="mini" type="info" effect="plain">未接入</el-tag>
+            </span>
+            <span class="service-item__code">{{ item.productCode }}</span>
           </el-checkbox>
         </el-checkbox-group>
       </div>
@@ -92,21 +98,23 @@
         <div class="section-card__head">
           <div class="section-card__title">授权有效期</div>
         </div>
-        <el-radio-group v-model="form.expireMode">
-          <el-radio-button label="keep">保持不变</el-radio-button>
-          <el-radio-button label="forever">永久</el-radio-button>
-          <el-radio-button label="days">限期</el-radio-button>
-        </el-radio-group>
-        <el-input-number
-          v-if="form.expireMode === 'days'"
-          v-model="form.expireDays"
-          :min="1"
-          :max="3650"
-          :step="30"
-          controls-position="right"
-          style="margin-left: 10px;"
-        />
-        <span v-if="form.expireMode === 'days'" class="hint" style="margin-left: 6px;">天</span>
+        <div class="expire-row">
+          <el-radio-group v-model="form.expireMode">
+            <el-radio-button label="keep">保持不变</el-radio-button>
+            <el-radio-button label="forever">永久</el-radio-button>
+            <el-radio-button label="days">限期</el-radio-button>
+          </el-radio-group>
+          <template v-if="form.expireMode === 'days'">
+            <el-input-number
+              v-model="form.expireDays"
+              :min="1"
+              :max="3650"
+              :step="30"
+              controls-position="right"
+            />
+            <span class="hint">天</span>
+          </template>
+        </div>
         <div v-if="form.expireMode === 'keep'" class="hint" style="margin-top: 8px;">
           沿用各产品当前到期时间；新开通的产品按永久处理。
         </div>
@@ -277,6 +285,18 @@ export default {
     isHeld(productCode) {
       return (this.current.services || []).indexOf(productCode) >= 0
     },
+    selectedServiceCount(group) {
+      const chosen = this.form.serviceProducts || []
+      return group.items.filter(item => chosen.indexOf(item.productCode) >= 0).length
+    },
+    serviceGroupHint(group) {
+      // 已持有但平台未接入的渠道仍可勾选（未被 disabled / 灰底排除），不计入「未接入不可选」
+      const offline = group.items.filter(item => item.status !== 0 && !this.isHeld(item.productCode)).length
+      if (!offline) {
+        return group.items.length + ' 个渠道'
+      }
+      return group.items.length + ' 个渠道，' + offline + ' 个未接入不可选'
+    },
     handleSave() {
       if (this.saving || this.rebuilding) {
         return
@@ -359,10 +379,5 @@ export default {
     margin-right: 0;
     border-radius: 8px;
   }
-}
-
-.service-item {
-  width: 270px;
-  margin-right: 0;
 }
 </style>

@@ -262,3 +262,20 @@ describe('能力抽屉：保存后表单回填', () => {
     expect(typeof getTenantEntitlement).toBe('function')
   })
 })
+
+describe('能力抽屉：渠道分组展示 helper', () => {
+  it('已选计数与未接入提示（已持有但未接入的渠道不计入不可选）', () => {
+    const $message = message()
+    const wrapper = shallowMount(EntitlementDrawer, { mocks: { $message }})
+    wrapper.vm.services = [
+      { productCode: 'pay.wxpay', productName: '微信支付', status: 0 },
+      { productCode: 'pay.alipay', productName: '支付宝', status: 1 },
+      { productCode: 'pay.held', productName: '已持有未接入', status: 1 }
+    ]
+    wrapper.vm.current = { services: ['pay.held'] }
+    wrapper.vm.form.serviceProducts = ['pay.wxpay', 'pay.held']
+    const group = wrapper.vm.serviceGroups[0]
+    expect(wrapper.vm.selectedServiceCount(group)).toBe(2)
+    expect(wrapper.vm.serviceGroupHint(group)).toBe('3 个渠道，1 个未接入不可选')
+  })
+})

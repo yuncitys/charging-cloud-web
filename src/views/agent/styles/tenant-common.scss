@@ -103,3 +103,78 @@ $bg-soft: #f7f9fc;
     margin-left: auto;
   }
 }
+
+/* 三方渠道勾选：卡片网格（能力抽屉 + 开租户向导共用） */
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.service-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0 !important; /* 覆盖 bordered checkbox 的左右边距，交给 grid gap */
+  padding: 10px 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: $primary;
+  }
+
+  &.is-checked {
+    border-color: $primary;
+    background: rgba(64, 158, 255, 0.05);
+  }
+
+  &.is-offline {
+    background: $bg-soft;
+  }
+
+  ::v-deep .el-checkbox__input {
+    flex: none;
+  }
+
+  ::v-deep .el-checkbox__label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    padding-left: 10px;
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: $text-main;
+    overflow-wrap: anywhere;
+  }
+
+  &__code {
+    font-size: 12px;
+    color: $text-sub;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 授权有效期一行：单选 + 天数输入，窄屏自动换行 */
+.expire-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
