@@ -9,6 +9,7 @@
     :before-close="handleBeforeClose"
     :append-to-body="true"
     :destroy-on-close="true"
+    :wrapper-closable="false"
     direction="rtl"
     size="760px"
     custom-class="tenant-provision-drawer"
@@ -99,7 +100,7 @@
                 :value="form.moduleCodes.includes(item.productCode)"
                 :disabled="item.productCode === 'core'"
                 style="margin-right: 8px;"
-                @click.native.stop="toggleModule(item)"
+                @click.native.prevent.stop="toggleModule(item)"
               >
                 {{ item.productName }}
               </el-checkbox>
@@ -264,6 +265,7 @@ export default {
       expandedModules: [],
       moduleTrees: {},
       menuLoading: {},
+      treeReqSeq: 0,
       form: this.defaultForm(),
       basicRules: {
         name: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
@@ -347,6 +349,8 @@ export default {
       this.expandedModules = []
       this.moduleTrees = {}
       this.menuLoading = {}
+      // 重开向导时让上一次的在途请求作废，避免旧响应回写
+      this.treeReqSeq = (this.treeReqSeq || 0) + 1
       this.form = this.defaultForm()
       this.loadCatalog()
       this.$nextTick(() => {
@@ -393,18 +397,30 @@ export default {
       })
     },
     loadModuleTree(code) {
+      const seq = this.treeReqSeq
       this.menuLoading = { ...this.menuLoading, [code]: true }
       getModuleMenus([code])
         .then(res => {
-          const tree = (res && res.code === 200 && res.data && res.data.tree) || []
-          this.moduleTrees = { ...this.moduleTrees, [code]: tree }
+          if (seq !== this.treeReqSeq) {
+            return
+          }
+          if (res && res.code === 200) {
+            const tree = (res.data && res.data.tree) || []
+            this.moduleTrees = { ...this.moduleTrees, [code]: tree }
+          } else {
+            // 非 200 不缓存（否则会被当成「该模块暂无菜单」且无法重试）
+            this.$message.error((res && res.msg) || ('模块菜单加载失败：' + code))
+          }
         })
         .catch(() => {
-          this.$message.error('模块菜单加载失败：' + code)
-          this.moduleTrees = { ...this.moduleTrees, [code]: [] }
+          if (seq === this.treeReqSeq) {
+            this.$message.error('模块菜单加载失败：' + code)
+          }
         })
         .finally(() => {
-          this.menuLoading = { ...this.menuLoading, [code]: false }
+          if (seq === this.treeReqSeq) {
+            this.menuLoading = { ...this.menuLoading, [code]: false }
+          }
         })
     },
     firstLevelKeys(code) {
@@ -510,7 +526,7 @@ export default {
 
 <style scoped>
 .provision-body {
-  padding: 0 4px 16px;
+  padding: 0 4px 72px; /* 给绝对定位的 footer 留位置，避免滚到底被遮住 */
 }
 .step-form {
   max-width: 560px;

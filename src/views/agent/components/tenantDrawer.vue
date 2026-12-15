@@ -7,6 +7,7 @@
     :before-close="handleBeforeClose"
     :append-to-body="true"
     :destroy-on-close="true"
+    :wrapper-closable="mode !== 'edit' && !saving"
     direction="rtl"
     size="720px"
     custom-class="tenant-detail-drawer"
@@ -72,11 +73,11 @@
 
     <div class="drawer-footer">
       <template v-if="mode === 'detail'">
-        <el-button @click="visible = false">关闭</el-button>
-        <el-button type="primary" @click="switchToEdit">编辑</el-button>
+        <el-button :disabled="saving" @click="visible = false">关闭</el-button>
+        <el-button type="primary" :disabled="saving" @click="switchToEdit">编辑</el-button>
       </template>
       <template v-else>
-        <el-button @click="mode = 'detail'">取消编辑</el-button>
+        <el-button :disabled="saving" @click="mode = 'detail'">取消编辑</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </div>
@@ -186,6 +187,9 @@ export default {
       this.mode = 'edit'
     },
     save() {
+      if (this.saving) {
+        return
+      }
       this.$refs.form.validate(valid => {
         if (!valid) {
           return
@@ -195,7 +199,7 @@ export default {
           .then(res => {
             if (res && res.code === 200) {
               this.$message.success('保存成功')
-              this.detail = Object.assign({}, this.detail, this.form)
+              this.detail = Object.assign({}, this.detail, this.form, { updateTime: new Date() })
               this.mode = 'detail'
               this.$emit('success')
             } else {
@@ -232,7 +236,7 @@ export default {
 
 <style scoped>
 .tenant-detail-body {
-  padding: 0 4px 16px;
+  padding: 0 4px 72px; /* 给绝对定位的 footer 留位置 */
 }
 .section-title {
   margin: 18px 0 8px;
