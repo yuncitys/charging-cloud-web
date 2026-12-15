@@ -205,7 +205,10 @@ export default [
       meta: {
         title: '站点设置',
         noCache: true,
-        authFollow: '/netWorkDot/netWorkDotList'
+        // 站点管理已按模块拆成单车站点/汽车站点，命中任一即可访问
+        authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        // 面包屑/高亮按 query.ruleId 精确跟随对应模块的站点列表
+        authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
       }
     },
 {
@@ -216,8 +219,9 @@ export default [
       meta: {
         title: '添加站点',
         noCache: true,
-        activeMenu: '/netWorkDot/netWorkDotList',
-        authFollow: '/netWorkDot/netWorkDotList'
+        activeMenu: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
       }
     }
 ]

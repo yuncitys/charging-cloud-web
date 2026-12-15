@@ -65,7 +65,8 @@
 
       <downExcel :query-data="listQuery" />
 
-      <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
+      <!-- 方案 B：按模块拆入口（单车站点/汽车站点）时由 route.meta.ruleId 锁定车型，不再显示车型 tab -->
+      <el-tabs v-if="!metaRuleId" v-model="activeName" type="card" @tab-click="handleClick">
         <el-tab-pane
           v-for="item in ruleIdList"
           :key="item.id"
@@ -239,8 +240,10 @@ export default {
     }
   },
   data() {
+    const routeMeta = (this.$route && this.$route.meta) || {}
+    const metaRuleId = routeMeta.ruleId != null && routeMeta.ruleId !== '' ? String(routeMeta.ruleId) : ''
     return {
-      activeName: getDefaultRuleIdTabName('2'),
+      activeName: metaRuleId || getDefaultRuleIdTabName('2'),
       listLoading: true,
       list: [],
       total: 10,
@@ -251,7 +254,7 @@ export default {
       listQuery: {
         page: 1,
         limit: 10,
-        ruleId: getDefaultRuleIdNumber('2'),
+        ruleId: Number(metaRuleId || getDefaultRuleIdNumber('2')),
         type: 1,
         adminId: '',
         merchantId: '',
@@ -263,8 +266,28 @@ export default {
     }
   },
   computed: {
+    // 方案 B：动态路由 route_meta 里带 ruleId 时锁定该车型（单车站点=1 / 汽车站点=2）
+    metaRuleId() {
+      const meta = (this.$route && this.$route.meta) || {}
+      return meta.ruleId != null && meta.ruleId !== '' ? String(meta.ruleId) : ''
+    },
     ruleIdList() {
-      return getRuleIdTabs()
+      const tabs = getRuleIdTabs()
+      if (this.metaRuleId) {
+        return tabs.filter(item => item.id === this.metaRuleId)
+      }
+      return tabs
+    }
+  },
+  watch: {
+    metaRuleId(val) {
+      if (!val) {
+        return
+      }
+      this.activeName = val
+      this.listQuery.ruleId = Number(val)
+      this.listQuery.page = 1
+      this.getLists()
     }
   },
   created() {
@@ -366,7 +389,8 @@ export default {
         query: {
           merchantId: row.merchantId || row.merchant_id || row.merchantID || '',
           merchantName: row.merchantName || row.merchant_name || '',
-          stationName: row.networkName || ''
+          stationName: row.networkName || '',
+          ruleId: String(row.ruleId || this.listQuery.ruleId || this.metaRuleId || '')
         }
       })
     },

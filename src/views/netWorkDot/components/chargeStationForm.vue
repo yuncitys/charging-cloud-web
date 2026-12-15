@@ -693,7 +693,12 @@
 				})
 			},
 			goBackList() {
-				this.$router.push({ path: '/netWorkDot/netWorkDotList' })
+				// 站点管理已按模块拆成单车站点/汽车站点，按当前站点车型回到对应列表
+				const ruleId = Number(
+					(this.formData && this.formData.ruleId) ||
+					(this.$route && this.$route.query && this.$route.query.ruleId) || 1
+				)
+				this.$router.push({ path: ruleId === 1 ? '/netWorkDot/bikeStation' : '/netWorkDot/carStation' })
 			},
 			handleCancel() {
 				this.goBackList()

@@ -116,6 +116,7 @@ import {
   logout
 } from '@/api/user'
 import { findFirstLeafHref, findTopMenuByPath, getNavChildren } from '@/utils/menuNav'
+import { resolveFollowPaths } from '@/router/routePermission'
 import { resolveScreenEntries, OVERVIEW_PERM } from '@/views/screen/screens'
 import { getLoginUserRoleTypeMin } from '@/utils/adminRoleTypeOptions'
 export default {
@@ -228,9 +229,9 @@ export default {
       }
       let top = findTopMenuByPath(menus, route.path)
       if (!top) {
-        const follow = route.meta && (route.meta.authFollow || route.meta.activeMenu)
-        if (follow) {
-          top = findTopMenuByPath(menus, follow)
+        const followPaths = resolveFollowPaths(route.meta, route)
+        for (let i = 0; i < followPaths.length && !top; i++) {
+          top = findTopMenuByPath(menus, followPaths[i])
         }
       }
       if (!top) {

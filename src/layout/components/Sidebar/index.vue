@@ -55,6 +55,7 @@ import {
 import Logo from './Logo'
 import SidebarOnlyItem from '../SidebarOnly/SidebarOnlyItem'
 import variables from '@/styles/tokens.module.scss'
+import { pickFollowPath } from '@/router/routePermission'
 export default {
   name: 'LayoutSidebar',
   components: {
@@ -69,9 +70,10 @@ export default {
   // 监听执行
   watch: {
     $route(route) {
-      // 详情/隐藏页用 authFollow 高亮父菜单，避免侧边栏停留在上一页
+      // 详情/隐藏页用 authFollow 高亮父菜单，避免侧边栏停留在上一页（authFollow 可为数组）
       const meta = (route && route.meta) || {}
-      this.activeMenu = meta.authFollow || meta.activeMenu || (route && route.path) || ''
+      const allowed = this.$store.state.permission && this.$store.state.permission.allowedHrefs
+      this.activeMenu = pickFollowPath(meta, allowed, route) || (route && route.path) || ''
     }
   },
   created() {
@@ -84,7 +86,8 @@ export default {
     }
     // 以当前路由为准（详情页跟随父菜单），并同步 localStorage，避免高亮停留旧菜单
     const meta = this.$route.meta || {}
-    this.activeMenu = meta.authFollow || meta.activeMenu || this.$route.path
+    const allowed = this.$store.state.permission && this.$store.state.permission.allowedHrefs
+    this.activeMenu = pickFollowPath(meta, allowed, this.$route) || this.$route.path
     if (this.$route.path) {
       window.localStorage.setItem('activeMenu', this.activeMenu)
     }

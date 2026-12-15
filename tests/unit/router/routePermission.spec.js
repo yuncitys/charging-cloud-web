@@ -1,5 +1,5 @@
 /* eslint-env jest */
-import { collectAllowedHrefs, isPathAllowed } from '@/router/routePermission'
+import { collectAllowedHrefs, isPathAllowed, resolveFollowPaths, pickFollowPath, filterRoutesByHref } from '@/router/routePermission'
 import {
   SCREENS,
   STATION_ROLE_TYPE,
@@ -72,5 +72,52 @@ describe('screens 可见性（顶栏下拉与屏内 rail 共用）', () => {
   it('没有任何屏权限时入口为空', () => {
     expect(resolveScreens({}).length).toBe(0)
     expect(resolveScreenEntries({}).length).toBe(0)
+  })
+})
+
+describe('routePermission 方案 B：authFollow 支持数组与按 query 精确跟随', () => {
+  const meta = {
+    authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+    authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
+  }
+
+  it('resolveFollowPaths 优先按 authFollowBy.query 命中，否则回退数组', () => {
+    expect(resolveFollowPaths(meta, { query: { ruleId: '2' }})).toEqual(['/netWorkDot/carStation'])
+    expect(resolveFollowPaths(meta, { query: {}})).toEqual(['/netWorkDot/bikeStation', '/netWorkDot/carStation'])
+    expect(resolveFollowPaths({ authFollow: '/a/b' }, {})).toEqual(['/a/b'])
+  })
+
+  it('pickFollowPath 优先选已授权集合里的那个路径', () => {
+    expect(pickFollowPath(meta, new Set(['/netWorkDot/carStation']), { query: {}})).toBe('/netWorkDot/carStation')
+    expect(pickFollowPath(meta, null, { query: {}})).toBe('/netWorkDot/bikeStation')
+    expect(pickFollowPath(meta, new Set(['/netWorkDot/carStation']), { query: { ruleId: '1' }})).toBe('/netWorkDot/bikeStation')
+  })
+
+  it('filterRoutesByHref：authFollowBy 不作为静态过滤依据（过滤阶段无 query，只看 authFollow）', () => {
+    const routes = [{
+      path: '/netWorkDot',
+      children: [{
+        path: 'onlyBy',
+        hidden: true,
+        meta: { authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/allowedInMap' }}}
+      }]
+    }]
+    const filtered = filterRoutesByHref(routes, new Set(['/netWorkDot/allowedInMap']))
+    expect(filtered).toEqual([])
+  })
+
+  it('filterRoutesByHref：hidden 路由 authFollow 数组命中任一授权即保留', () => {
+    const routes = [{
+      path: '/netWorkDot',
+      children: [
+        { path: 'bikeStation' },
+        { path: 'chargeStationForm', hidden: true, meta: { authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'] }},
+        { path: 'other', hidden: true, meta: { authFollow: ['/foo/bar'] }}
+      ]
+    }]
+
+    const filtered = filterRoutesByHref(routes, new Set(['/netWorkDot/bikeStation']))
+
+    expect(filtered[0].children.map(c => c.path)).toEqual(['bikeStation', 'chargeStationForm'])
   })
 })
