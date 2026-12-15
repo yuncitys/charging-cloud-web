@@ -10,77 +10,126 @@
     :wrapper-closable="mode !== 'edit' && !saving"
     :close-on-press-escape="mode !== 'edit' && !saving"
     direction="rtl"
-    size="720px"
+    size="760px"
     custom-class="tenant-detail-drawer"
     @close="handleClose"
   >
-    <div v-loading="loading" class="tenant-detail-body">
-      <div class="section-title">基本信息</div>
-
-      <!-- 详情 -->
-      <el-descriptions v-if="mode === 'detail'" :column="2" border size="small">
-        <el-descriptions-item label="租户名称">{{ detail.name || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="公司名称">{{ detail.companyName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="统一社会信用代码">{{ detail.socialCreditCode || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="租户管理员">{{ detail.manageName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="联系方式">{{ detail.contactInfo || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="商户序号">{{ detail.seq || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatTime(detail.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="更新时间">{{ formatTime(detail.updateTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ detail.operatorRemark || '-' }}</el-descriptions-item>
-      </el-descriptions>
-
-      <!-- 编辑 -->
-      <el-form v-else ref="form" :model="form" :rules="rules" label-width="130px" class="edit-form">
-        <el-form-item label="租户名称" prop="name">
-          <el-input v-model="form.name" maxlength="30" />
-        </el-form-item>
-        <el-form-item label="公司名称" prop="companyName">
-          <el-input v-model="form.companyName" maxlength="50" />
-        </el-form-item>
-        <el-form-item label="统一社会信用代码" prop="socialCreditCode">
-          <el-input v-model="form.socialCreditCode" maxlength="50" placeholder="18 位" />
-        </el-form-item>
-        <el-form-item label="租户管理员" prop="manageName">
-          <el-input v-model="form.manageName" maxlength="20" />
-        </el-form-item>
-        <el-form-item label="联系方式" prop="contactInfo">
-          <el-input v-model="form.contactInfo" maxlength="50" placeholder="手机号 / 座机 / 邮箱" />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="form.operatorRemark" type="textarea" :rows="2" maxlength="200" show-word-limit />
-        </el-form-item>
-        <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-          title="修改社会信用代码会同步重算商户序号（用于生成电桩编码），请谨慎。"
-        />
-      </el-form>
-
-      <div class="section-title">
-        当前能力
-        <el-button type="text" size="mini" style="margin-left: 8px;" @click="$emit('entitlement', detail)">
-          管理能力
-        </el-button>
+    <div v-loading="loading" class="tenant-drawer-body">
+      <div class="section-card tenant-hero">
+        <div class="tenant-hero__main">
+          <div class="tenant-hero__name">
+            {{ detail.name || '租户' }}
+            <el-tag v-if="ruleText !== '不限制'" size="mini" type="warning" effect="light">{{ ruleText }}</el-tag>
+          </div>
+          <div class="tenant-hero__sub">{{ detail.companyName || '-' }}</div>
+        </div>
+        <div class="tenant-hero__meta">
+          <span>租户ID {{ detail.operatorId || detail.tenantId || '-' }}</span>
+          <span>创建于 {{ formatTime(detail.createTime) }}</span>
+        </div>
       </div>
-      <el-descriptions :column="2" border size="small">
-        <el-descriptions-item label="已开通模块">{{ modulesText }}</el-descriptions-item>
-        <el-descriptions-item label="三方渠道">{{ servicesText }}</el-descriptions-item>
-        <el-descriptions-item label="可用菜单">{{ menuCount }} 条</el-descriptions-item>
-        <el-descriptions-item label="车类型限制">{{ ruleText }}</el-descriptions-item>
-      </el-descriptions>
+
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">基本信息</div>
+          <el-button v-if="mode === 'detail'" type="text" size="mini" @click="switchToEdit">编辑</el-button>
+        </div>
+
+        <el-descriptions v-if="mode === 'detail'" :column="2" size="small" :colon="false" class="detail-descriptions">
+          <el-descriptions-item label="租户名称">{{ detail.name || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="公司名称">{{ detail.companyName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="统一社会信用代码">{{ detail.socialCreditCode || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="商户序号">{{ detail.seq || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="租户管理员">{{ detail.manageName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="联系方式">{{ detail.contactInfo || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="更新时间">{{ formatTime(detail.updateTime) }}</el-descriptions-item>
+          <el-descriptions-item label="备注" :span="2">{{ detail.operatorRemark || '-' }}</el-descriptions-item>
+        </el-descriptions>
+
+        <el-form v-else ref="form" :model="form" :rules="rules" label-position="top" class="two-col-form">
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="租户名称" prop="name">
+                <el-input v-model="form.name" maxlength="30" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="公司名称" prop="companyName">
+                <el-input v-model="form.companyName" maxlength="50" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="统一社会信用代码" prop="socialCreditCode">
+                <el-input v-model="form.socialCreditCode" maxlength="50" placeholder="18 位" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="租户管理员" prop="manageName">
+                <el-input v-model="form.manageName" maxlength="20" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="联系方式" prop="contactInfo">
+                <el-input v-model="form.contactInfo" maxlength="50" placeholder="手机号 / 座机 / 邮箱" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="备注">
+                <el-input v-model="form.operatorRemark" maxlength="200" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-alert
+                type="info"
+                :closable="false"
+                show-icon
+                title="修改统一社会信用代码会同步重算商户序号（用于生成电桩编码），请谨慎操作。"
+              />
+            </el-col>
+          </el-row>
+        </el-form>
+      </div>
+
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">已开通能力</div>
+          <el-button type="text" size="mini" @click="$emit('entitlement', detail)">管理能力</el-button>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-card__label">业务模块</div>
+            <div class="stat-card__value">{{ modulesText }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">三方渠道</div>
+            <div class="stat-card__value">{{ servicesText }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">可用菜单</div>
+            <div class="stat-card__value">{{ menuCount }} 条</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">车类型限制</div>
+            <div class="stat-card__value">{{ ruleText }}</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="drawer-footer">
-      <template v-if="mode === 'detail'">
-        <el-button :disabled="saving" @click="visible = false">关闭</el-button>
-        <el-button type="primary" :disabled="saving" @click="switchToEdit">编辑</el-button>
-      </template>
-      <template v-else>
-        <el-button :disabled="saving" @click="mode = 'detail'">取消编辑</el-button>
-        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
-      </template>
+      <div class="drawer-footer__left">
+        {{ mode === 'edit' ? '修改后立即生效，租户账号无需重新开通' : '能力不在此处修改，点右上「管理能力」' }}
+      </div>
+      <div class="drawer-footer__right">
+        <template v-if="mode === 'detail'">
+          <el-button :disabled="saving" @click="visible = false">关闭</el-button>
+          <el-button type="primary" :disabled="saving" @click="switchToEdit">编辑</el-button>
+        </template>
+        <template v-else>
+          <el-button :disabled="saving" @click="mode = 'detail'">取消编辑</el-button>
+          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        </template>
+      </div>
     </div>
   </el-drawer>
 </template>
@@ -129,7 +178,7 @@ export default {
     },
     servicesText() {
       const list = this.entitlement.services || []
-      return list.length ? list.join('、') : '未开通任何三方渠道'
+      return list.length ? list.join('、') : '未开通'
     },
     menuCount() {
       return (this.entitlement.menuIds || []).length
@@ -248,29 +297,60 @@ export default {
 }
 </script>
 
-<style scoped>
-.tenant-detail-body {
-  padding: 0 4px 72px; /* 给绝对定位的 footer 留位置 */
+<style lang="scss" scoped>
+@import '~@/views/agent/styles/tenant-common.scss';
+
+.tenant-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  &__name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1f2d3d;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__sub {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #909399;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    font-size: 12px;
+    color: #909399;
+    white-space: nowrap;
+  }
 }
-.section-title {
-  margin: 18px 0 8px;
-  font-weight: 600;
-  color: #303133;
+
+.detail-descriptions {
+  ::v-deep .el-descriptions-item__label {
+    color: #909399;
+    width: 128px;
+  }
+  ::v-deep .el-descriptions-item__content {
+    color: #303133;
+  }
 }
-.section-title:first-child {
-  margin-top: 0;
-}
-.edit-form {
-  max-width: 560px;
-}
-.drawer-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 12px 20px;
-  border-top: 1px solid #ebeef5;
-  background: #fff;
-  text-align: right;
+
+.two-col-form {
+  ::v-deep .el-form-item {
+    margin-bottom: 14px;
+  }
+  ::v-deep .el-form-item__label {
+    padding-bottom: 4px;
+    color: #606266;
+    font-size: 13px;
+    line-height: 1.4;
+  }
 }
 </style>

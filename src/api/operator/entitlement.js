@@ -50,3 +50,12 @@ export function getModuleMenus(moduleCodes) {
     params: { moduleCodes: Array.isArray(moduleCodes) ? moduleCodes.join(',') : moduleCodes }
   })
 }
+
+/** 批量取租户权益摘要（列表页展示「已开通能力」） */
+export function getEntitlementSummaries(tenantIds) {
+  return request({
+    url: `${BASE}/summaries`,
+    method: 'get',
+    params: { tenantIds: Array.isArray(tenantIds) ? tenantIds.join(',') : tenantIds }
+  })
+}

@@ -1,122 +1,125 @@
 <template>
-  <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.name"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入租户名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.manageName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入管理员名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.managePhone"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入联系方式"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.companyName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入公司名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.socialCreditCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入社会统一信用代码"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        查询
-      </el-button>
-
-      <!-- 添加运营商户 -->
-      <div style="margin: 15px 0;">
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':operator:tenant:add') && btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
-          type="primary"
-          @click="openProvision"
-        >添加</el-button>
+  <div class="app-container tenant-page">
+    <div class="page-header">
+      <div class="page-header__text">
+        <h2 class="page-header__title">系统租户</h2>
+        <p class="page-header__desc">
+          为租户开通业务模块与三方渠道。只开「电单车」的租户登录后看不到汽车相关菜单与订单页签；
+          未授权渠道的支付/开票会被拦下。
+        </p>
       </div>
+      <el-button
+        v-if="canProvision"
+        type="primary"
+        icon="el-icon-plus"
+        @click="openProvision"
+      >新增租户</el-button>
+    </div>
 
+    <div class="card filter-card">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="租户名称">
+          <el-input v-model="listQuery.name" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="管理员">
+          <el-input v-model="listQuery.manageName" placeholder="请输入" clearable style="width: 150px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="联系方式">
+          <el-input v-model="listQuery.managePhone" placeholder="手机号/邮箱" clearable style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="信用代码">
+          <el-input v-model="listQuery.socialCreditCode" placeholder="统一社会信用代码" clearable style="width: 190px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="card table-card">
       <el-table
-        :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
+        element-loading-text="加载中..."
+        style="width: 100%"
+        header-row-class-name="tenant-table-header"
+        row-key="operatorId"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="name" label="租户名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="companyName" label="公司名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="manageName" label="机构管理员" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" width="170" :show-overflow-tooltip="isPc">
+        <el-table-column label="租户" min-width="230">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-main">{{ scope.row.name }}</div>
+            <div class="cell-sub">{{ scope.row.socialCreditCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="230">
+
+        <el-table-column label="公司名称" min-width="200" show-overflow-tooltip>
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <el-button type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
-                type="primary"
+            <span class="cell-normal">{{ scope.row.companyName || '-' }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="管理员" min-width="170">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.manageName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.contactInfo || '-' }}</div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="已开通能力" min-width="280">
+          <template slot-scope="scope">
+            <div v-if="summaryOf(scope.row).modules.length" class="cap-cell">
+              <el-tag
+                v-for="code in summaryOf(scope.row).modules"
+                :key="code"
                 size="mini"
-                @click="openEdit(scope.row)"
-              >编辑</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:tenant:edit')"
-                type="success"
-                size="mini"
-                @click="openEntitlement(scope.row)"
-              >能力</el-button>
-              <el-button
-                v-if="btnAuthen.permsVerifAuthention(':operator:tenant:delete')"
-                type="danger"
-                size="mini"
-                @click="handleDelete(scope.row.operatorId)"
-              >删除</el-button>
+                :type="moduleTagType(code)"
+                effect="light"
+                class="cap-tag"
+              >{{ moduleLabel(code) }}</el-tag>
+              <span class="cap-extra">
+                {{ summaryOf(scope.row).services.length ? summaryOf(scope.row).services.length + ' 个渠道' : '未开通渠道' }}
+                · {{ summaryOf(scope.row).menuCount }} 菜单
+              </span>
             </div>
+            <el-tag v-else-if="summaryOf(scope.row).loaded" size="mini" type="info">未开通能力</el-tag>
+            <span v-else class="cell-sub">—</span>
           </template>
         </el-table-column>
+
+        <el-table-column label="创建时间" width="160">
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="190" align="right" fixed="right">
+          <template slot-scope="scope">
+            <el-button type="text" size="mini" @click="openDetail(scope.row)">详情</el-button>
+            <el-button type="text" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
+            <el-dropdown trigger="click" @command="cmd => handleCommand(cmd, scope.row)">
+              <el-button type="text" size="mini" class="more-btn">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item v-if="canEdit" command="edit">编辑基本信息</el-dropdown-item>
+                <el-dropdown-item v-if="canDelete" command="delete" divided>删除租户</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </template>
+        </el-table-column>
+
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-office-building" />
+            <p>暂无租户</p>
+            <el-button v-if="canProvision" type="primary" size="small" @click="openProvision">新增第一个租户</el-button>
+          </div>
+        </template>
       </el-table>
-      <div class="pagination-container">
+
+      <div class="pagination-bar">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -126,89 +129,118 @@
         />
       </div>
     </div>
-    <tenantDrawer ref="tenantDrawer" @success="getLists" @entitlement="openEntitlement" />
-    <entitlementDrawer ref="entitlementDrawer" @refresh="getLists" />
-    <provisionWizard ref="provisionWizard" @success="getLists" />
+
+    <tenantDrawer ref="tenantDrawer" @success="onChanged" @entitlement="openEntitlement" />
+    <entitlementDrawer ref="entitlementDrawer" @refresh="onChanged" />
+    <provisionWizard ref="provisionWizard" @success="onChanged" />
   </div>
 </template>
 
 <script>
-import {
-  getOperatorList,
-  deleteOperator
-} from '@/api/operator/operator.js'
-import {
-  parseTime
-} from '@/utils/index'
+import { getOperatorList, deleteOperator } from '@/api/operator/operator'
+import { getEntitlementSummaries } from '@/api/operator/entitlement'
+import { parseTime } from '@/utils/index'
 import tenantDrawer from './components/tenantDrawer.vue'
 import entitlementDrawer from './components/entitlementDrawer.vue'
 import provisionWizard from './components/provisionWizard.vue'
+
+const MODULE_LABELS = { core: '基础平台', bike: '电单车', car: '汽车' }
+
 export default {
   name: 'OperatorList',
-  components: {
-    tenantDrawer,
-    entitlementDrawer,
-    provisionWizard
-  },
+  components: { tenantDrawer, entitlementDrawer, provisionWizard },
   filters: {
-    formatDate: function(time) {
-      if (!time) {
-        return ''
-      }
-      return parseTime(time)
+    formatDate(time) {
+      return time ? parseTime(time) : '-'
     }
   },
   data() {
     return {
-      listLoading: true,
+      listLoading: false,
       page: 1,
       limit: 10,
       list: [],
-      total: 10,
+      total: 0,
+      summaries: {},
       listQuery: {
         page: 1,
         limit: 10,
         name: '',
         manageName: '',
         managePhone: '',
-        companyName: '',
         socialCreditCode: ''
-      },
-      tableKey: 0
+      }
     }
   },
-  mounted() {
-
+  computed: {
+    canProvision() {
+      return this.btnAuthen.permsVerifAuthention(':operator:tenant:add') &&
+        this.btnAuthen.permsVerifAuthention(':operator:tenant:edit')
+    },
+    canEdit() {
+      return this.btnAuthen.permsVerifAuthention(':operator:tenant:edit')
+    },
+    canDelete() {
+      return this.btnAuthen.permsVerifAuthention(':operator:tenant:delete')
+    }
   },
   created() {
     this.getLists()
-    // this.stopF5Refresh()
   },
   methods: {
-    openDetail(row) {
-      this.$refs.tenantDrawer.open(row, 'detail')
-    },
-    openEdit(row) {
-      this.$refs.tenantDrawer.open(row, 'edit')
-    },
-    openProvision() {
-      this.$refs.provisionWizard.open()
-    },
-    openEntitlement(row) {
-      this.$refs.entitlementDrawer.open(row)
-    },
     getLists() {
       this.listLoading = true
-      getOperatorList(this.listQuery).then(res => {
-        if (res.code === 200) {
-          console.log(res)
-          this.list = res.data
-          this.total = res.count
+      getOperatorList(this.listQuery)
+        .then(res => {
+          if (res.code === 200) {
+            this.list = res.data || []
+            this.total = res.count
+            this.loadSummaries()
+          } else {
+            this.$message.error(res.msg)
+          }
+        })
+        .finally(() => {
           this.listLoading = false
-        } else {
-          this.$message.error(res.msg)
-        }
-      })
+        })
+    },
+    loadSummaries() {
+      const ids = this.list.map(row => row.operatorId).filter(Boolean)
+      if (!ids.length) {
+        return
+      }
+      getEntitlementSummaries(ids)
+        .then(res => {
+          if (res && res.code === 200) {
+            const map = {}
+            ;(res.data || []).forEach(item => {
+              map[String(item.tenantId)] = Object.assign({}, item, { loaded: true })
+            })
+            this.summaries = Object.assign({}, this.summaries, map)
+          }
+        })
+        .catch(() => {
+          // 摘要失败不影响列表主流程
+        })
+    },
+    summaryOf(row) {
+      return this.summaries[String(row.operatorId)] || { modules: [], services: [], menuCount: 0, loaded: false }
+    },
+    moduleLabel(code) {
+      return MODULE_LABELS[code] || code
+    },
+    moduleTagType(code) {
+      if (code === 'bike') return 'success'
+      if (code === 'car') return 'primary'
+      return 'info'
+    },
+    resetFilter() {
+      this.listQuery = { page: 1, limit: this.listQuery.limit, name: '', manageName: '', managePhone: '', socialCreditCode: '' }
+      this.getLists()
+    },
+    handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
     },
     handleSizeChange(val) {
       this.listQuery.limit = val
@@ -218,60 +250,164 @@ export default {
       this.listQuery.page = val
       this.getLists()
     },
-    handleFilter() {
-      this.listQuery.page = 1
+    onChanged() {
       this.getLists()
     },
-    resetForm(formName) {
-      this.$refs[formName].resetFields()
+    openProvision() {
+      this.$refs.provisionWizard.open()
+    },
+    openDetail(row) {
+      this.$refs.tenantDrawer.open(row, 'detail')
+    },
+    openEntitlement(row) {
+      this.$refs.entitlementDrawer.open(row)
+    },
+    handleCommand(command, row) {
+      if (command === 'edit') {
+        this.$refs.tenantDrawer.open(row, 'edit')
+      } else if (command === 'delete') {
+        this.handleDelete(row.operatorId)
+      }
     },
     handleDelete(id) {
-      this.$confirm('这一操作将永久删除该记录。你想继续吗?', '警告', {
-        confirmButtonText: '是',
-        cancelButtonText: '否',
+      this.$confirm('删除后该租户的账号将无法登录，且能力授权一并失效。确定删除？', '删除租户', {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
         deleteOperator(id).then(res => {
           if (res.code === 200) {
-            this.$message({
-              type: 'success',
-              message: res.msg
-            })
+            this.$message.success(res.msg)
             this.getLists()
           } else {
             this.$message.error(res.msg)
           }
         })
-      })
-    },
-    stopF5Refresh() {
-      document.onkeydown = function(e) {
-        var evt = window.event || e
-        var code = evt.keyCode || evt.which
-        // 屏蔽F1---F12
-        if (code > 111 && code < 124) {
-          if (evt.preventDefault) {
-            evt.preventDefault()
-          } else {
-            evt.keyCode = 0
-            evt.returnValue = false
-          }
-        }
-      }
-      // 禁止鼠标右键菜单
-      document.oncontextmenu = function(e) {
-        return false
-      }
-      // 阻止后退的所有动作，包括 键盘、鼠标手势等产生的后退动作。
-      history.pushState(null, null, window.location.href)
-      window.addEventListener('popstate', function() {
-        history.pushState(null, null, window.location.href)
-      })
+      }).catch(() => {})
     }
   }
 }
 </script>
 
-<style>
+<style lang="scss" scoped>
+.tenant-page {
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
 
+    &__title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #1f2d3d;
+    }
+
+    &__desc {
+      margin: 0;
+      max-width: 760px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #909399;
+    }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 21, 41, 0.06);
+  }
+
+  .filter-card {
+    padding: 16px 16px 0;
+    margin-bottom: 16px;
+
+    .filter-form {
+      ::v-deep .el-form-item {
+        margin-bottom: 16px;
+      }
+      ::v-deep .el-form-item__label {
+        color: #606266;
+        font-weight: 400;
+      }
+      .filter-actions {
+        margin-left: auto;
+      }
+    }
+  }
+
+  .table-card {
+    padding: 4px 16px 16px;
+
+    ::v-deep .tenant-table-header th {
+      background: #fafbfc;
+      color: #606266;
+      font-weight: 500;
+    }
+
+    ::v-deep .el-table__row td {
+      padding: 10px 0;
+    }
+  }
+
+  .cell-main {
+    font-size: 14px;
+    color: #1f2d3d;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .cell-normal {
+    color: #303133;
+  }
+
+  .cell-sub {
+    font-size: 12px;
+    color: #909399;
+    line-height: 1.6;
+  }
+
+  .cap-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+
+    .cap-tag {
+      border-radius: 4px;
+    }
+
+    .cap-extra {
+      font-size: 12px;
+      color: #909399;
+      margin-left: 4px;
+    }
+  }
+
+  .more-btn {
+    margin-left: 8px;
+  }
+
+  .empty-block {
+    padding: 32px 0;
+    color: #909399;
+
+    i {
+      font-size: 32px;
+      color: #c0c4cc;
+    }
+
+    p {
+      margin: 8px 0 16px;
+    }
+  }
+
+  .pagination-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+}
 </style>

@@ -1,16 +1,18 @@
 <template>
-  <!-- v-if 必须加：Element UI 2.15 的 drawer 只在 mounted 时 visible 为 true 才把 rendered 置 true，
-       否则 el-drawer__body 永远不渲染（表现为抽屉只有标题、内容空白） -->
+  <!-- Element UI 2.15 的 el-drawer 只在 mounted 时 visible 为 true 才渲染 body，故加 v-if -->
   <el-drawer
     v-if="visible"
     :title="drawerTitle"
     :visible.sync="visible"
     :append-to-body="true"
     :destroy-on-close="true"
-    size="640px"
+    :wrapper-closable="false"
+    direction="rtl"
+    size="720px"
+    custom-class="tenant-entitlement-drawer"
     @close="handleClose"
   >
-    <div v-loading="loading" class="entitlement-drawer">
+    <div v-loading="loading" class="tenant-drawer-body">
       <el-alert
         v-if="isUnlimited"
         type="warning"
@@ -18,67 +20,101 @@
         show-icon
         title="该租户尚未物化任何菜单，当前按「不过滤」处理"
         description="保存一次授权后即按本次勾选收窄。"
-        style="margin-bottom: 16px;"
+        style="margin-bottom: 12px;"
       />
 
-      <div class="section-title">当前生效</div>
-      <el-descriptions :column="2" size="small" border>
-        <el-descriptions-item label="模块">{{ currentModulesText }}</el-descriptions-item>
-        <el-descriptions-item label="三方服务">{{ currentServicesText }}</el-descriptions-item>
-        <el-descriptions-item label="可用菜单">{{ currentMenuCount }} 条</el-descriptions-item>
-        <el-descriptions-item label="车类型限制">{{ currentRuleText }}</el-descriptions-item>
-      </el-descriptions>
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">当前生效</div>
+          <span class="hint">保存后受影响账号需重新登录</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-card__label">业务模块</div>
+            <div class="stat-card__value">{{ currentModulesText }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">三方渠道</div>
+            <div class="stat-card__value">{{ currentServicesText }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">可用菜单</div>
+            <div class="stat-card__value">{{ currentMenuCount }} 条</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__label">车类型限制</div>
+            <div class="stat-card__value">{{ currentRuleText }}</div>
+          </div>
+        </div>
+      </div>
 
-      <div class="section-title">业务模块</div>
-      <el-checkbox-group v-model="form.moduleCodes">
-        <el-checkbox
-          v-for="item in modules"
-          :key="item.productCode"
-          :label="item.productCode"
-          :disabled="item.productCode === 'core'"
-        >
-          {{ item.productName }}
-          <span class="code-tag">{{ item.productCode }}</span>
-        </el-checkbox>
-      </el-checkbox-group>
-      <div class="hint">基础平台（core）所有租户必有，不可取消。</div>
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">
+            业务模块<small>基础平台不可取消；单车/汽车决定该租户能看到哪套菜单</small>
+          </div>
+        </div>
+        <el-checkbox-group v-model="form.moduleCodes" class="module-group">
+          <el-checkbox
+            v-for="item in modules"
+            :key="item.productCode"
+            :label="item.productCode"
+            :disabled="item.productCode === 'core'"
+            class="module-chip"
+            border
+          >
+            {{ item.productName }}
+            <span class="code-tag">{{ item.productCode }}</span>
+          </el-checkbox>
+        </el-checkbox-group>
+      </div>
 
-      <div v-for="group in serviceGroups" :key="group.code" class="service-group">
-        <div class="section-title">{{ group.label }}</div>
+      <div v-for="group in serviceGroups" :key="group.code" class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">{{ group.label }}</div>
+        </div>
         <el-checkbox-group v-model="form.serviceProducts">
           <el-checkbox
             v-for="item in group.items"
             :key="item.productCode"
             :label="item.productCode"
             :disabled="item.status !== 0 && !isHeld(item.productCode)"
+            class="service-item"
           >
             {{ item.productName }}
             <span class="code-tag">{{ item.productCode }}</span>
-            <el-tag v-if="item.status !== 0" size="mini" type="info">未接入</el-tag>
+            <el-tag v-if="item.status !== 0" size="mini" type="info" effect="plain">未接入</el-tag>
           </el-checkbox>
         </el-checkbox-group>
       </div>
 
-      <div class="section-title">授权有效期</div>
-      <el-radio-group v-model="form.expireMode">
-        <el-radio label="keep">保持不变</el-radio>
-        <el-radio label="forever">永久</el-radio>
-        <el-radio label="days">限期</el-radio>
-      </el-radio-group>
-      <el-input-number
-        v-if="form.expireMode === 'days'"
-        v-model="form.expireDays"
-        :min="1"
-        :max="3650"
-        :step="30"
-        controls-position="right"
-        style="margin-left: 8px;"
-      />
-      <span v-if="form.expireMode === 'days'" class="hint" style="margin-left: 6px;">天</span>
-      <div v-if="form.expireMode === 'keep'" class="hint">沿用各产品当前到期时间，新开通的产品按永久处理。</div>
-
-      <div class="section-title">备注</div>
-      <el-input v-model="form.remark" maxlength="200" show-word-limit placeholder="写清本次变更原因，会记入审计流水" />
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">授权有效期</div>
+        </div>
+        <el-radio-group v-model="form.expireMode">
+          <el-radio-button label="keep">保持不变</el-radio-button>
+          <el-radio-button label="forever">永久</el-radio-button>
+          <el-radio-button label="days">限期</el-radio-button>
+        </el-radio-group>
+        <el-input-number
+          v-if="form.expireMode === 'days'"
+          v-model="form.expireDays"
+          :min="1"
+          :max="3650"
+          :step="30"
+          controls-position="right"
+          style="margin-left: 10px;"
+        />
+        <span v-if="form.expireMode === 'days'" class="hint" style="margin-left: 6px;">天</span>
+        <div v-if="form.expireMode === 'keep'" class="hint" style="margin-top: 8px;">
+          沿用各产品当前到期时间；新开通的产品按永久处理。
+        </div>
+        <div class="section-card__head" style="margin-top: 14px;">
+          <div class="section-card__title">备注</div>
+        </div>
+        <el-input v-model="form.remark" maxlength="200" show-word-limit placeholder="写清本次变更原因，会记入审计流水" />
+      </div>
 
       <el-alert
         v-if="loadError"
@@ -86,13 +122,16 @@
         :closable="false"
         show-icon
         :title="loadError"
-        style="margin-top: 16px;"
+        style="margin-bottom: 12px;"
       />
+    </div>
 
-      <div class="footer">
-        <el-button size="mini" @click="handleRebuild">重建权益</el-button>
-        <el-button size="mini" @click="visible = false">取消</el-button>
-        <el-button size="mini" type="primary" :loading="saving" :disabled="!!loadError" @click="handleSave">保存</el-button>
+    <div class="drawer-footer">
+      <div class="drawer-footer__left">「重建权益」按订阅重算，排障用</div>
+      <div class="drawer-footer__right">
+        <el-button size="small" @click="handleRebuild">重建权益</el-button>
+        <el-button size="small" @click="visible = false">取消</el-button>
+        <el-button size="small" type="primary" :loading="saving" :disabled="!!loadError" @click="handleSave">保存</el-button>
       </div>
     </div>
   </el-drawer>
@@ -137,18 +176,18 @@ export default {
   },
   computed: {
     drawerTitle() {
-      return this.tenantName ? `租户能力 · ${this.tenantName}` : '租户能力'
+      return this.tenantName ? '租户能力 · ' + this.tenantName : '租户能力'
     },
     isUnlimited() {
       return !!this.current.unlimited
     },
     currentModulesText() {
       const list = this.current.modules || []
-      return list.length ? list.join('、') : '—'
+      return list.length ? list.join('、') : '-'
     },
     currentServicesText() {
       const list = this.current.services || []
-      return list.length ? list.join('、') : '未开通任何三方服务'
+      return list.length ? list.join('、') : '未开通'
     },
     currentMenuCount() {
       return (this.current.menuIds || []).length
@@ -165,11 +204,7 @@ export default {
       this.services.forEach(item => {
         const code = String(item.productCode || '').split('.')[0]
         if (!groups[code]) {
-          groups[code] = {
-            code,
-            label: SERVICE_LABELS[code] || code,
-            items: []
-          }
+          groups[code] = { code, label: SERVICE_LABELS[code] || code, items: [] }
         }
         groups[code].items.push(item)
       })
@@ -196,10 +231,10 @@ export default {
           }
           if (infoRes && infoRes.code === 200) {
             this.current = infoRes.data || {}
-            // 回填勾选：模块直接取生效模块，服务取 service.provider 编码
             this.form.moduleCodes = (this.current.modules || []).slice()
             this.form.serviceProducts = (this.current.services || []).slice()
-            this.form.expireDays = 0
+            this.form.expireMode = 'keep'
+            this.form.expireDays = 30
             this.form.remark = ''
           }
         })
@@ -264,29 +299,22 @@ export default {
 }
 </script>
 
-<style scoped>
-.entitlement-drawer {
-  padding: 0 20px 20px;
+<style lang="scss" scoped>
+@import '~@/views/agent/styles/tenant-common.scss';
+
+.module-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  .module-chip {
+    margin-right: 0;
+    border-radius: 8px;
+  }
 }
-.section-title {
-  margin: 18px 0 8px;
-  font-weight: 600;
-  color: #303133;
-}
-.service-group {
-  margin-bottom: 4px;
-}
-.code-tag {
-  color: #909399;
-  font-size: 12px;
-  margin-left: 4px;
-}
-.hint {
-  color: #909399;
-  font-size: 12px;
-}
-.footer {
-  margin-top: 24px;
-  text-align: right;
+
+.service-item {
+  width: 270px;
+  margin-right: 0;
 }
 </style>
