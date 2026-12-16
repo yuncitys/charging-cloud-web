@@ -91,13 +91,13 @@ export default [
         '/order/bikeScanOrderList', '/order/carScanOrderList',
         '/order/bikeCardOrderList', '/order/carCardOrderList',
         '/order/bikeFreeOrderList', '/order/carFreeOrderList',
-        '/order/bikeMonthOrderList', '/order/carMonthOrderList'
+        '/order/bikeMonthOrderList'
       ],
       authFollow: [
         '/order/bikeScanOrderList', '/order/carScanOrderList',
         '/order/bikeCardOrderList', '/order/carCardOrderList',
         '/order/bikeFreeOrderList', '/order/carFreeOrderList',
-        '/order/bikeMonthOrderList', '/order/carMonthOrderList'
+        '/order/bikeMonthOrderList'
       ],
       authFollowBy: {
         query: 'from',
@@ -108,8 +108,7 @@ export default [
           '/order/carCardOrderList': '/order/carCardOrderList',
           '/order/bikeFreeOrderList': '/order/bikeFreeOrderList',
           '/order/carFreeOrderList': '/order/carFreeOrderList',
-          '/order/bikeMonthOrderList': '/order/bikeMonthOrderList',
-          '/order/carMonthOrderList': '/order/carMonthOrderList'
+          '/order/bikeMonthOrderList': '/order/bikeMonthOrderList'
         }
       }
     }
