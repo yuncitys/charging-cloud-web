@@ -50,7 +50,7 @@
 						<!-- 编辑 -->
 						<editPage :row_data="scope.row" @getLists="getLists" />
 						<el-button type="danger" style="margin-left: 10px;" size="mini"
-							v-if="btnAuthen.permsVerifAuthention(':agent:agentList:delete')" @click='del(scope.row.id)'>
+							v-if="btnAuthen.permsVerifAuthention(':sys:admin:deleteAdminUser')" @click='del(scope.row.id)'>
               				删除
 						</el-button>
 						<el-button type="primary" style="margin-left: 10px;" size="mini"

@@ -27,6 +27,11 @@
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column prop="moduleCode" label="所属模块" align="center" min-width="110">
+            <template slot-scope="scope">
+              <span>{{ moduleLabel(scope.row.moduleCode) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="icon" label="图标" align="center" min-width="100">
             <template slot-scope="scope">
               <i :class="scope.row.icon" style="font-size: 26px; text-align: center;" />
@@ -114,6 +119,10 @@ export default {
   methods: {
     menuTypeLabel,
     menuTypeTag,
+    moduleLabel(code) {
+      const labels = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
+      return labels[code] || labels.core
+    },
     normalizeMenuTree(nodes) {
       if (!Array.isArray(nodes)) {
         return []

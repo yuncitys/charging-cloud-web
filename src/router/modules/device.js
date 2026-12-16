@@ -6,24 +6,6 @@
 
 export default [
 {
-      path: '/device/undeviceList',
-      component: () => import('@/views/device/undeviceList'),
-      name: 'undeviceList',
-      meta: {
-        title: '生成设备',
-        icon: 'el-icon-goods',
-      }
-    },
-{
-      path: '/device/deviceList',
-      component: () => import('@/views/device/deviceList'),
-      name: 'deviceList',
-      meta: {
-        title: '设备列表',
-        icon: 'el-icon-goods',
-      }
-    },
-{
       path: '/device/stationMonitor',
       component: () => import('@/views/monitor/stationMonitor'),
       name: 'stationMonitor',
@@ -59,24 +41,6 @@ export default [
       icon: 'el-icon-map-location'
     }
   },
-{
-      path: '/device/warehousing',
-      component: () => import('@/views/device/warehousing'),
-      name: 'warehousing',
-      meta: {
-        title: '分配设备',
-        icon: 'el-icon-goods',
-      }
-    },
-{
-      path: '/device/delivery',
-      component: () => import('@/views/device/delivery'),
-      name: 'delivery',
-      meta: {
-        title: '安装设备',
-        icon: 'el-icon-goods',
-      }
-    },
 {
       path: '/device/upgrade',
       component: () => import('@/views/device/upgrade'),

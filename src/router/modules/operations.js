@@ -3,11 +3,10 @@
  * URL prefixes keep historical paths; sidebar/menu tree comes from backend.
  */
 // 运营管理（菜单一级）
-// - 计费策略: /charge/*（分账设置已登记在 finance.js，URL 仍为 /charge/stationSplitConfig）
+// - 计费策略: /charge/*（分账规则设置已改菜单驱动动态路由，组件为 operations/stationSplitConfig/index）
 // - 充值套餐: /recharge/*
 // - 市场与渠道: /AD, /join
 // - 平台配置: /configAdmin, /platform
-// - 商品: /goods
 // - 双枪并充: /netWorkDot/parallelChargeList（菜单在运营管理，URL 历史在 /netWorkDot）
 
 export default [
@@ -99,43 +98,6 @@ export default [
       meta: {
         title: '月卡充值方案',
         icon: 'el-icon-wallet',
-      }
-    },
-{
-      path: '/goods/goodsList',
-      component: () => import('@/views/goods/goodsList'),
-      name: 'goodsList',
-      meta: {
-        title: '商品列表',
-        icon: 'el-icon-shopping-cart-1',
-      }
-    },
-{
-      path: '/goods/goodsOnSale',
-      component: () => import('@/views/goods/goodsOnSale'),
-      name: 'goodsOnSale',
-      meta: {
-        title: '商品上架',
-        icon: 'el-icon-sell',
-      }
-    },
-{
-      path: '/goods/orderList',
-      component: () => import('@/views/goods/orderList'),
-      name: 'orderList',
-      meta: {
-        title: '商品订单',
-        icon: 'el-icon-collection',
-      }
-    },
-{
-      path: '/goods/goodsEdit',
-      component: () => import('@/views/goods/goodsEdit'),
-      name: 'goodsEdit',
-      hidden: true,
-      meta: {
-        title: '编辑商品',
-        icon: 'el-icon-shopping-cart-2',
       }
     },
 {

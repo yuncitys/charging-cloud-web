@@ -5,43 +5,7 @@
 // 订单管理
 
 export default [
-  {
-    path: '/order/scanOrderList',
-    component: () => import('@/views/order/scanOrderList'),
-    name: 'scanOrderList',
-    meta: {
-      title: '扫码订单',
-      icon: 'el-icon-full-screen'
-    }
-  },
-  {
-    path: '/order/cardOrderList',
-    component: () => import('@/views/order/cardOrderList'),
-    name: 'cardOrderList',
-    meta: {
-      title: '刷卡订单',
-      icon: 'el-icon-postcard'
-    }
-  },
-  {
-    path: '/order/freeOrderList',
-    component: () => import('@/views/order/freeOrderList'),
-    name: 'freeOrderList',
-    meta: {
-      title: '免费订单',
-      icon: 'el-icon-connection'
-    }
-  },
-  {
-    path: '/order/monthOrderList',
-    component: () => import('@/views/order/monthOrderList'),
-    name: 'monthOrderList',
-    meta: {
-      title: '包月订单',
-      icon: 'el-icon-connection'
-    }
-  },
-  {
+          {
     path: '/order/interconnectionOrderList',
     component: () => import('@/views/order/interconnectionOrderList'),
     name: 'interconnectionOrderList',

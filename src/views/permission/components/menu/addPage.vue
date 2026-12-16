@@ -19,6 +19,11 @@
 						<el-radio v-for="opt in typeOptions" :key="'mt-' + opt.value" :label="opt.value">{{ opt.label }}</el-radio>
 					</el-radio-group>
 				</el-form-item>
+				<el-form-item label="所属模块" prop="moduleCode">
+					<el-select v-model="addData.moduleCode" placeholder="请选择所属模块" style="width: 100%;">
+						<el-option v-for="opt in moduleOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+					</el-select>
+				</el-form-item>
 				<el-form-item label="菜单名称" prop="title">
 					<el-input v-model="addData.title" placeholder="请输入菜单名称" clearable />
 				</el-form-item>
@@ -81,9 +86,15 @@
 		data() {
 			return {
 				showAdd: false,
+				moduleOptions: [
+					{ value: 'core', label: '基础平台' },
+					{ value: 'bike', label: '电动单车' },
+					{ value: 'car', label: '新能源汽车' }
+				],
 				addData: {
 					parentId: '',
 					menuType: MENU_TYPE.MENU,
+					moduleCode: 'core',
 					title: '',
 					href: '',
 					perms: '',
@@ -137,6 +148,7 @@
 			rules() {
 				const rules = {
 					menuType: [{ required: true, message: '请选择菜单类型', trigger: 'change' }],
+					moduleCode: [{ required: true, message: '请选择所属模块', trigger: 'change' }],
 					title: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
 					sorting: [{ required: true, message: '请输入排序', trigger: 'blur' }]
 				}
@@ -171,6 +183,7 @@
 				this.addData = {
 					parentId,
 					menuType,
+					moduleCode: 'core',
 					title: '',
 					href: '',
 					perms: '',
