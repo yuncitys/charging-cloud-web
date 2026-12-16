@@ -42,7 +42,7 @@ $bg-soft: #f7f9fc;
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
@@ -177,4 +177,56 @@ $bg-soft: #f7f9fc;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* 模块菜单树节点（开租户向导 / 租户详情抽屉共用） */
+.tree-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &__type {
+    display: inline-block;
+    min-width: 34px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 16px;
+    border-radius: 3px;
+    padding: 0 4px;
+
+    &.type-0 {
+      color: #b88230;
+      background: #fdf6ec;
+    }
+    &.type-1 {
+      color: #409eff;
+      background: #ecf5ff;
+    }
+    &.type-2 {
+      color: #909399;
+      background: #f4f4f5;
+    }
+  }
+
+  &__title {
+    color: #303133;
+  }
+
+  &__ctx {
+    font-size: 11px;
+    line-height: 16px;
+    color: #909399;
+    background: #f4f4f5;
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+
+  &__href {
+    color: #c0c4cc;
+    font-size: 12px;
+  }
+
+  &.is-context .tree-node__title {
+    color: #a8abb2;
+  }
 }

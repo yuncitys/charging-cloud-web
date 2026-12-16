@@ -8,6 +8,7 @@ import {
   getEntitlementSummaries,
   getEntitlementCatalog,
   getTenantEntitlement,
+  getModuleMenus,
   grantTenantEntitlement,
   rebuildTenantEntitlement
 } from '@/api/operator/entitlement'
@@ -183,6 +184,207 @@ describe('租户列表：摘要早退与失败', () => {
 
     expect(wrapper.vm.summaries).toEqual({})
     expect(wrapper.vm.summariesError).toBe(true)
+  })
+})
+
+describe('租户详情抽屉：开通能力与模块菜单树', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    getEntitlementCatalog.mockResolvedValue({
+      code: 200,
+      data: {
+        modules: [
+          { productCode: 'core', productName: '基础平台' },
+          { productCode: 'bike', productName: '电动单车' },
+          { productCode: 'car', productName: '新能源汽车' }
+        ],
+        services: [
+          { productCode: 'pay.wxpay', productName: '微信支付' },
+          { productCode: 'pay.alipay', productName: '支付宝支付' },
+          { productCode: 'invoice.piaotong', productName: '票通开票' }
+        ],
+        stats: { core: { pages: 80, buttons: 276 }, bike: { pages: 20, buttons: 40 }}
+      }
+    })
+    getTenantEntitlement.mockResolvedValue({
+      code: 200,
+      data: {
+        modules: ['core', 'bike'],
+        services: ['pay.wxpay', 'invoice.piaotong'],
+        menuIds: [1, 2, 3],
+        unlimited: false
+      }
+    })
+  })
+
+  it('展示开通的模块/三方渠道名称与编码，并带模块统计', async() => {
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.grantedModules).toEqual([
+      { code: 'core', name: '基础平台', stats: { pages: 80, buttons: 276 }},
+      { code: 'bike', name: '电动单车', stats: { pages: 20, buttons: 40 }}
+    ])
+    expect(wrapper.vm.grantedServiceGroups).toEqual([
+      { code: 'pay', label: '支付渠道', items: [{ code: 'pay.wxpay', name: '微信支付' }] },
+      { code: 'invoice', label: '开票渠道', items: [{ code: 'invoice.piaotong', name: '票通开票' }] }
+    ])
+  })
+
+  it('点模块展开才请求菜单树，缓存后再次展开不重复请求；再点收起', async() => {
+    getModuleMenus.mockResolvedValue({
+      code: 200,
+      data: { tree: [{ id: 1, title: '用户与车队', menuType: 0, children: [{ id: 2, title: '月卡用户', menuType: 1, href: '/user/monthuserList' }] }] }
+    })
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(getModuleMenus).not.toHaveBeenCalled()
+
+    wrapper.vm.toggleModuleMenu('bike')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(getModuleMenus).toHaveBeenCalledWith(['bike'])
+    expect(wrapper.vm.expandedMenuCode).toBe('bike')
+    expect(wrapper.vm.menuTrees.bike.length).toBe(1)
+    expect(wrapper.vm.menuLoading.bike).toBe(false)
+
+    wrapper.vm.toggleModuleMenu('bike')
+    expect(wrapper.vm.expandedMenuCode).toBe('')
+    wrapper.vm.toggleModuleMenu('bike')
+    expect(getModuleMenus).toHaveBeenCalledTimes(1)
+  })
+
+  it('不同模块并发加载互不作废：先点 A 再点 B，A 后返回仍正常落地且各自 loading 正确', async() => {
+    let resolveBike
+    getModuleMenus
+      .mockImplementationOnce(() => new Promise(resolve => { resolveBike = resolve }))
+      .mockResolvedValueOnce({ code: 200, data: { tree: [{ id: 9, title: '汽车根', menuType: 0 }] }})
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    wrapper.vm.toggleModuleMenu('bike')
+    wrapper.vm.toggleModuleMenu('car')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuTrees.car.length).toBe(1)
+    expect(wrapper.vm.menuLoading.car).toBe(false)
+    expect(wrapper.vm.menuLoading.bike).toBe(true)
+
+    resolveBike({ code: 200, data: { tree: [{ id: 1, title: '单车根', menuType: 0 }] }})
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuTrees.bike).toEqual([{ id: 1, title: '单车根', menuType: 0 }])
+    expect(wrapper.vm.menuLoading.bike).toBe(false)
+  })
+
+  it('切换租户重开抽屉：旧租户在途菜单请求晚到不会覆盖新租户菜单树/loading', async() => {
+    let resolveOld
+    getModuleMenus
+      .mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve }))
+      .mockResolvedValueOnce({ code: 200, data: { tree: [{ id: 7, title: '新租户菜单', menuType: 1 }] }})
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    // 租户 A 发起菜单请求（挂起）
+    wrapper.vm.open({ operatorId: 3, name: '租户A' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    wrapper.vm.toggleModuleMenu('bike')
+    // 未等 A 返回就切到租户 B 并打开同一模块
+    wrapper.vm.open({ operatorId: 7, name: '租户B' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    wrapper.vm.toggleModuleMenu('bike')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuTrees.bike).toEqual([{ id: 7, title: '新租户菜单', menuType: 1 }])
+    expect(wrapper.vm.menuLoading.bike).toBe(false)
+
+    // A 的旧请求晚到应被丢弃
+    resolveOld({ code: 200, data: { tree: [{ id: 3, title: '旧租户菜单', menuType: 1 }] }})
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuTrees.bike).toEqual([{ id: 7, title: '新租户菜单', menuType: 1 }])
+    expect(wrapper.vm.menuLoading.bike).toBe(false)
+  })
+
+  it('目录接口失败不阻断权益信息展示（名称退回编码兜底）', async() => {
+    getEntitlementCatalog.mockRejectedValueOnce(new Error('catalog down'))
+    getTenantEntitlement.mockResolvedValueOnce({
+      code: 200,
+      data: { modules: ['core', 'bike'], services: ['pay.wxpay'], menuIds: [1], unlimited: false }
+    })
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.entitlement.modules).toEqual(['core', 'bike'])
+    expect(wrapper.vm.modulesText).toBe('基础平台、电动单车')
+    expect(wrapper.vm.grantedModules.map(m => m.name)).toEqual(['基础平台', '电动单车'])
+    expect($message.error).not.toHaveBeenCalled()
+    expect(wrapper.vm.loading).toBe(false)
+  })
+
+  it('模块菜单为空数组时展示「该模块暂无菜单」占位而不是空白树', async() => {
+    getModuleMenus.mockResolvedValue({ code: 200, data: { tree: [] }})
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    wrapper.vm.toggleModuleMenu('bike')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.vm.menuTrees.bike).toEqual([])
+    expect(wrapper.text()).toContain('该模块暂无菜单')
+  })
+
+  it('未知服务域不会被静默丢弃，渠道按目录顺序展示', async() => {
+    getTenantEntitlement.mockResolvedValue({
+      code: 200,
+      data: { modules: ['core'], services: ['invoice.piaotong', 'pay.wxpay', 'other.x'], menuIds: [1], unlimited: false }
+    })
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.vm.grantedServiceGroups.map(g => g.label)).toEqual(['支付渠道', '开票渠道', 'other'])
+    expect(wrapper.vm.grantedServiceGroups[0].items).toEqual([{ code: 'pay.wxpay', name: '微信支付' }])
+  })
+
+  it('菜单树加载失败展示错误态，可重试成功', async() => {
+    getModuleMenus.mockResolvedValueOnce({ code: 500, msg: 'boom' })
+    const $message = message()
+    const wrapper = shallowMount(TenantDrawer, {
+      mocks: { $message, btnAuthen: { permsVerifAuthention: () => true }}
+    })
+    wrapper.vm.open({ operatorId: 3, name: '租户三' }, 'detail')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    wrapper.vm.toggleModuleMenu('bike')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuError.bike).toBe(true)
+    expect(wrapper.vm.menuTrees.bike).toBeUndefined()
+
+    getModuleMenus.mockResolvedValueOnce({ code: 200, data: { tree: [{ id: 1, title: '根', menuType: 0 }] }})
+    wrapper.vm.loadModuleTree('bike')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(wrapper.vm.menuError.bike).toBe(false)
+    expect(wrapper.vm.menuTrees.bike).toEqual([{ id: 1, title: '根', menuType: 0 }])
   })
 })
 

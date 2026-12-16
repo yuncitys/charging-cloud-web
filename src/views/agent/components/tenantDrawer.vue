@@ -17,10 +17,7 @@
     <div v-loading="loading" class="tenant-drawer-body">
       <div class="section-card tenant-hero">
         <div class="tenant-hero__main">
-          <div class="tenant-hero__name">
-            {{ detail.name || '租户' }}
-            <el-tag v-if="ruleText !== '不限制'" size="mini" type="warning" effect="light">{{ ruleText }}</el-tag>
-          </div>
+          <div class="tenant-hero__name">{{ detail.name || '租户' }}</div>
           <div class="tenant-hero__sub">{{ detail.companyName || '-' }}</div>
         </div>
         <div class="tenant-hero__meta">
@@ -112,9 +109,79 @@
               <template v-else>{{ menuCount }} 条</template>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-card__label">车类型限制</div>
-            <div class="stat-card__value">{{ ruleText }}</div>
+        </div>
+
+        <div v-if="canViewEntitlement && !loading" class="capability-block">
+          <div class="capability-row">
+            <div class="capability-row__label">业务模块</div>
+            <div class="capability-row__chips">
+              <el-tag
+                v-for="mod in grantedModules"
+                :key="mod.code"
+                size="mini"
+                effect="plain"
+                class="cap-chip"
+              >{{ mod.name }}<span class="cap-chip__code">{{ mod.code }}</span></el-tag>
+              <span v-if="!grantedModules.length" class="hint">未开通模块</span>
+            </div>
+          </div>
+          <div class="capability-row">
+            <div class="capability-row__label">三方渠道</div>
+            <div class="capability-row__chips">
+              <template v-if="grantedServiceGroups.length">
+                <div v-for="group in grantedServiceGroups" :key="group.code" class="cap-group">
+                  <span class="cap-group__label">{{ group.label }}</span>
+                  <el-tag
+                    v-for="item in group.items"
+                    :key="item.code"
+                    size="mini"
+                    effect="plain"
+                    class="cap-chip"
+                  >{{ item.name }}<span class="cap-chip__code">{{ item.code }}</span></el-tag>
+                </div>
+              </template>
+              <span v-else class="hint">未开通渠道</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-card__head">
+          <div class="section-card__title">
+            业务模块菜单<small>点「查看菜单」展开该模块的目录 / 页面 / 按钮</small>
+          </div>
+        </div>
+        <div v-if="!canViewEntitlement" class="hint">当前账号无查看能力的权限</div>
+        <div v-else-if="!grantedModules.length" class="hint">未开通业务模块</div>
+        <div v-else class="module-menu-list">
+          <div v-for="mod in grantedModules" :key="mod.code" class="module-menu-item">
+            <div class="module-menu-item__head" @click="toggleModuleMenu(mod.code)">
+              <div class="module-menu-item__title">
+                <span class="module-menu-item__name">{{ mod.name }}</span>
+                <span class="code-tag">{{ mod.code }}</span>
+                <span v-if="mod.stats" class="hint">页面 {{ mod.stats.pages }} · 按钮 {{ mod.stats.buttons }}</span>
+              </div>
+              <el-button type="text" size="mini" @click.stop="toggleModuleMenu(mod.code)">
+                {{ expandedMenuCode === mod.code ? '收起' : '查看菜单' }}
+                <i :class="expandedMenuCode === mod.code ? 'el-icon-arrow-up' : 'el-icon-arrow-down'" />
+              </el-button>
+            </div>
+            <div
+              v-if="expandedMenuCode === mod.code"
+              v-loading="!!menuLoading[mod.code]"
+              class="module-menu-item__tree"
+            >
+              <div v-if="menuError[mod.code] && !menuLoading[mod.code]" class="menu-error">
+                <span class="hint">菜单加载失败</span>
+                <el-button type="text" size="mini" @click="loadModuleTree(mod.code)">重试</el-button>
+              </div>
+              <module-menu-tree
+                v-else-if="menuTrees[mod.code] && menuTrees[mod.code].length"
+                :tree="menuTrees[mod.code]"
+              />
+              <div v-else-if="!menuLoading[mod.code]" class="hint">该模块暂无菜单</div>
+            </div>
           </div>
         </div>
       </div>
@@ -140,10 +207,16 @@
 
 <script>
 import { updateOperator } from '@/api/operator/operator'
-import { getTenantEntitlement } from '@/api/operator/entitlement'
+import {
+  getTenantEntitlement,
+  getEntitlementCatalog,
+  getModuleMenus
+} from '@/api/operator/entitlement'
+import ModuleMenuTree from './moduleMenuTree.vue'
 
 export default {
   name: 'TenantDetailDrawer',
+  components: { ModuleMenuTree },
   data() {
     const phoneOrMail = (_rule, value, callback) => {
       const ok = /^(?:1[3-9]\d{9}|0\d{2,3}[-#]?\d{7,8}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.test(value)
@@ -156,6 +229,15 @@ export default {
       saving: false,
       detail: {},
       entitlement: {},
+      catalog: { modules: [], services: [], stats: {}},
+      loadSeq: 0,
+      expandedMenuCode: '',
+      menuTrees: {},
+      menuLoading: {},
+      menuError: {},
+      // 永不重置的递增计数器：即使重开抽屉清空 token map，旧请求的 token 也不会与新请求撞号
+      menuReqCounter: 0,
+      menuReqToken: {},
       form: {},
       rules: {
         name: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
@@ -193,8 +275,7 @@ export default {
       if (!list.length) {
         return '-'
       }
-      const labels = { core: '基础平台', bike: '电单车', car: '汽车' }
-      return list.map(code => labels[code] || code).join('、')
+      return list.map(code => this.moduleLabel(code)).join('、')
     },
     servicesText() {
       const list = this.entitlement.services || []
@@ -203,12 +284,47 @@ export default {
     menuCount() {
       return (this.entitlement.menuIds || []).length
     },
-    ruleText() {
-      const ids = this.entitlement.enabledRuleIds
-      if (!ids) return '不限制'
-      if (ids.length === 1 && String(ids[0]) === '1') return '仅电动单车'
-      if (ids.length === 1 && String(ids[0]) === '2') return '仅新能源汽车'
-      return ids.join('、')
+    grantedModules() {
+      const list = this.entitlement.modules || []
+      const stats = this.catalog.stats || {}
+      // 按产品目录顺序展示（基础平台 → 电动单车 → 新能源汽车），不属于目录的编码兜底排后面
+      const ordered = (this.catalog.modules || []).map(m => m.productCode).filter(code => list.indexOf(code) >= 0)
+      const rest = list.filter(code => ordered.indexOf(code) < 0)
+      return ordered.concat(rest).map(code => ({
+        code,
+        name: this.moduleLabel(code),
+        stats: stats[code] || null
+      }))
+    },
+    grantedServiceGroups() {
+      const labels = { pay: '支付渠道', invoice: '开票渠道', map: '地图渠道', interconnection: '互联互通' }
+      const knownOrder = ['pay', 'invoice', 'map', 'interconnection']
+      const byCode = {}
+      const orderIndex = {}
+      ;(this.catalog.services || []).forEach((item, idx) => {
+        byCode[item.productCode] = item
+        orderIndex[item.productCode] = idx
+      })
+      const groups = {}
+      ;(this.entitlement.services || []).forEach(code => {
+        const domain = String(code).split('.')[0]
+        if (!groups[domain]) {
+          groups[domain] = { code: domain, label: labels[domain] || domain, items: [] }
+        }
+        const hit = byCode[code]
+        groups[domain].items.push({ code, name: (hit && hit.productName) || code })
+      })
+      Object.keys(groups).forEach(key => {
+        groups[key].items.sort((a, b) => {
+          const ia = orderIndex[a.code] == null ? Number.MAX_SAFE_INTEGER : orderIndex[a.code]
+          const ib = orderIndex[b.code] == null ? Number.MAX_SAFE_INTEGER : orderIndex[b.code]
+          return ia - ib || a.code.localeCompare(b.code)
+        })
+      })
+      // 已知分组按固定顺序（支付/开票/地图/互联互通），未知域名兜底排在后面，不静默丢弃
+      const orderedKeys = knownOrder.filter(key => groups[key])
+        .concat(Object.keys(groups).filter(key => knownOrder.indexOf(key) < 0).sort())
+      return orderedKeys.map(key => groups[key])
     }
   },
   methods: {
@@ -218,6 +334,13 @@ export default {
       this.detail = Object.assign({}, row || {})
       this.form = this.toForm(this.detail)
       this.entitlement = {}
+      this.catalog = { modules: [], services: [], stats: {}}
+      this.expandedMenuCode = ''
+      this.menuTrees = {}
+      this.menuLoading = {}
+      this.menuError = {}
+      // 切租户/重开时清空当前令牌 map 即可作废旧请求（计数器 continue 递增，数值不会复用）
+      this.menuReqToken = {}
       this.loadEntitlement()
       this.$nextTick(() => {
         this.$refs.form && this.$refs.form.clearValidate()
@@ -239,18 +362,88 @@ export default {
       if (!this.tenantId || !this.canViewEntitlement) {
         return
       }
+      const seq = ++this.loadSeq
       this.loading = true
-      getTenantEntitlement(this.tenantId)
+      // 两个接口分别兜底：目录接口失败只影响名称/统计（退回编码兜底），不应阻断权益信息展示
+      const infoReq = getTenantEntitlement(this.tenantId).catch(() => null)
+      const catalogReq = getEntitlementCatalog().catch(() => null)
+      Promise.all([infoReq, catalogReq])
+        .then(([infoRes, catalogRes]) => {
+          if (seq !== this.loadSeq) {
+            return
+          }
+          const infoOk = !!(infoRes && infoRes.code === 200)
+          if (infoOk) {
+            this.entitlement = infoRes.data || {}
+          }
+          if (catalogRes && catalogRes.code === 200) {
+            const data = catalogRes.data || {}
+            this.catalog = {
+              modules: data.modules || [],
+              services: data.services || [],
+              stats: data.stats || {}
+            }
+          }
+          if (!infoOk) {
+            this.$message.error('能力信息加载失败')
+          }
+        })
+        .finally(() => {
+          if (seq === this.loadSeq) {
+            this.loading = false
+          }
+        })
+    },
+    moduleLabel(code) {
+      const hit = (this.catalog.modules || []).find(item => item.productCode === code)
+      if (hit && hit.productName) {
+        return hit.productName
+      }
+      const labels = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
+      return labels[code] || code
+    },
+    toggleModuleMenu(code) {
+      if (!this.canViewEntitlement) {
+        return
+      }
+      if (this.expandedMenuCode === code) {
+        this.expandedMenuCode = ''
+        return
+      }
+      this.expandedMenuCode = code
+      if (!this.menuTrees[code] && !this.menuLoading[code]) {
+        this.loadModuleTree(code)
+      }
+    },
+    loadModuleTree(code) {
+      // 全局永不重置的递增令牌 + 按 code 存当前令牌：
+      // 不同模块并发互不串号；切租户清空 map 后旧请求的数值令牌也不会与新请求撞号
+      const token = ++this.menuReqCounter
+      this.menuReqToken = Object.assign({}, this.menuReqToken, { [code]: token })
+      this.menuLoading = Object.assign({}, this.menuLoading, { [code]: true })
+      this.menuError = Object.assign({}, this.menuError, { [code]: false })
+      const isCurrent = () => this.menuReqToken[code] === token
+      getModuleMenus([code])
         .then(res => {
+          if (!isCurrent()) {
+            return
+          }
           if (res && res.code === 200) {
-            this.entitlement = res.data || {}
+            const tree = (res.data && res.data.tree) || []
+            this.menuTrees = Object.assign({}, this.menuTrees, { [code]: tree })
+          } else {
+            this.menuError = Object.assign({}, this.menuError, { [code]: true })
           }
         })
         .catch(() => {
-          this.$message.error('能力信息加载失败')
+          if (isCurrent()) {
+            this.menuError = Object.assign({}, this.menuError, { [code]: true })
+          }
         })
         .finally(() => {
-          this.loading = false
+          if (isCurrent()) {
+            this.menuLoading = Object.assign({}, this.menuLoading, { [code]: false })
+          }
         })
     },
     switchToEdit() {
@@ -355,6 +548,107 @@ export default {
     color: #909399;
     white-space: nowrap;
   }
+}
+
+.capability-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #ebeef5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.capability-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  &__label {
+    flex: none;
+    width: 64px;
+    font-size: 12px;
+    color: #909399;
+    line-height: 24px;
+  }
+
+  &__chips {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.cap-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  &__label {
+    font-size: 12px;
+    color: #606266;
+  }
+}
+
+.cap-chip {
+  margin: 0 !important;
+
+  &__code {
+    margin-left: 5px;
+    font-size: 11px;
+    color: #a8abb2;
+  }
+}
+
+.module-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.module-menu-item {
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #fafbfc;
+    cursor: pointer;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2d3d;
+  }
+
+  &__tree {
+    max-height: 320px;
+    overflow: auto;
+    padding: 8px 12px;
+    border-top: 1px dashed #ebeef5;
+  }
+}
+
+.menu-error {
+  padding: 4px 0;
 }
 
 .detail-descriptions {

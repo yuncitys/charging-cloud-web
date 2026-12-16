@@ -680,57 +680,6 @@ export default {
   background: transparent;
 }
 
-.tree-node {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  &__type {
-    display: inline-block;
-    min-width: 34px;
-    text-align: center;
-    font-size: 11px;
-    line-height: 16px;
-    border-radius: 3px;
-    padding: 0 4px;
-
-    &.type-0 {
-      color: #b88230;
-      background: #fdf6ec;
-    }
-    &.type-1 {
-      color: #409eff;
-      background: #ecf5ff;
-    }
-    &.type-2 {
-      color: #909399;
-      background: #f4f4f5;
-    }
-  }
-
-  &__title {
-    color: #303133;
-  }
-
-  &__ctx {
-    font-size: 11px;
-    line-height: 16px;
-    color: #909399;
-    background: #f4f4f5;
-    border-radius: 3px;
-    padding: 0 4px;
-  }
-
-  &__href {
-    color: #c0c4cc;
-    font-size: 12px;
-  }
-
-  &.is-context .tree-node__title {
-    color: #a8abb2;
-  }
-}
-
 .menu-error {
   padding: 6px 0;
 }

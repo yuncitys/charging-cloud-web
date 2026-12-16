@@ -41,17 +41,13 @@
             <div class="stat-card__label">可用菜单</div>
             <div class="stat-card__value">{{ currentMenuCount }} 条</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-card__label">车类型限制</div>
-            <div class="stat-card__value">{{ currentRuleText }}</div>
-          </div>
         </div>
       </div>
 
       <div class="section-card">
         <div class="section-card__head">
           <div class="section-card__title">
-            业务模块<small>基础平台不可取消；单车/汽车决定该租户能看到哪套菜单</small>
+            业务模块<small>基础平台不可取消；电动单车 / 新能源汽车决定该租户能看到哪套菜单</small>
           </div>
         </div>
         <el-checkbox-group v-model="form.moduleCodes" class="module-group">
@@ -213,13 +209,6 @@ export default {
     currentMenuCount() {
       return (this.current.menuIds || []).length
     },
-    currentRuleText() {
-      const ids = this.current.enabledRuleIds
-      if (!ids) return '不限制'
-      if (ids.length === 1 && String(ids[0]) === '1') return '仅电动单车'
-      if (ids.length === 1 && String(ids[0]) === '2') return '仅新能源汽车'
-      return ids.join('、')
-    },
     serviceGroups() {
       const groups = {}
       this.services.forEach(item => {
@@ -272,7 +261,7 @@ export default {
       if (hit && hit.productName) {
         return hit.productName
       }
-      const fallback = { core: '基础平台', bike: '电单车', car: '汽车' }
+      const fallback = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
       return fallback[code] || code
     },
     // 回填表单：否则再点保存会重复提交上次的勾选，限期模式还会重算到期时间

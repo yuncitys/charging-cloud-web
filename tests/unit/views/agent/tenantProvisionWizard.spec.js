@@ -11,11 +11,11 @@ jest.mock('@/api/operator/operator', () => ({
 }))
 
 jest.mock('@/api/operator/entitlement', () => ({
-  getEntitlementCatalog: jest.fn(),
-  getModuleMenus: jest.fn(),
-  getTenantEntitlement: jest.fn(),
-  grantTenantEntitlement: jest.fn(),
-  rebuildTenantEntitlement: jest.fn()
+  getEntitlementCatalog: jest.fn(() => Promise.resolve({ code: 200, data: { modules: [], services: [], stats: {}}})),
+  getModuleMenus: jest.fn(() => Promise.resolve({ code: 200, data: { tree: [] }})),
+  getTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}})),
+  grantTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}})),
+  rebuildTenantEntitlement: jest.fn(() => Promise.resolve({ code: 200, data: {}}))
 }))
 
 const message = () => ({ error: jest.fn(), success: jest.fn(), warning: jest.fn() })
@@ -163,7 +163,7 @@ describe('开租户向导 drawer 版', () => {
     await vm.$nextTick()
     vm.activeStep = 1
     vm.expandedModules = ['car']
-    vm.modules = [{ productCode: 'car', productName: '汽车充电' }]
+    vm.modules = [{ productCode: 'car', productName: '新能源汽车' }]
     vm.form.moduleCodes = ['car']
     vm.moduleTrees = {
       car: [{
@@ -222,9 +222,9 @@ describe('租户详情/编辑抽屉', () => {
 
     expect(wrapper.vm.form.operatorId).toBe(3)
     // 统计卡展示中文名而不是内部编码
-    expect(wrapper.vm.modulesText).toBe('基础平台、电单车')
+    expect(wrapper.vm.modulesText).toBe('基础平台、电动单车')
     expect(wrapper.vm.menuCount).toBe(3)
-    expect(wrapper.vm.ruleText).toBe('仅电动单车')
+    expect(wrapper.vm.grantedModules.map(m => m.name)).toEqual(['基础平台', '电动单车'])
   })
 
   it('保存中再点保存不会重复提交', () => {

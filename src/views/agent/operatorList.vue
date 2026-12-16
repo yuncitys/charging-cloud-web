@@ -4,7 +4,7 @@
       <div class="page-header__text">
         <h2 class="page-header__title">系统租户</h2>
         <p class="page-header__desc">
-          为租户开通业务模块与三方渠道。只开「电单车」的租户登录后看不到汽车相关菜单与订单页签；
+          为租户开通业务模块与三方渠道。只开「电动单车」的租户登录后看不到新能源汽车相关菜单与订单页签；
           未授权渠道的支付/开票会被拦下。
         </p>
       </div>
@@ -102,21 +102,23 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="190" align="right" fixed="right">
+        <el-table-column label="操作" width="220" align="right" fixed="right">
           <template slot-scope="scope">
-            <el-button type="text" size="mini" @click="openDetail(scope.row)">详情</el-button>
-            <el-button v-if="canEdit" type="text" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
-            <el-dropdown
-              v-if="canEdit || canDelete"
-              trigger="click"
-              @command="cmd => handleCommand(cmd, scope.row)"
-            >
-              <el-button type="text" size="mini" class="more-btn">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
-              <el-dropdown-menu slot="dropdown">
-                <el-dropdown-item v-if="canEdit" command="edit">编辑基本信息</el-dropdown-item>
-                <el-dropdown-item v-if="canDelete" command="delete" divided>删除租户</el-dropdown-item>
-              </el-dropdown-menu>
-            </el-dropdown>
+            <div class="op-actions">
+              <el-button type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
+              <el-button v-if="canEdit" type="primary" size="mini" @click="openEntitlement(scope.row)">能力</el-button>
+              <el-dropdown
+                v-if="canEdit || canDelete"
+                trigger="click"
+                @command="cmd => handleCommand(cmd, scope.row)"
+              >
+                <el-button type="primary" size="mini" class="more-btn">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item v-if="canEdit" command="edit">编辑基本信息</el-dropdown-item>
+                  <el-dropdown-item v-if="canDelete" command="delete" divided>删除租户</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
 
@@ -157,7 +159,7 @@ import tenantDrawer from './components/tenantDrawer.vue'
 import entitlementDrawer from './components/entitlementDrawer.vue'
 import provisionWizard from './components/provisionWizard.vue'
 
-const MODULE_LABELS = { core: '基础平台', bike: '电单车', car: '汽车' }
+const MODULE_LABELS = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
 
 export default {
   name: 'OperatorList',
@@ -451,6 +453,17 @@ export default {
     display: flex;
     justify-content: flex-end;
     margin-top: 16px;
+  }
+}
+
+.op-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  .el-button {
+    margin-left: 0 !important;
   }
 }
 </style>
