@@ -17,33 +17,22 @@
           row-key="id"
           :tree-props="{ children: 'children' }"
         >
-          <!-- 展开箭头固定在首列：双层目录下页面 indent 较大，放 id 列会被挤没，按钮层看起来像「没了」 -->
-          <el-table-column prop="title" label="菜单名称" align="left" :show-overflow-tooltip="isPc" min-width="220" />
-          <el-table-column prop="id" label="id" align="center" :show-overflow-tooltip="isPc" min-width="80" />
-          <el-table-column prop="menuType" label="类型" align="center" min-width="100">
+          <!-- 列表只保留核心字段（名称/类型/所属模块/资源地址/排序/操作），其余字段在「详情」抽屉查看 -->
+          <el-table-column prop="title" label="菜单名称" align="left" :show-overflow-tooltip="isPc" min-width="240" />
+          <el-table-column prop="menuType" label="类型" align="center" min-width="90">
             <template slot-scope="scope">
               <el-tag :type="menuTypeTag(scope.row.menuType)" size="mini">
                 {{ menuTypeLabel(scope.row.menuType) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="moduleCode" label="所属模块" align="center" min-width="110">
+          <el-table-column prop="moduleCode" label="所属模块" align="center" min-width="120">
             <template slot-scope="scope">
               <span>{{ moduleLabel(scope.row.moduleCode) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="icon" label="图标" align="center" min-width="100">
-            <template slot-scope="scope">
-              <i :class="scope.row.icon" style="font-size: 26px; text-align: center;" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="href" label="资源地址" align="center" :show-overflow-tooltip="isPc" min-width="180" />
-          <el-table-column prop="perms" label="权限标识" align="center" :show-overflow-tooltip="isPc" min-width="180" />
-          <el-table-column prop="routeComponent" label="路由组件" align="center" :show-overflow-tooltip="isPc" min-width="170" />
-          <el-table-column prop="routeMeta" label="路由 Meta" align="center" :show-overflow-tooltip="isPc" min-width="130" />
-          <el-table-column prop="parentId" label="父级ID" align="center" :show-overflow-tooltip="isPc" min-width="100" />
-          <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="100" />
-          <el-table-column prop="grade" label="菜单等级" align="center" :show-overflow-tooltip="isPc" min-width="100" />
+          <el-table-column prop="href" label="资源地址" align="center" :show-overflow-tooltip="isPc" min-width="220" />
+          <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="90" />
           <el-table-column label="操作" align="center" min-width="320">
             <template slot-scope="scope">
               <div style="display: flex;justify-content: center;align-items: center;flex-wrap: wrap;">
@@ -198,14 +187,14 @@ export default {
 }
 
 .menu-toolbar {
-  min-width: 960px;
+  min-width: 1080px;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
 }
 
 .menu-table {
-  min-width: 960px;
+  min-width: 1080px;
   width: auto !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
