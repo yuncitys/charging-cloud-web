@@ -47,6 +47,7 @@
           <el-table-column label="操作" align="center" min-width="320">
             <template slot-scope="scope">
               <div style="display: flex;justify-content: center;align-items: center;flex-wrap: wrap;">
+                <detailPage :row_data="scope.row" />
                 <editPage :row_data="scope.row" @getLists="getLists" />
                 <div>
                   <el-button
@@ -81,13 +82,15 @@ import { getList, deleteMenu } from '@/api/permission/menu.js'
 import { parseTime } from '@/utils/index'
 import addPage from './components/menu/addPage.vue'
 import editPage from './components/menu/editPage.vue'
+import detailPage from './components/menu/detailPage.vue'
 import { menuTypeLabel, menuTypeTag } from '@/views/permission/constants/menuType.js'
 
 export default {
   name: 'PermissionMenu',
   components: {
     addPage,
-    editPage
+    editPage,
+    detailPage
   },
   filters: {
     formatDate: function(time) {
