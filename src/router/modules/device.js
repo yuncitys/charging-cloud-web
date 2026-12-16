@@ -147,15 +147,6 @@ export default [
       }
     },
 {
-      path: '/netWorkDot/netWorkDotList',
-      component: () => import('@/views/netWorkDot/netWorkDotList'),
-      name: 'netWorkDotList',
-      meta: {
-        title: '站点管理',
-        icon: 'el-icon-help',
-      }
-    },
-{
       path: '/netWorkDot/stationPricingList',
       component: () => import('@/views/netWorkDot/stationPricingList'),
       name: 'stationPricingList',

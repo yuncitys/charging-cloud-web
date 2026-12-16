@@ -81,8 +81,8 @@ describe('routePermission 方案 B：authFollow 支持数组与按 query 精确�
     authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
   }
 
-  it('resolveFollowPaths 优先按 authFollowBy.query 命中，否则回退数组', () => {
-    expect(resolveFollowPaths(meta, { query: { ruleId: '2' }})).toEqual(['/netWorkDot/carStation'])
+  it('resolveFollowPaths 按 authFollowBy.query 命中排最前，authFollow 候选保留做兜底', () => {
+    expect(resolveFollowPaths(meta, { query: { ruleId: '2' }})).toEqual(['/netWorkDot/carStation', '/netWorkDot/bikeStation'])
     expect(resolveFollowPaths(meta, { query: {}})).toEqual(['/netWorkDot/bikeStation', '/netWorkDot/carStation'])
     expect(resolveFollowPaths({ authFollow: '/a/b' }, {})).toEqual(['/a/b'])
   })
@@ -90,7 +90,8 @@ describe('routePermission 方案 B：authFollow 支持数组与按 query 精确�
   it('pickFollowPath 优先选已授权集合里的那个路径', () => {
     expect(pickFollowPath(meta, new Set(['/netWorkDot/carStation']), { query: {}})).toBe('/netWorkDot/carStation')
     expect(pickFollowPath(meta, null, { query: {}})).toBe('/netWorkDot/bikeStation')
-    expect(pickFollowPath(meta, new Set(['/netWorkDot/carStation']), { query: { ruleId: '1' }})).toBe('/netWorkDot/bikeStation')
+    // 映射命中的单车站点不在授权集合时，回退到已授权的汽车站点
+    expect(pickFollowPath(meta, new Set(['/netWorkDot/carStation']), { query: { ruleId: '1' }})).toBe('/netWorkDot/carStation')
   })
 
   it('filterRoutesByHref：authFollowBy 不作为静态过滤依据（过滤阶段无 query，只看 authFollow）', () => {

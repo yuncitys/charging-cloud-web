@@ -20,6 +20,25 @@ const DEFAULT_ITEMS = [
  */
 let serverRuleIds = null
 
+/**
+ * 方案 B：动态路由 meta.ruleId 锁定的车型（如单车站点路由 -> '1'）。
+ * 非空时 getVisibleRuleIds / getRuleIdTabs / 默认车型 / 字典选项全部只保留这一个 ruleId，页面无需再切 tab。
+ */
+let routeRuleId = null
+
+export function setRouteRuleId(id) {
+  if (id === null || id === undefined) {
+    routeRuleId = null
+    return
+  }
+  const normalized = String(id).trim()
+  routeRuleId = normalized || null
+}
+
+export function getRouteRuleId() {
+  return routeRuleId
+}
+
 /** 宽松取 id：只接受字符串/数字，对象等脏数据丢弃（避免出现 '[object Object]' 这种 ruleId） */
 function toRuleId(item) {
   if (item === null || item === undefined || typeof item === 'object') {
@@ -88,11 +107,15 @@ export function getConfiguredRuleIds() {
 function resolveVisibleIds() {
   const configured = getConfiguredRuleIds()
   const baseIds = (configured.length ? configured : normalize(DEFAULT_ITEMS)).map(item => item.id)
-  if (!hasServerRuleLimit()) {
-    return baseIds
+  let ids = baseIds
+  if (hasServerRuleLimit()) {
+    const kept = baseIds.filter(id => serverRuleIds.includes(id))
+    ids = kept.length ? kept : serverRuleIds.slice()
   }
-  const kept = baseIds.filter(id => serverRuleIds.includes(id))
-  return kept.length ? kept : serverRuleIds.slice()
+  if (routeRuleId) {
+    return [routeRuleId]
+  }
+  return ids
 }
 
 /** 可见的 ruleId 列表（含兜底标题）；未配置时使用内置默认 */
@@ -117,7 +140,7 @@ export function getFallbackRuleTitle(id) {
 export function filterRuleOptions(options) {
   const list = options || []
   // 部署级配置与租户能力都没限制时原样返回（保持既有行为，不重排）
-  if (!getConfiguredRuleIds().length && !hasServerRuleLimit()) {
+  if (!getConfiguredRuleIds().length && !hasServerRuleLimit() && !getRouteRuleId()) {
     return list
   }
   const order = resolveVisibleIds()

@@ -566,7 +566,8 @@ export default {
       if (window.history.length > 1) {
         this.$router.go(-1)
       } else {
-        this.$router.push('/order/scanOrderList')
+        const ruleId = Number(this.$route && this.$route.query && this.$route.query.ruleId)
+        this.$router.push(ruleId === 2 ? '/order/carScanOrderList' : '/order/bikeScanOrderList')
       }
     },
     bootstrap() {

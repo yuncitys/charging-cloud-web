@@ -31,6 +31,12 @@
 				<el-form-item label="排序" prop="sorting">
 					<el-input v-model="addData.sorting" placeholder="请输入排序" clearable type="number" />
 				</el-form-item>
+				<el-form-item v-if="isMenu" label="路由组件" prop="routeComponent">
+					<el-input v-model="addData.routeComponent" placeholder="选填：相对 src/views 的组件路径（不带 .vue），如 netWorkDot/netWorkDotList" clearable />
+				</el-form-item>
+				<el-form-item v-if="isMenu" label="路由 Meta" prop="routeMeta">
+					<el-input v-model="addData.routeMeta" placeholder='选填：JSON 对象，如 {"ruleId":"1"}' clearable />
+				</el-form-item>
 				<el-form-item v-if="showIcon" label="图标" prop="icon">
 					<menu-icon-picker v-model="addData.icon" />
 				</el-form-item>
@@ -82,7 +88,9 @@
 					href: '',
 					perms: '',
 					sorting: '',
-					icon: ''
+					icon: '',
+					routeComponent: '',
+					routeMeta: ''
 				}
 			}
 		},
@@ -135,6 +143,7 @@
 				if (this.isMenu) {
 					rules.href = [{ required: true, message: '页面菜单必须填写资源路径', trigger: 'blur' }]
 					rules.perms = [{ required: true, message: '页面菜单必须填写权限标识', trigger: 'blur' }]
+					rules.routeMeta = [{ validator: this.validateRouteMeta, trigger: 'blur' }]
 				} else if (this.isButton) {
 					rules.perms = [{ required: true, message: '按钮必须填写权限标识', trigger: 'blur' }]
 				}
@@ -142,6 +151,22 @@
 			}
 		},
 		methods: {
+			validateRouteMeta(rule, value, callback) {
+				if (!value || !String(value).trim()) {
+					callback()
+					return
+				}
+				try {
+					const parsed = JSON.parse(value)
+					if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+						callback()
+					} else {
+						callback(new Error('路由 Meta 必须是 JSON 对象，如 {"ruleId":"1"}'))
+					}
+				} catch (e) {
+					callback(new Error('路由 Meta 必须是合法 JSON，如 {"ruleId":"1"}'))
+				}
+			},
 			resetAddData(parentId, menuType) {
 				this.addData = {
 					parentId,
@@ -150,7 +175,9 @@
 					href: '',
 					perms: '',
 					sorting: '',
-					icon: ''
+					icon: '',
+					routeComponent: '',
+					routeMeta: ''
 				}
 			},
 			addPMeun() {
@@ -168,6 +195,10 @@
 				}
 				if (this.isDirectory) {
 					this.addData.href = ''
+				}
+				if (!this.isMenu) {
+					this.addData.routeComponent = ''
+					this.addData.routeMeta = ''
 				}
 				this.$nextTick(() => {
 					if (this.$refs.addData) {

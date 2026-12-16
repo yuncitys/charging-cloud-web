@@ -10,7 +10,8 @@ import {
   getServerRuleIds,
   getVisibleRuleIds,
   hasServerRuleLimit,
-  setServerRuleIds
+  setServerRuleIds,
+  setRouteRuleId
 } from '@/utils/ruleIdConfig'
 import { getDefaultRuleIdTabName } from '@/utils/ruleIdTabs'
 
@@ -18,6 +19,7 @@ describe('ruleIdConfig 租户能力收敛', () => {
   afterEach(() => {
     delete window.BaseConfig
     setServerRuleIds(null)
+    setRouteRuleId(null)
   })
 
   it('未下发租户能力时沿用 BaseConfig 静态配置', () => {
@@ -112,5 +114,21 @@ describe('ruleIdConfig 租户能力收敛', () => {
     const options = [{ value: 2 }, { value: 1 }]
 
     expect(filterRuleOptions(options)).toBe(options)
+  })
+
+  it('方案 B：路由 meta.ruleId 锁定车型后，可见车型/默认车型/下拉选项全部收敛为该值', () => {
+    window.BaseConfig = { VUE_RULE_ID_TABS: [{ id: '1', title: '电动单车' }, { id: '2', title: '新能源汽车' }] }
+    setServerRuleIds(null)
+    setRouteRuleId('2')
+
+    expect(getVisibleRuleIds().map(item => item.id)).toEqual(['2'])
+    expect(getDefaultRuleIdTabName()).toBe('2')
+    // 即使页面原本偏好单车（如本站点页默认 '1'），路由锁定后也以锁定值为准
+    expect(getDefaultRuleIdTabName('1')).toBe('2')
+    expect(filterRuleOptions([{ value: 1 }, { value: 2 }])).toEqual([{ value: 2 }])
+
+    setRouteRuleId('1')
+    expect(getVisibleRuleIds().map(item => item.id)).toEqual(['1'])
+    expect(filterRuleOptions([{ value: 1 }, { value: 2 }])).toEqual([{ value: 1 }])
   })
 })

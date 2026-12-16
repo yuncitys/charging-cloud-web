@@ -4,6 +4,7 @@ import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { getToken } from '@/utils/auth'
 import { isRouteAllowed, normalizePath } from '@/router/routePermission'
+import { setRouteRuleId } from '@/utils/ruleIdConfig'
 
 NProgress.configure({
 	showSpinner: false
@@ -28,10 +29,14 @@ router.beforeEach(async(to, from, next) => {
 	}
 
 	if (to.path === '/login') {
+		setRouteRuleId(null)
 		next({ path: '/' })
 		NProgress.done()
 		return
 	}
+
+	// 方案 B：动态路由 meta.ruleId 锁定车型（供 ruleIdConfig/ruleIdTabs 读取），必须在页面组件创建前写入
+	setRouteRuleId(to.meta && to.meta.ruleId)
 
 	try {
 		if (!store.getters.routesLoaded) {
@@ -67,6 +72,7 @@ router.beforeEach(async(to, from, next) => {
 	}
 })
 
-router.afterEach(() => {
+router.afterEach((to) => {
+	setRouteRuleId(to.meta && to.meta.ruleId)
 	NProgress.done()
 })

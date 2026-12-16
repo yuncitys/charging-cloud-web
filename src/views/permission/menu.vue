@@ -34,6 +34,8 @@
           </el-table-column>
           <el-table-column prop="href" label="资源地址" align="center" :show-overflow-tooltip="isPc" min-width="180" />
           <el-table-column prop="perms" label="权限标识" align="center" :show-overflow-tooltip="isPc" min-width="180" />
+          <el-table-column prop="routeComponent" label="路由组件" align="center" :show-overflow-tooltip="isPc" min-width="170" />
+          <el-table-column prop="routeMeta" label="路由 Meta" align="center" :show-overflow-tooltip="isPc" min-width="130" />
           <el-table-column prop="parentId" label="父级ID" align="center" :show-overflow-tooltip="isPc" min-width="100" />
           <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="100" />
           <el-table-column prop="grade" label="菜单等级" align="center" :show-overflow-tooltip="isPc" min-width="100" />

@@ -3,6 +3,27 @@ const state = {
   cachedViews: []
 }
 
+/**
+ * keep-alive 的 include 按「组件 name」匹配，而方案 B 动态路由的 route.name 是唯一的 menu-<id>。
+ * 对 menu-* 路由取实际解析后的组件名（如 deviceList / scanOrderList）作为缓存名；其它路由保持原行为。
+ */
+function cacheNameOf(view) {
+  const name = view && view.name
+  if (!name || String(name).indexOf('menu-') !== 0) {
+    return name
+  }
+  const matched = view.matched
+  const record = matched && matched[matched.length - 1]
+  const comp = record && record.components && record.components.default
+  if (comp) {
+    const compName = (comp.options && comp.options.name) || comp.name
+    if (compName) {
+      return compName
+    }
+  }
+  return name
+}
+
 const mutations = {
   ADD_VISITED_VIEW: (state, view) => {
     if (state.visitedViews.some(v => v.path === view.path)) return
@@ -13,9 +34,10 @@ const mutations = {
     )
   },
   ADD_CACHED_VIEW: (state, view) => {
-    if (state.cachedViews.includes(view.name)) return
+    const cacheName = cacheNameOf(view)
+    if (!cacheName || state.cachedViews.includes(cacheName)) return
     if (!view.meta.noCache) {
-      state.cachedViews.push(view.name)
+      state.cachedViews.push(cacheName)
     }
   },
 
@@ -28,7 +50,7 @@ const mutations = {
     }
   },
   DEL_CACHED_VIEW: (state, view) => {
-    const index = state.cachedViews.indexOf(view.name)
+    const index = state.cachedViews.indexOf(cacheNameOf(view))
     index > -1 && state.cachedViews.splice(index, 1)
   },
 
@@ -38,7 +60,7 @@ const mutations = {
     })
   },
   DEL_OTHERS_CACHED_VIEWS: (state, view) => {
-    const index = state.cachedViews.indexOf(view.name)
+    const index = state.cachedViews.indexOf(cacheNameOf(view))
     if (index > -1) {
       state.cachedViews = state.cachedViews.slice(index, index + 1)
     } else {

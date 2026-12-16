@@ -406,7 +406,7 @@ export default {
         this.$message.warning('缺少订单 ID')
         return
       }
-      this.$router.push({ path: '/order/orderDetail', query: { orderId: row.id }})
+      this.$router.push({ path: '/order/orderDetail', query: { orderId: row.id, ruleId: String(this.listQuery.ruleId), from: this.$route.path }})
     },
     getChargingStationList(ruleId) {
       const data = {

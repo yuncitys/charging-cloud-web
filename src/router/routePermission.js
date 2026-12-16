@@ -92,15 +92,19 @@ export function resolveFollowPaths(meta, route) {
   if (!meta) {
     return []
   }
+  const basePaths = toFollowPaths(meta.authFollow || meta.activeMenu)
   const by = meta.authFollowBy
   if (by && by.map && route && route.query && by.query) {
     const raw = route.query[by.query]
     const value = Array.isArray(raw) ? raw[0] : raw
     if (value != null && by.map[String(value)]) {
-      return [normalizePath(by.map[String(value)])]
+      const mapped = normalizePath(by.map[String(value)])
+      // 映射命中的路径排最前，但仍保留 authFollow 候选做兜底：
+      // 映射的页面不在当前账号授权集合时（如仅有刷卡订单权限），pickFollowPath/Breadcrumb 会回退到已授权项
+      return [mapped].concat(basePaths.filter(path => path !== mapped))
     }
   }
-  return toFollowPaths(meta.authFollow || meta.activeMenu)
+  return basePaths
 }
 
 /**
