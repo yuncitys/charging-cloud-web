@@ -11,7 +11,6 @@
       <el-button
         v-if="btnAuthen.permsVerifAuthention(':permission:menu:addChild') || btnAuthen.permsVerifAuthention(':permission:menu:add')"
         type="primary"
-        style="margin-left: 10px;"
         size="mini"
         @click="addCMeun()"
       >

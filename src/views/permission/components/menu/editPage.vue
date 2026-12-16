@@ -3,7 +3,6 @@
     <el-button
       v-if="btnAuthen.permsVerifAuthention(':permission:menu:edit')"
       type="primary"
-      style="margin-left: 10px;"
       size="mini"
       @click="showDidlaoEditData()"
     >编辑</el-button>

@@ -11,7 +11,7 @@
           v-loading="listLoading"
           :data="list"
           element-loading-text="拼命加载中......"
-          :fit="false"
+          :fit="true"
           class="menu-table"
           highlight-current-row
           row-key="id"
@@ -35,28 +35,21 @@
           <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="90" />
           <el-table-column label="操作" align="center" min-width="320">
             <template slot-scope="scope">
-              <div style="display: flex;justify-content: center;align-items: center;flex-wrap: wrap;">
+              <div class="menu-row-actions">
                 <detailPage :row_data="scope.row" />
                 <editPage :row_data="scope.row" @getLists="getLists" />
-                <div>
-                  <el-button
-                    v-if="btnAuthen.permsVerifAuthention(':permission:menu:delete')"
-                    type="danger"
-                    style="margin-left: 10px;"
-                    size="mini"
-                    @click="del(scope.row.id)"
-                  >
-                    删除
-                  </el-button>
-                </div>
-                <div>
-                  <addPage
-                    :id="scope.row.id"
-                    type="childern"
-                    :parent-menu-type="scope.row.menuType"
-                    @getLists="getLists"
-                  />
-                </div>
+                <el-button
+                  v-if="btnAuthen.permsVerifAuthention(':permission:menu:delete')"
+                  type="danger"
+                  size="mini"
+                  @click="del(scope.row.id)"
+                >删除</el-button>
+                <addPage
+                  :id="scope.row.id"
+                  type="childern"
+                  :parent-menu-type="scope.row.menuType"
+                  @getLists="getLists"
+                />
               </div>
             </template>
           </el-table-column>
@@ -195,10 +188,23 @@ export default {
 
 .menu-table {
   min-width: 1080px;
-  width: auto !important;
+  width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
   float: none !important;
+}
+
+.menu-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.menu-row-actions ::v-deep .el-button {
+  margin-left: 0 !important;
 }
 
 .menu-table-wrapper ::v-deep .el-table .fixed-right {
