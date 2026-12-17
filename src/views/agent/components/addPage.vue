@@ -31,11 +31,14 @@
 						<el-radio v-for="opt in roleTypeRadioOptions" :key="'rt-' + opt.value" :label="opt.value" :disabled="opt.disabled">{{ opt.label }}</el-radio>
 					</el-radio-group>
 				</el-form-item>
-				<el-form-item :label="'所属角色'" prop="roleId" style="width: 100%;">
+				<el-form-item v-if="addData.roleType !== 5" :label="'所属角色'" prop="roleId" style="width: 100%;">
 					<el-select v-model="addData.roleId" class="filter-item" placeholder="请选择角色" clearable :disabled="showRole"
 						@keyup.enter.native="handleFilter" style="width: 100%;">
 						<el-option v-for="item in roleList" :key="item.id" :label="item.roleName" :value="item.id"/>
 					</el-select>
+				</el-form-item>
+				<el-form-item v-else :label="'所属角色'">
+					<span style="color: #909399; font-size: 12px;">按所选客户机构自动匹配专属角色</span>
 				</el-form-item>
 				<el-form-item :label="label" prop="selectedStations" v-if="addData.roleType != '' && addData.roleType != 1">
 					<div class="station-select-box">
@@ -166,8 +169,13 @@
 						trigger: 'change'
 					}],
 					roleId: [{
-						required: true,
-						message: '请选择角色',
+						validator: (rule, value, callback) => {
+							if (this.addData.roleType !== 5 && !value) {
+								callback(new Error('请选择角色'))
+								return
+							}
+							callback()
+						},
 						trigger: 'change'
 					}],
 					roleType: [{
@@ -350,7 +358,11 @@
 				this.addData.roleId = ''
 				this.addData.dataIdList = []
 				this.addData.orgId = null
-				this.findRoleAllList(roleType)
+				if (roleType !== 5) {
+					this.findRoleAllList(roleType)
+				} else {
+					this.roleList = []
+				}
 				this.initTreeData(roleType)
 			},
 			resetForm(formName) {
