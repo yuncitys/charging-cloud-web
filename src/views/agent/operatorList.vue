@@ -3,10 +3,13 @@
     <div class="page-header">
       <div class="page-header__text">
         <h2 class="page-header__title">系统租户</h2>
-        <p class="page-header__desc">
-          为租户开通业务模块与三方渠道。只开「电动单车」的租户登录后看不到新能源汽车相关菜单与订单页签；
-          未授权渠道的支付/开票会被拦下。
-        </p>
+        <el-alert
+          class="page-header__alert"
+          type="info"
+          :closable="false"
+          show-icon
+          title="为租户开通业务模块与三方渠道。只开「电动单车」的租户登录后看不到新能源汽车相关菜单与订单页签；未授权渠道的支付/开票会被拦下。"
+        />
       </div>
       <el-button
         v-if="canProvision"
@@ -350,12 +353,15 @@ export default {
       color: #1f2d3d;
     }
 
-    &__desc {
-      margin: 0;
-      max-width: 760px;
-      font-size: 13px;
-      line-height: 1.6;
-      color: #909399;
+    &__alert {
+      margin-top: 4px;
+      padding: 8px 12px;
+      border-radius: 4px;
+
+      ::v-deep .el-alert__title {
+        font-size: 13px;
+        line-height: 1.6;
+      }
     }
   }
 
