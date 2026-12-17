@@ -126,18 +126,7 @@
 import { findMenuByRoleId } from '@/api/permission/role.js'
 import { parseTime } from '@/utils/index'
 import { MENU_TYPE, menuTypeLabel } from '@/views/permission/constants/menuType.js'
-
-function filterGranted(nodes) {
-  const result = []
-  const list = nodes || []
-  list.forEach(node => {
-    const children = filterGranted(node.children)
-    if (node.checked || children.length) {
-      result.push(Object.assign({}, node, { children }))
-    }
-  })
-  return result
-}
+import { filterGranted } from './menuTreeGranted.js'
 
 function countStats(nodes) {
   const stats = { pages: 0, buttons: 0 }

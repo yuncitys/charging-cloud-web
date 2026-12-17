@@ -1,33 +1,75 @@
 <template>
-  <div class="app-container">
-    <div class="filter-container">
-      <el-input v-model="query.organizationName" class="filter-item" style="width: 180px;" placeholder="客户名称" clearable />
-      <el-input v-model="query.companyName" class="filter-item" style="width: 180px;" placeholder="公司名称" clearable />
-      <el-input v-model="query.administratorName" class="filter-item" style="width: 180px;" placeholder="管理员" clearable />
-      <el-input v-model="query.administratorPhone" class="filter-item" style="width: 180px;" placeholder="联系方式" clearable />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="search">查询</el-button>
-      <el-button v-if="hasPerm(':charging:customer:add')" class="filter-item" type="primary" icon="el-icon-plus" @click="openDrawer('create')">新增客户</el-button>
+  <div class="app-container charging-customer-page">
+    <el-alert
+      class="page-alert"
+      type="info"
+      :closable="false"
+      show-icon
+      title="充电客户"
+      description="管理充电客户机构及其站点范围、车队、车辆与司机；可选开通客户自助后台账号，只读查看本机构车队、账单与对账数据。"
+    />
+
+    <div class="filter-container tenant-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="客户名称">
+          <el-input v-model="query.organizationName" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item label="公司名称">
+          <el-input v-model="query.companyName" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item label="管理员">
+          <el-input v-model="query.administratorName" placeholder="请输入" clearable style="width: 150px" @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item label="联系方式">
+          <el-input v-model="query.administratorPhone" placeholder="手机号/邮箱" clearable style="width: 170px" @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetSearch">重置</el-button>
+          <el-button v-if="hasPerm(':charging:customer:add')" type="primary" icon="el-icon-plus" @click="openDrawer('create')">新增客户</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row>
-      <el-table-column type="index" label="序号" width="60" align="center">
-        <template slot-scope="scope">{{ scope.$index + (query.page - 1) * query.limit + 1 }}</template>
-      </el-table-column>
-      <el-table-column prop="name" label="客户名称" align="center" />
-      <el-table-column prop="companyName" label="公司名称" align="center" />
-      <el-table-column prop="socialCreditCode" label="统一社会信用代码" min-width="180" align="center" />
-      <el-table-column prop="manageName" label="管理员" align="center" />
-      <el-table-column prop="contactInfo" label="联系方式" align="center" />
-      <el-table-column prop="createTime" label="创建时间" align="center">
-        <template slot-scope="scope">{{ scope.row.createTime | formatDate }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="300" align="center">
+    <el-table v-loading="loading" :data="list" row-key="id" element-loading-text="加载中..." style="width: 100%">
+      <el-table-column label="客户" min-width="230">
         <template slot-scope="scope">
-          <el-button v-if="hasPerm(':charging:customer:detail')" size="mini" type="primary" @click="openDrawer('detail', scope.row)">详情</el-button>
-          <el-button v-if="hasPerm(':charging:customer:edit')" size="mini" type="warning" @click="openDrawer('edit', scope.row)">编辑</el-button>
-          <el-button v-if="hasPerm(':charging:customer:finance')" size="mini" type="success" @click="openFinance(scope.row)">财务</el-button>
+          <div class="cell-main">{{ scope.row.name || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.socialCreditCode || '-' }}</div>
         </template>
       </el-table-column>
+      <el-table-column label="公司名称" prop="companyName" min-width="200" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.companyName || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="管理员" min-width="170">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.manageName || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.contactInfo || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" prop="createTime" width="170">
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="220" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button v-if="hasPerm(':charging:customer:detail')" size="mini" type="primary" @click="openDrawer('detail', scope.row)">详情</el-button>
+            <el-button v-if="hasPerm(':charging:customer:edit')" size="mini" type="primary" @click="openDrawer('edit', scope.row)">编辑</el-button>
+            <el-button v-if="hasPerm(':charging:customer:finance')" size="mini" type="primary" @click="openFinance(scope.row)">财务</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-office-building" />
+          <p>暂无充电客户</p>
+          <el-button v-if="hasPerm(':charging:customer:add')" type="primary" size="small" @click="openDrawer('create')">新增第一个客户</el-button>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -146,8 +188,8 @@
         </el-form>
 
         <fleet-init-steps
-          ref="fleetSteps"
           v-if="drawerMode === 'create' && createStep > 0"
+          ref="fleetSteps"
           :customer="createdCustomer"
           :step="createStep - 1"
         />
@@ -175,7 +217,7 @@
       <div class="finance-drawer-body">
         <div class="finance-cards">
           <div class="finance-card finance-card-org">
-            <img :src="organizationImg" class="finance-card-icon" alt="" />
+            <img :src="organizationImg" class="finance-card-icon" alt="">
             <div class="finance-card-content">
               <div class="finance-card-title">{{ financeCustomer.name || '-' }}</div>
               <div class="finance-card-sub">公司名称：{{ financeCustomer.companyName || '-' }}</div>
@@ -184,7 +226,7 @@
           </div>
           <div class="finance-card finance-card-wallet">
             <div class="finance-card-wallet-body">
-              <img :src="walletImg" class="finance-card-icon" alt="" />
+              <img :src="walletImg" class="finance-card-icon" alt="">
               <div class="finance-card-content">
                 <div class="finance-card-sub">钱包余额（元）</div>
                 <div class="finance-card-money">¥ {{ walletBalance }}</div>
@@ -395,6 +437,11 @@ export default {
     downloadProgress,
     FleetInitSteps
   },
+  filters: {
+    formatDate(v) {
+      return v ? parseTime(v) : ''
+    }
+  },
   data() {
     return {
       adminAccountForm: { account: '', password: '', fullname: '', phone: '' },
@@ -531,11 +578,6 @@ export default {
       if (this.$refs.stationTree) this.$refs.stationTree.filter(val)
     }
   },
-  filters: {
-    formatDate(v) {
-      return v ? parseTime(v) : ''
-    }
-  },
   created() {
     this.$dict.getSelectorOptions('customer_wallet_adjust_action').then(list => { this.walletAdjustActionOptions = list || [] })
     this.$dict.getSelectorOptions('customer_allocation_mode').then(list => { this.allocationModeOptions = list || [] })
@@ -612,6 +654,17 @@ export default {
     },
     search() {
       this.query.page = 1
+      this.loadList()
+    },
+    resetSearch() {
+      this.query = {
+        page: 1,
+        limit: this.query.limit,
+        organizationName: '',
+        companyName: '',
+        administratorName: '',
+        administratorPhone: ''
+      }
       this.loadList()
     },
     onSizeChange(val) {
@@ -953,12 +1006,83 @@ export default {
 }
 </script>
 
-<style scoped>
-.filter-container {
+<style lang="scss" scoped>
+.charging-customer-page {
+  .page-alert {
+    margin-bottom: 12px;
+
+    ::v-deep .el-alert__title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    ::v-deep .el-alert__description {
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 4px 0 0;
+    }
+  }
+
+  .tenant-filter {
+    padding-bottom: 0;
+
+    .filter-form {
+      ::v-deep .el-form-item {
+        margin-bottom: 12px;
+      }
+
+      ::v-deep .el-form-item__label {
+        color: #606266;
+        font-weight: 400;
+      }
+
+      .filter-actions {
+        margin-left: auto;
+      }
+    }
+  }
+
+  .cell-main {
+    font-size: 14px;
+    color: #1f2d3d;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .cell-normal {
+    color: #303133;
+  }
+
+  .cell-sub {
+    font-size: 12px;
+    color: #909399;
+    line-height: 1.6;
+  }
+
+  .empty-block {
+    padding: 32px 0;
+    color: #909399;
+
+    i {
+      font-size: 32px;
+      color: #c0c4cc;
+    }
+
+    p {
+      margin: 8px 0 16px;
+    }
+  }
+}
+
+.op-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 6px;
+
+  .el-button {
+    margin-left: 0 !important;
+  }
 }
 
 .station-search {
