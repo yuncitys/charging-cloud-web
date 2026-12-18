@@ -40,7 +40,7 @@
 				<el-form-item v-else :label="'所属角色'">
 					<span style="color: #909399; font-size: 12px;">按所选客户机构自动匹配专属角色</span>
 				</el-form-item>
-				<el-form-item :label="label" prop="selectedStations" v-if="addData.roleType != '' && addData.roleType != 1 && addData.roleType != 2">
+				<el-form-item :label="label" prop="selectedStations" v-if="addData.roleType != '' && addData.roleType != 1">
 					<div class="station-select-box">
 						<div class="search-bar">
 							<el-input v-model="searchKey" placeholder="请输入关键字进行过滤" clearable></el-input>
@@ -248,7 +248,7 @@
 					const groups = res.data || {}
 					const list = groups['客户机构'] || []
 					this.filteredData = list.map(o => ({
-						id: o.id,
+						id: String(o.id),
 						label: o.name,
 						type: 'customer'
 					}))
@@ -257,8 +257,8 @@
 			initTreeData(roleType){
 				switch (roleType) {
 					case 2:
-						this.addData.dataIdList = []
-						this.filteredData = []
+						this.label = '选择租户'
+						this.getOperatorTree()
 						break;
 					case 3:
 						this.label = '选择商户'
@@ -290,10 +290,10 @@
 						// disabled: true,    // 可选：禁用商户节点选中
 						// ...merchant,
 						children: (merchant.chargingStationInfoVoList || []).map(station => ({
-							id: String(station.id ),
+							...station,
+							id: String(station.id),
 							label: station.networkName,
 							type: 'station',
-							...station,
 							// 如果有更深层级可以继续嵌套 children
 						}))
 					}))
@@ -307,7 +307,7 @@
 						return;
 					}
 					const merchant = res.data.map(merchant => ({
-						id: merchant.id,
+						id: String(merchant.id),
 						label: merchant.name,
 						children: []
 					}))
@@ -321,7 +321,7 @@
 						return;
 					}
 					const operator = res.data.map(operator => ({
-						id: operator.operatorId || operator.id,
+						id: String(operator.operatorId || operator.id),
 						label: operator.name,
 						children: []
 					}))
@@ -397,10 +397,6 @@
 					}
 					addData.dataIdList = []
 					addData.tenantId = addData.tenantId || ''
-				}
-				if (addData.roleType === 2) {
-					// 租户管理员按归属租户隔离，不使用 dataIdList
-					addData.dataIdList = []
 				}
 				this.$refs[formName].validate(valid => {
 					if (valid) {

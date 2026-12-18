@@ -40,7 +40,7 @@
 				<el-form-item v-else :label="'所属角色'">
 					<span style="color: #909399; font-size: 12px;">按所选客户机构自动匹配专属角色</span>
 				</el-form-item>
-				<el-form-item :label="label" prop="selectedStations" v-if="editData.roleType != '' && editData.roleType != 1 && editData.roleType != 2">
+				<el-form-item :label="label" prop="selectedStations" v-if="editData.roleType != '' && editData.roleType != 1">
 					<div class="station-select-box">
 						<div class="search-bar">
 							<el-input v-model="searchKey" placeholder="请输入关键字进行过滤" clearable></el-input>
@@ -231,8 +231,7 @@
 				this.roleTypeRadioOptions = getRoleTypeOptionsForEdit(this.$store.getters.adminUser, this.editData.roleType)
 			},
 			getDataPermissionsIdList(adminId){
-				// 平台/租户管理员不使用 dataIdList（租户管理员按 tenantId 隔离），且其数据权限树不渲染
-				if (this.editData.roleType === 1 || this.editData.roleType === 2) {
+				if (this.editData.roleType === 1) {
 					this.editData.dataIdList = []
 					return
 				}
@@ -241,15 +240,22 @@
 				}
 				getDataPermissionsIdList(data).then(res => {
 					if (res.code == 200){
-						this.editData.dataIdList = res.data
-						this.$nextTick(() => {
-							if (this.$refs.tree) {
-								this.$refs.tree.setCheckedKeys(res.data)
-							}
-						})
+						this.editData.dataIdList = (res.data || []).map(id => String(id))
+						this.applyDataPermissionSelection()
 					}
 				})
             },
+			applyDataPermissionSelection() {
+				this.$nextTick(() => {
+					if (!this.$refs.tree) return
+					const ids = (this.editData.dataIdList || []).map(id => String(id))
+					if (this.editData.roleType === 5) {
+						if (ids.length === 1) this.$refs.tree.setCurrentKey(ids[0])
+						return
+					}
+					this.$refs.tree.setCheckedKeys(ids)
+				})
+			},
 			filterNode(value, data) {
 				console.log("value",value,"data",data)
 				if (!value) return true;
@@ -269,13 +275,13 @@
 					const groups = res.data || {}
 					const list = groups['客户机构'] || []
 					this.filteredData = list.map(o => ({
-						id: o.id,
+						id: String(o.id),
 						label: o.name,
 						type: 'customer'
 					}))
 					this.$nextTick(() => {
 						if (currentOrgId && this.$refs.tree) {
-							this.$refs.tree.setCurrentKey(Number(currentOrgId))
+							this.$refs.tree.setCurrentKey(String(currentOrgId))
 						}
 					})
 				})
@@ -288,8 +294,8 @@
 			initTreeData(roleType){
 				switch (roleType) {
 					case 2:
-						this.editData.dataIdList = []
-						this.filteredData = []
+						this.label = '选择租户'
+						this.getOperatorTree()
 						break;
 					case 3:
 						this.label = '选择商户'
@@ -320,15 +326,16 @@
 						// disabled: true,    // 可选：禁用商户节点选中
 						// ...merchant,
 						children: (merchant.chargingStationInfoVoList || []).map(station => ({
-							id: station.id,
+							...station,
+							id: String(station.id),
 							label: station.networkName,
 							type: 'station',
-							...station,
 							// 如果有更深层级可以继续嵌套 children
 						}))
 					}))
 					console.log("stations:",stations)
 					this.filteredData = JSON.parse(JSON.stringify(stations));
+					this.applyDataPermissionSelection();
 				})
 			},
 			getMerchant(){
@@ -337,12 +344,13 @@
 						return;
 					}
 					const merchant = res.data.map(merchant => ({
-						id: merchant.id,
+						id: String(merchant.id),
 						label: merchant.name,
 						children: []
 					}))
 					console.log("merchant:",merchant)
 					this.filteredData = JSON.parse(JSON.stringify(merchant));
+					this.applyDataPermissionSelection();
 				})
 			},
 			getOperatorTree(){
@@ -351,12 +359,13 @@
 						return;
 					}
 					const operator = res.data.map(operator => ({
-						id: operator.operatorId || operator.id,
+						id: String(operator.operatorId || operator.id),
 						label: operator.name,
 						children: []
 					}))
 					console.log("operator:",operator)
 					this.filteredData = JSON.parse(JSON.stringify(operator));
+					this.applyDataPermissionSelection();
 				})
 			},
 			tenantOptionValue(item) {
@@ -450,10 +459,6 @@
 					}
 					editData.dataIdList = []
 					editData.tenantId = editData.tenantId || ''
-				}
-				if (editData.roleType === 2) {
-					// 租户管理员按归属租户隔离，不使用 dataIdList
-					editData.dataIdList = []
 				}
 				this.$refs[formName].validate(valid => {
 					if (valid) {
