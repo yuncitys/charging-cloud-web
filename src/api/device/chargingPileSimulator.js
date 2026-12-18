@@ -97,3 +97,14 @@ export function resetSimulatorConfig(data) {
     data: body
   })
 }
+
+export function cardStartSimulator(data) {
+  return request({
+    url: '/api/message/chargePileSimulator/cardStart',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/json; charset=UTF-8'
+    },
+    data
+  })
+}

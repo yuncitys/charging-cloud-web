@@ -14,8 +14,11 @@ export const YKC_COMMAND_NAMES = Object.freeze({
   '15': '充电握手',
   '17': '参数配置',
   '19': '充电结束',
+  '1B': '错误报文上报',
   '23': 'BMS需求/充电机输出',
   '25': 'BMS信息',
+  '31': '主动申请启动',
+  '32': '平台确认启动',
   '33': '远程启机应答',
   '34': '远程启机',
   '35': '远程停机应答',
@@ -60,6 +63,7 @@ export function buildGunsByCount(count, existingGuns, markNewDirty = true) {
       inserted: old ? old.inserted !== false : true,
       loading: false,
       controlLoading: false,
+      cardLoading: false,
       dirty: old ? !!old.dirty : markNewDirty
     })
   }
@@ -101,6 +105,7 @@ export function mergeGunList(incomingList, existingGuns) {
         ? (old ? old.inserted !== false : true) : !!item.inserted,
       loading: old && old.loading ? old.loading : false,
       controlLoading: old && old.controlLoading ? old.controlLoading : false,
+      cardLoading: old && old.cardLoading ? old.cardLoading : false,
       dirty: old && old.dirty ? old.dirty : false
     }
   })
@@ -376,6 +381,22 @@ function decodeByCommand(command, data, lines) {
       break
     case '25':
       decodeBmsInfoData(data, lines)
+      break
+    case '1B':
+      if (data.length >= 48) {
+        lines.push('订单号=' + data.substr(0, 32) + ' 桩号=' + data.substr(32, 14) + ' 枪号=' + hexByte(data, 46))
+      }
+      break
+    case '31':
+      if (data.length >= 88) {
+        lines.push('桩号=' + data.substr(0, 14) + ' 枪号=' + hexByte(data, 14) + ' 启动方式=' + hexByte(data, 16) + ' 需密码=' + (hexByte(data, 18) === 1 ? '是' : '否') + ' 卡号=' + data.substr(20, 16))
+      }
+      break
+    case '32':
+      if (data.length >= 76) {
+        lines.push('订单号=' + data.substr(0, 32) + ' 桩号=' + data.substr(32, 14) + ' 枪号=' + hexByte(data, 46) + ' 卡号=' + data.substr(48, 16))
+        lines.push('余额=' + (hexLe(data, 64, 8) / 100).toFixed(2) + '元 结果=' + (hexByte(data, 72) === 1 ? '成功' : '失败') + ' 原因=' + hexByte(data, 74))
+      }
       break
     case '33':
       if (data.length >= 52) {

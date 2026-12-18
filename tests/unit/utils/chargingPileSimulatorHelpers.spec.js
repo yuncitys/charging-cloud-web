@@ -93,6 +93,8 @@ describe('chargingPileSimulatorHelpers', () => {
     expect(rebuilt[0].controlLoading).toBe(false)
     const merged = mergeGunList([{ gunNumber: 1, status: 0, inserted: false }], [{ gunNumber: 1, inserted: true }])
     expect(merged[0].inserted).toBe(false)
+    const loadingKept = mergeGunList([{ gunNumber: 1, status: 0 }], [{ gunNumber: 1, cardLoading: true }])
+    expect(loadingKept[0].cardLoading).toBe(true)
   })
 
   it('decodeYkcMessage 解码 0x13 实时监测关键字段', () => {
@@ -150,5 +152,23 @@ describe('chargingPileSimulatorHelpers', () => {
 
     const l40 = decodeYkcMessage({ type: 1, commandContent: '6800' + '0001' + '00' + '40' + '1'.repeat(32) + '00' + '0000' })
     expect(l40.join('\n')).toContain('结果=0')
+  })
+
+  it('decodeYkcMessage 解码 0x1B/0x31/0x32', () => {
+    const order = '1'.repeat(32)
+    const device = '65000002070302'
+    const l1b = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '1B', data: order + device + '0a' }) })
+    expect(l1b.join('\n')).toContain('枪号=10')
+
+    const d31 = device + '02' + '01' + '00' + '00000000E2E00001' + '0'.repeat(32) + '0'.repeat(34)
+    const l31 = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '31', data: d31 }) })
+    expect(l31.join('\n')).toContain('卡号=00000000E2E00001')
+    expect(l31.join('\n')).toContain('启动方式=1')
+
+    const d32 = order + device + '01' + '00000000E2E00001' + 'a1130000' + '01' + '00'
+    const l32 = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '32', data: d32 }) })
+    expect(l32.join('\n')).toContain('余额=50.25元')
+    expect(l32.join('\n')).toContain('结果=成功')
+    expect(l32.join('\n')).toContain('原因=0')
   })
 })

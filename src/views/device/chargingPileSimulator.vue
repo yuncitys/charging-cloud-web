@@ -285,6 +285,31 @@
                       停止充电
                     </el-button>
                   </template>
+                  <el-button
+                    :loading="!!gun.controlLoading"
+                    :disabled="!connected"
+                    @click="controlGun(gun, 'reportError')"
+                  >
+                    上报错误
+                  </el-button>
+                </el-form-item>
+                <el-form-item label="主动启充">
+                  <el-input
+                    v-model="cardNo"
+                    placeholder="16位十六进制逻辑卡号"
+                    maxlength="16"
+                    style="width: 220px; margin-right: 8px;"
+                  />
+                  <el-button
+                    type="primary"
+                    plain
+                    :loading="!!gun.cardLoading"
+                    :disabled="!connected || gun.inserted === false || !!chargingForPort(gun.gunNumber)"
+                    @click="cardStart(gun)"
+                  >
+                    模拟刷卡启充
+                  </el-button>
+                  <span class="simulator-page__hint" style="margin-left: 10px;">设备上行 0x31 申请，平台 0x32 确认后开始充电</span>
                 </el-form-item>
                 <div class="simulator-page__hint" style="margin-left: 110px; margin-bottom: 12px;">
                   状态通知通过 0x13 报文上报；拔枪后平台远程启机会返回 0x05 未插枪
@@ -383,7 +408,8 @@ import {
   syncGunStatus,
   controlSimulator,
   saveSimulatorConfig,
-  resetSimulatorConfig
+  resetSimulatorConfig,
+  cardStartSimulator
 } from '@/api/device/chargingPileSimulator.js'
 import { parseTime } from '@/utils/index'
 import {
@@ -437,6 +463,7 @@ export default {
         { label: '电流 (A)', value: 'outCurrent' }
       ],
       telemetryHistory: {},
+      cardNo: '00000000E2E00001',
       simParams: {
         simulatedPowerKw: 7,
         batteryCapacityKwh: 20,
@@ -1162,6 +1189,40 @@ export default {
         this.getConnectStatus()
       }).catch(() => {}).finally(() => {
         gun.controlLoading = false
+      })
+    },
+    cardStart(gun) {
+      if (!this.connected) {
+        this.$message.error('请先建立连接')
+        return
+      }
+      if (gun.cardLoading) {
+        return
+      }
+      const cardNo = (this.cardNo || '').trim().toUpperCase()
+      if (!/^[0-9A-F]{16}$/.test(cardNo)) {
+        this.$message.error('卡号必须为 16 位十六进制字符')
+        return
+      }
+      gun.cardLoading = true
+      cardStartSimulator({
+        chargePointId: this.deviceCode(),
+        connector: gun.gunNumber,
+        startType: 1,
+        cardNo
+      }).then(res => {
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '刷卡启充失败')
+          return
+        }
+        this.$message.success(res.msg || '刷卡启充成功')
+        this.getConnectStatus()
+      }).catch(err => {
+        if (err && err.message) {
+          this.$message.error(err.message)
+        }
+      }).finally(() => {
+        gun.cardLoading = false
       })
     },
     statusNotification(gun) {
