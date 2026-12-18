@@ -113,7 +113,11 @@
                       </el-input>
                     </el-col>
                   </el-row>
-                  <div class="simulator-page__hint">仅本次模拟会话生效；获取到计费模型 0x0A 后优先按当前时段真实费率计费</div>
+                  <div class="simulator-page__hint">按设备持久化为默认模拟配置（连接成功自动保存）；获取到计费模型 0x0A 后优先按当前时段真实费率计费</div>
+                  <div class="simulator-page__sim-actions">
+                    <el-button size="mini" type="primary" plain :loading="savingConfig" :disabled="connected || connecting || reconnecting" @click="onSaveDefaultConfig">保存为默认配置</el-button>
+                    <el-button size="mini" :loading="resettingConfig" :disabled="connected || connecting || reconnecting" @click="onResetDefaultConfig">恢复默认配置</el-button>
+                  </div>
                 </el-form-item>
                 <el-form-item>
                   <el-button
@@ -134,10 +138,16 @@
             <el-card shadow="never">
               <el-form label-width="110px" size="medium">
                 <el-form-item label="连接状态">
-                  <el-tag :type="connected ? 'success' : 'info'" size="small">
-                    {{ connected ? '已连接' : '未连接' }}
+                  <el-tag :type="connected ? 'success' : (reconnecting ? 'warning' : 'info')" size="small">
+                    {{ connected ? '已连接' : (reconnecting ? '自动重连中' : '未连接') }}
                   </el-tag>
                   <el-tag v-if="connected" type="success" size="small" style="margin-left: 8px;">登录认证成功</el-tag>
+                  <el-tag v-if="reconnecting" type="warning" size="small" style="margin-left: 8px;">
+                    第 {{ reconnectAttempt }}/{{ reconnectMaxAttempts }} 次
+                  </el-tag>
+                </el-form-item>
+                <el-form-item v-if="reconnecting" label="自动重连">
+                  <el-alert type="warning" :closable="false" show-icon :title="reconnectMessage" />
                 </el-form-item>
                 <el-form-item v-if="statusError" label="最近错误">
                   <el-alert type="error" :closable="false" :title="statusError" show-icon />
@@ -371,7 +381,9 @@ import {
   connectStatus,
   trigger,
   syncGunStatus,
-  controlSimulator
+  controlSimulator,
+  saveSimulatorConfig,
+  resetSimulatorConfig
 } from '@/api/device/chargingPileSimulator.js'
 import { parseTime } from '@/utils/index'
 import {
@@ -397,6 +409,12 @@ export default {
       connected: false,
       connecting: false,
       savingDevice: false,
+      savingConfig: false,
+      resettingConfig: false,
+      reconnecting: false,
+      reconnectAttempt: 0,
+      reconnectMaxAttempts: 0,
+      nextReconnectTime: null,
       statusLoading: false,
       statusError: '',
       deviceDirty: false,
@@ -464,6 +482,17 @@ export default {
         command: this.logFilterCommand,
         keyword: this.logKeyword
       })
+    },
+    reconnectMessage() {
+      const total = this.reconnectMaxAttempts || 0
+      let message = '连接已断开，正在自动重连'
+      if (total > 0) {
+        message += '（第 ' + this.reconnectAttempt + '/' + total + ' 次）'
+      }
+      if (this.nextReconnectTime) {
+        message += '，下次重试 ' + this.formatClock(this.nextReconnectTime)
+      }
+      return message
     },
     logCommandOptions() {
       const map = {}
@@ -537,6 +566,16 @@ export default {
     },
     deviceCode() {
       return (this.form.chargePointId || '').trim()
+    },
+    formatClock(epochMillis) {
+      if (!epochMillis) {
+        return ''
+      }
+      const date = new Date(Number(epochMillis))
+      if (isNaN(date.getTime())) {
+        return ''
+      }
+      return date.toTimeString().slice(0, 8)
     },
     formatNumber(value, digits) {
       const num = Number(value || 0)
@@ -696,23 +735,105 @@ export default {
       if (!data) {
         return
       }
-      if (data.simulatedPowerWatts !== undefined && data.simulatedPowerWatts !== null) {
-        this.simParams.simulatedPowerKw = Number((Number(data.simulatedPowerWatts) / 1000).toFixed(2))
-      } else if (data.simulatedPowerKw !== undefined && data.simulatedPowerKw !== null) {
-        this.simParams.simulatedPowerKw = Number(data.simulatedPowerKw)
+      // 在线/已连接时优先当前会话参数；离线且无会话参数时读取按设备保存的默认配置
+      const hasSessionParams = data.simulatedPowerWatts !== undefined && data.simulatedPowerWatts !== null
+      const source = hasSessionParams
+        ? {
+          simulatedPowerWatts: data.simulatedPowerWatts,
+          batteryCapacityKwh: data.batteryCapacityKwh,
+          initialSoc: data.initialSoc,
+          targetSoc: data.targetSoc,
+          unitPrice: data.configuredUnitPrice
+        }
+        : (data.savedConfig || null)
+      if (!source) {
+        return
       }
-      if (data.batteryCapacityKwh !== undefined && data.batteryCapacityKwh !== null) {
-        this.simParams.batteryCapacityKwh = Number(data.batteryCapacityKwh)
+      this.applySimConfigMap(source)
+    },
+    applySimConfigMap(config) {
+      if (!config) {
+        return
       }
-      if (data.initialSoc !== undefined && data.initialSoc !== null) {
-        this.simParams.initialSoc = Number(data.initialSoc)
+      if (config.simulatedPowerWatts !== undefined && config.simulatedPowerWatts !== null) {
+        this.simParams.simulatedPowerKw = Number((Number(config.simulatedPowerWatts) / 1000).toFixed(2))
+      } else if (config.simulatedPowerKw !== undefined && config.simulatedPowerKw !== null) {
+        this.simParams.simulatedPowerKw = Number(config.simulatedPowerKw)
       }
-      if (data.targetSoc !== undefined && data.targetSoc !== null) {
-        this.simParams.targetSoc = Number(data.targetSoc)
+      if (config.batteryCapacityKwh !== undefined && config.batteryCapacityKwh !== null) {
+        this.simParams.batteryCapacityKwh = Number(config.batteryCapacityKwh)
       }
-      if (data.configuredUnitPrice !== undefined && data.configuredUnitPrice !== null) {
-        this.simParams.unitPrice = Number(data.configuredUnitPrice)
+      if (config.initialSoc !== undefined && config.initialSoc !== null) {
+        this.simParams.initialSoc = Number(config.initialSoc)
       }
+      if (config.targetSoc !== undefined && config.targetSoc !== null) {
+        this.simParams.targetSoc = Number(config.targetSoc)
+      }
+      if (config.unitPrice !== undefined && config.unitPrice !== null) {
+        this.simParams.unitPrice = Number(config.unitPrice)
+      } else if (config.configuredUnitPrice !== undefined && config.configuredUnitPrice !== null) {
+        this.simParams.unitPrice = Number(config.configuredUnitPrice)
+      }
+    },
+    onSaveDefaultConfig() {
+      if (this.savingConfig) {
+        return
+      }
+      if (!this.validateSimParams()) {
+        return
+      }
+      const code = this.deviceCode()
+      if (!DEVICE_CODE_REGEX.test(code)) {
+        this.$message.error('设备号必须为 14 位数字')
+        return
+      }
+      this.savingConfig = true
+      saveSimulatorConfig({
+        chargePointId: code,
+        ...this.buildSimParamsPayload()
+      }).then(res => {
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '保存默认配置失败')
+          return
+        }
+        if (res.data) {
+          this.applySimConfigMap(res.data)
+        }
+        this.simParamsDirty = false
+        this.$message.success(res.msg || '已保存默认配置')
+      }).catch(() => {}).finally(() => {
+        this.savingConfig = false
+      })
+    },
+    onResetDefaultConfig() {
+      if (this.resettingConfig) {
+        return
+      }
+      const code = this.deviceCode()
+      if (!DEVICE_CODE_REGEX.test(code)) {
+        this.$message.error('设备号必须为 14 位数字')
+        return
+      }
+      this.$confirm('确认恢复该设备的默认模拟配置吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.resettingConfig = true
+        resetSimulatorConfig({ chargePointId: code }).then(res => {
+          if (res.code !== 200) {
+            this.$message.error(res.msg || '恢复默认配置失败')
+            return
+          }
+          if (res.data) {
+            this.applySimConfigMap(res.data)
+          }
+          this.simParamsDirty = false
+          this.$message.success(res.msg || '已恢复默认配置')
+        }).catch(() => {}).finally(() => {
+          this.resettingConfig = false
+        })
+      }).catch(() => {})
     },
     refreshGunsFromServer(code) {
       return connectStatus(code).then(res => {
@@ -740,6 +861,10 @@ export default {
         const data = res.data
         if (!data) {
           this.connected = false
+          this.reconnecting = false
+          this.reconnectAttempt = 0
+          this.reconnectMaxAttempts = 0
+          this.nextReconnectTime = null
           this.statusError = ''
           this.updateChargingStates([])
           this.applyGuns([])
@@ -748,6 +873,10 @@ export default {
         this.deviceExists = true
         this.connected = !!data.connectStatus
         this.statusError = data.lastError || ''
+        this.reconnecting = !!data.reconnecting
+        this.reconnectAttempt = data.reconnectAttempt || 0
+        this.reconnectMaxAttempts = data.reconnectMaxAttempts || 0
+        this.nextReconnectTime = data.nextReconnectTime || null
         this.updateChargingStates(Array.isArray(data.chargingStates) ? data.chargingStates : [])
         if (!this.simParamsDirty) {
           this.applySimParamsFromStatus(data)
@@ -890,6 +1019,8 @@ export default {
             return
           }
           this.connected = true
+          this.reconnecting = false
+          this.nextReconnectTime = null
           this.statusError = ''
           this.simParamsDirty = false
           this.$message.success(res.msg || '连接成功')
@@ -1233,6 +1364,9 @@ export default {
     color: #909399;
     font-size: 12px;
     line-height: 1.6;
+  }
+  &__sim-actions {
+    margin-top: 6px;
   }
 }
 

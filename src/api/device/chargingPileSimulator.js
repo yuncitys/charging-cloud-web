@@ -74,3 +74,26 @@ export function controlSimulator(data) {
     data
   })
 }
+
+export function saveSimulatorConfig(data) {
+  return request({
+    url: '/api/message/chargePileSimulator/config',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/json; charset=UTF-8'
+    },
+    data
+  })
+}
+
+export function resetSimulatorConfig(data) {
+  const body = 'chargePointId=' + encodeURIComponent(data.chargePointId || '')
+  return request({
+    url: '/api/message/chargePileSimulator/config/reset',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    data: body
+  })
+}
