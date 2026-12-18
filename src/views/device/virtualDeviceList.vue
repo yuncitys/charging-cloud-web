@@ -506,13 +506,11 @@
 				}).then(() => {
 					disconnect(data).then(res => {
 						if (res.code === 200) {
-							this.serverConnected = !this.serverConnected;
 							this.$message.success(res.msg)
 							this.getLists()
 						} else {
 							this.$message.error(res.msg)
 						}
-						
 					})
 				})
 			},
