@@ -398,7 +398,7 @@ export default {
       titleOverflowMap: {},
       titleMeasureTimer: null,
       /** Abort in-flight SSE when sending again / destroying */
-      _chatAbort: null
+      chatAbortFn: null
     }
   },
   computed: {
@@ -487,11 +487,6 @@ export default {
       return !msgs.some(m => m && m.role === 'user')
     }
   },
-  mounted() {
-    // Prefetch summaries so FAB badge / dock chips survive refresh without opening panel
-    this.prefetchSessionSummaries()
-    this.loadAgentUiBootstrap()
-  },
   watch: {
     searchQuery() {
       if (this.searchTimer) {
@@ -537,6 +532,11 @@ export default {
     renamingId() {
       this.scheduleMeasureTitles()
     }
+  },
+  mounted() {
+    // Prefetch summaries so FAB badge / dock chips survive refresh without opening panel
+    this.prefetchSessionSummaries()
+    this.loadAgentUiBootstrap()
   },
   beforeDestroy() {
     if (this.searchTimer) {
@@ -1331,14 +1331,14 @@ export default {
       })
     },
     abortInFlightChat() {
-      if (typeof this._chatAbort === 'function') {
+      if (typeof this.chatAbortFn === 'function') {
         try {
-          this._chatAbort()
+          this.chatAbortFn()
         } catch (e) {
           /* ignore */
         }
       }
-      this._chatAbort = null
+      this.chatAbortFn = null
     },
     stripStreamingAssistant(targetId) {
       const id = targetId || this.activeId
@@ -1414,19 +1414,22 @@ export default {
           }
         })
         .catch(() => {})
-      listToolPool()
-        .then(res => {
-          let rows = null
-          if (Array.isArray(res)) {
-            rows = res
-          } else if (res && res.code === 200 && Array.isArray(res.data)) {
-            rows = res.data
-          }
-          if (rows) {
-            setToolLabelMap(rows)
-          }
-        })
-        .catch(() => {})
+      // 工具池页面权限仅平台角色拥有；租户管理员只有对话入口 :agent:chat，跳过该请求（toolLabels 内置默认文案）
+      if (this.btnAuthen && this.btnAuthen.permsVerifAuthention(':agent:toolPool:page')) {
+        listToolPool()
+          .then(res => {
+            let rows = null
+            if (Array.isArray(res)) {
+              rows = res
+            } else if (res && res.code === 200 && Array.isArray(res.data)) {
+              rows = res.data
+            }
+            if (rows) {
+              setToolLabelMap(rows)
+            }
+          })
+          .catch(() => {})
+      }
     },
     runServerSessionSearch() {
       const q = (this.searchQuery || '').trim()
@@ -1555,7 +1558,7 @@ export default {
         }
         this.stripStreamingAssistant(liveId)
       }
-      this._chatAbort = abortFn
+      this.chatAbortFn = abortFn
       return streamReq.catch(err => {
         if (aborted || (err && err.name === 'AbortError')) {
           this.stripStreamingAssistant(liveId)
@@ -1605,8 +1608,8 @@ export default {
           })
         })
       }).finally(() => {
-        if (this._chatAbort === abortFn) {
-          this._chatAbort = null
+        if (this.chatAbortFn === abortFn) {
+          this.chatAbortFn = null
         }
       })
     },
