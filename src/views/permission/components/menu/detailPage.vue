@@ -43,6 +43,24 @@
             <el-form-item label="路由 Meta">
               <span class="menu-detail-value">{{ disp(row_data.routeMeta) }}</span>
             </el-form-item>
+            <el-form-item label="小程序页面">
+              <span class="menu-detail-value">{{ disp(appMeta.appPage) }}</span>
+            </el-form-item>
+            <el-form-item label="小程序分组">
+              <span class="menu-detail-value">{{ disp(appMeta.appGroup) }}</span>
+            </el-form-item>
+            <el-form-item label="小程序图标">
+              <span class="menu-detail-value">{{ disp(appMeta.appIcon) }}</span>
+            </el-form-item>
+            <el-form-item label="小程序排序">
+              <span class="menu-detail-value">{{ disp(appMeta.appSort) }}</span>
+            </el-form-item>
+            <el-form-item label="小程序说明">
+              <span class="menu-detail-value">{{ disp(appMeta.appDesc) }}</span>
+            </el-form-item>
+            <el-form-item label="额外按钮权限">
+              <span class="menu-detail-value">{{ disp(appMeta.appPerm) }}</span>
+            </el-form-item>
             <el-form-item label="图标">
               <span v-if="row_data.icon" class="menu-detail-icon">
                 <i :class="row_data.icon" />
@@ -71,6 +89,7 @@
 
 <script>
 import { menuTypeLabel, menuTypeTag } from '@/views/permission/constants/menuType.js'
+import { parseAppMeta } from './appMeta.js'
 
 export default {
   name: 'MenuDetailDrawer',
@@ -83,6 +102,11 @@ export default {
   data() {
     return {
       showDetail: false
+    }
+  },
+  computed: {
+    appMeta() {
+      return parseAppMeta(this.row_data && this.row_data.routeMeta)
     }
   },
   methods: {

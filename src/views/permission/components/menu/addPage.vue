@@ -73,6 +73,26 @@
             <el-form-item v-if="isMenu" label="路由 Meta" prop="routeMeta">
               <el-input v-model="addData.routeMeta" placeholder="选填：JSON 对象，如 {&quot;ruleId&quot;:&quot;1&quot;}" clearable />
             </el-form-item>
+            <template v-if="isMenu">
+              <el-form-item label="小程序页面" prop="appPage">
+                <el-input v-model="addData.appPage" placeholder="选填：商户端页面路径，如 /admin/pages/adminFinanceOverview/adminFinanceOverview" clearable />
+              </el-form-item>
+              <el-form-item label="小程序分组" prop="appGroup">
+                <el-input v-model="addData.appGroup" placeholder="选填：如 财务 / 平台开票 / 用户开票" clearable />
+              </el-form-item>
+              <el-form-item label="小程序图标" prop="appIcon">
+                <el-input v-model="addData.appIcon" placeholder="选填：uview 图标名，如 rmb-circle" clearable />
+              </el-form-item>
+              <el-form-item label="小程序排序" prop="appSort">
+                <el-input v-model="addData.appSort" placeholder="选填：数字，越小越靠前" clearable type="number" />
+              </el-form-item>
+              <el-form-item label="小程序说明" prop="appDesc">
+                <el-input v-model="addData.appDesc" placeholder="选填：菜单副标题/说明" clearable />
+              </el-form-item>
+              <el-form-item label="额外按钮权限" prop="appPerm">
+                <el-input v-model="addData.appPerm" placeholder="选填：显示该菜单还需要的按钮权限码，如 :sys:withdrawCashRecord:gotoWithdrawCash" clearable />
+              </el-form-item>
+            </template>
             <el-form-item v-if="showIcon" label="图标" prop="icon">
               <menu-icon-picker v-model="addData.icon" />
             </el-form-item>
@@ -98,6 +118,7 @@ import {
   menuTypeLabel
 } from '@/views/permission/constants/menuType.js'
 import MenuIconPicker from './MenuIconPicker.vue'
+import { emptyAppMeta, mergeAppMeta } from './appMeta.js'
 
 export default {
   name: 'MenuAddDrawer',
@@ -135,7 +156,8 @@ export default {
         sorting: '',
         icon: '',
         routeComponent: '',
-        routeMeta: ''
+        routeMeta: '',
+        ...emptyAppMeta()
       }
     }
   },
@@ -224,7 +246,8 @@ export default {
         sorting: '',
         icon: '',
         routeComponent: '',
-        routeMeta: ''
+        routeMeta: '',
+        ...emptyAppMeta()
       }
     },
     addPMeun() {
@@ -246,6 +269,7 @@ export default {
       if (!this.isMenu) {
         this.addData.routeComponent = ''
         this.addData.routeMeta = ''
+        Object.assign(this.addData, emptyAppMeta())
       }
       this.$nextTick(() => {
         if (this.$refs.addData) {
@@ -274,6 +298,13 @@ export default {
           return false
         }
         const payload = Object.assign({}, this.addData)
+        payload.routeMeta = this.isMenu ? mergeAppMeta(payload.routeMeta, payload) : ''
+        delete payload.appPage
+        delete payload.appGroup
+        delete payload.appIcon
+        delete payload.appSort
+        delete payload.appDesc
+        delete payload.appPerm
         if (this.isDirectory) {
           payload.href = payload.href || ''
         }
