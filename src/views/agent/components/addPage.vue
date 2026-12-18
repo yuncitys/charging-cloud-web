@@ -40,7 +40,7 @@
 				<el-form-item v-else :label="'所属角色'">
 					<span style="color: #909399; font-size: 12px;">按所选客户机构自动匹配专属角色</span>
 				</el-form-item>
-				<el-form-item :label="label" prop="selectedStations" v-if="addData.roleType != '' && addData.roleType != 1">
+				<el-form-item :label="label" prop="selectedStations" v-if="addData.roleType != '' && addData.roleType != 1 && addData.roleType != 2">
 					<div class="station-select-box">
 						<div class="search-bar">
 							<el-input v-model="searchKey" placeholder="请输入关键字进行过滤" clearable></el-input>
@@ -257,8 +257,8 @@
 			initTreeData(roleType){
 				switch (roleType) {
 					case 2:
-						this.label = '选择租户'
-						this.getOperatorTree()
+						this.addData.dataIdList = []
+						this.filteredData = []
 						break;
 					case 3:
 						this.label = '选择商户'
@@ -397,6 +397,10 @@
 					}
 					addData.dataIdList = []
 					addData.tenantId = addData.tenantId || ''
+				}
+				if (addData.roleType === 2) {
+					// 租户管理员按归属租户隔离，不使用 dataIdList
+					addData.dataIdList = []
 				}
 				this.$refs[formName].validate(valid => {
 					if (valid) {
