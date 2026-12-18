@@ -316,7 +316,8 @@
 					query: {
 						merchantId: row.merchantId || row.merchant_id || row.merchantID || '',
 						merchantName: row.merchantName || row.merchant_name || '',
-						stationName: row.networkName || ''
+						stationName: row.networkName || '',
+						ruleId: String(row.ruleId || this.listQuery.ruleId || this.activeName || '')
 					}
 				})
 			},

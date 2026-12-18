@@ -18,6 +18,9 @@ import {
   resolveRoutePath
 } from '@/router/routePermission'
 import { MENU_TYPE } from '@/views/permission/constants/menuType'
+import { setServerRuleIds } from '@/utils/ruleIdConfig'
+import { buildDynamicRoutes, mergeLayoutRoutes } from '@/router/menuRoutes'
+import { resolveView } from '@/router/viewRegistry'
 
 const state = {
   meunList: [],
@@ -66,6 +69,7 @@ const mutations = {
     state.routesLoaded = loaded
   },
   RESET_PERMISSION(state) {
+    setServerRuleIds(null)
     state.meunList = []
     state.leftMeunList = []
     state.rightMoreMeunList = []
@@ -88,6 +92,8 @@ const actions = {
           return
         }
 
+        // 租户能力：只开单车的租户下发 ['1']，null/undefined 表示不限制（仅按部署级 BaseConfig）
+        setServerRuleIds(res.data.enabledRuleIds)
         const meunList = filterMenuByRoutes(res.data.menuList)
         const authentionList = res.data.authorizationList
         const adminUser = res.data.adminUser
@@ -105,7 +111,10 @@ const actions = {
         let accessedRoutes = []
         if (!state.routesLoaded) {
           resetRouter()
-          accessedRoutes = filterRoutesByHref(asyncRoutes, allowedSet)
+          // 方案 B：菜单里带 routeComponent 的页面按菜单数据动态注册（path/meta 来自 db_menu）
+          const dynamicRoutes = buildDynamicRoutes(authentionList, resolveView)
+          const staticRoutes = filterRoutesByHref(asyncRoutes, allowedSet)
+          accessedRoutes = mergeLayoutRoutes(staticRoutes, dynamicRoutes)
           const accessiblePaths = buildAccessiblePaths(authentionList, accessedRoutes)
           const routesToAdd = [...accessedRoutes, catchAllRoute]
           router.addRoutes(routesToAdd)
@@ -161,6 +170,13 @@ function collectRoutePaths(routes, acc = new Set(), parentPath = '') {
   return acc
 }
 
+// 方案 B：菜单配置了 routeComponent 且能解析到前端组件时才由动态路由承接（不再要求 href 在静态路由表里）；
+// 组件路径写错/缺失的菜单会在这里被过滤掉，避免侧栏点进去落 404
+function hasDynamicRoute(menu) {
+  const comp = menu && menu.routeComponent && String(menu.routeComponent).trim()
+  return !!(comp && resolveView(comp))
+}
+
 function filterMenuByRoutes(menus) {
   const knownPaths = collectRoutePaths(asyncRoutes)
   const walk = list => {
@@ -175,7 +191,7 @@ function filterMenuByRoutes(menus) {
         return
       }
       if (type === MENU_TYPE.MENU) {
-        if (menu.href && knownPaths.has(normalizePath(menu.href))) {
+        if (menu.href && (knownPaths.has(normalizePath(menu.href)) || hasDynamicRoute(menu))) {
           result.push(menu)
         }
         return
@@ -183,7 +199,7 @@ function filterMenuByRoutes(menus) {
       const children = walk(menu.children)
       if (children.length) {
         result.push(Object.assign({}, menu, { children }))
-      } else if (menu.href && knownPaths.has(normalizePath(menu.href))) {
+      } else if (menu.href && (knownPaths.has(normalizePath(menu.href)) || hasDynamicRoute(menu))) {
         result.push(menu)
       }
     })

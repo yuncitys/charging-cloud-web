@@ -19,93 +19,91 @@
 			<!-- 添加代理商 -->
 			<addPage @getLists="getLists" />
 
-			<el-table v-loading="listLoading" :key="tableKey" :data="list" element-loading-text="拼命加载中......"  fit
-				highlight-current-row style="width: 100%;" align="center">
-				<el-table-column type="index" width="55" label="序号" align="center">
-					<template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
+			<el-table v-loading="listLoading" :key="tableKey" :data="list" element-loading-text="拼命加载中......" fit
+				highlight-current-row class="admin-table" style="width: 100%;" align="center">
+				<el-table-column type="index" width="50" label="序号" align="center">
+					<template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
 				</el-table-column>
-				<el-table-column label="登录账号" prop="adminName" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column label="姓名" prop="adminFullname" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="adminPhone" label="手机号" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="roleName" label="角色" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="freezeStatus" label="帐户状态" align="center" :show-overflow-tooltip='isPc'>
+				<el-table-column label="登录账号" prop="adminName" min-width="100" align="center" show-overflow-tooltip />
+				<el-table-column label="姓名" prop="adminFullname" min-width="105" align="center" show-overflow-tooltip />
+				<el-table-column label="手机号" prop="adminPhone" min-width="110" align="center" show-overflow-tooltip />
+				<el-table-column label="角色" prop="roleName" min-width="85" align="center" show-overflow-tooltip />
+				<el-table-column label="账户状态" prop="freezeStatus" width="85" align="center">
 					<template slot-scope="scope">
-						<el-tag :type="scope.row.freezeStatus == 1 ? 'danger' : 'success'">{{ $dict.formatAccountStatus(scope.row.freezeStatus) }}</el-tag>
+						<el-tag :type="scope.row.freezeStatus == 1 ? 'danger' : 'success'">
+							{{ $dict.formatAccountStatus(scope.row.freezeStatus) }}
+						</el-tag>
 					</template>
 				</el-table-column>
-				<el-table-column prop="totalAmount" label="总收益" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="balanceAmount" label="余额" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="openId" label="绑定状态" align="center" :show-overflow-tooltip='isPc'>
+				<el-table-column label="绑定状态" prop="openId" width="85" align="center">
 					<template slot-scope="scope">
-						<el-tag :type="scope.row.bindingStatus == 1 ? 'success' : 'danger'">{{ $dict.formatBindStatus(scope.row.bindingStatus) }}</el-tag>
+						<el-tag :type="scope.row.bindingStatus == 1 ? 'success' : 'danger'">
+							{{ $dict.formatBindStatus(scope.row.bindingStatus) }}
+						</el-tag>
 					</template>
 				</el-table-column>
-				<el-table-column prop="parentName" label="上级名称" align="center" :show-overflow-tooltip='isPc'>
-				</el-table-column>
-				<el-table-column prop="createTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
+				<el-table-column label="上级名称" prop="parentName" min-width="95" align="center" show-overflow-tooltip />
+				<el-table-column label="创建时间" prop="createTime" width="155" align="center" sortable show-overflow-tooltip>
 					<template slot-scope="scope">
 						<span>{{ scope.row.createTime | formatDate }}</span>
 					</template>
 				</el-table-column>
-				<el-table-column prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
+				<el-table-column label="更新时间" prop="updateTime" width="155" align="center" sortable show-overflow-tooltip>
 					<template slot-scope="scope">
 						<span>{{ scope.row.updateTime | formatDate }}</span>
 					</template>
 				</el-table-column>
-				<el-table-column prop="lastLoginTime" label="最后登录时间" align="center" width="120" sortable :show-overflow-tooltip="isPc">
+				<el-table-column label="最后登录时间" prop="lastLoginTime" width="155" align="center" sortable show-overflow-tooltip>
 					<template slot-scope="scope">
 						<span>{{ scope.row.lastLoginTime | formatDate }}</span>
 					</template>
 				</el-table-column>
-				<el-table-column label="操作" align="center" width="260">
+				<el-table-column label="操作" align="center" width="280">
 					<template slot-scope="scope">
-						<div style="display: flex;align-items: center;justify-content: space-around;">
-						<div>
-							<div>
-								<!-- 编辑 -->
-								<editPage :row_data="scope.row" @getLists="getLists" />
-							</div>
-
-							<div class="top10" v-if="btnAuthen.permsVerifAuthention(':sys:admin:deleteAdminUser')">
-								<el-button type="danger" size="mini" @click='del(scope.row.id)'>
-									删除
-								</el-button>
-							</div>
-						</div>
-
-						<div>
-							<div v-if="btnAuthen.permsVerifAuthention(':sys:admin:freezeAdminUser')">
-								<el-button type="danger" @click='onfreezeAdminUser(scope.row,1)' size="mini" v-if="scope.row.freezeStatus == 0">
-									冻结账户
-								</el-button>
-								<el-button type="success" @click='onfreezeAdminUser(scope.row,0)' size="mini" v-if="scope.row.freezeStatus == 1 ">
-									解封账户
-								</el-button>
-							</div>
-							<div class="top10">
-								<el-button type="primary" @click='editPassword(scope.row.id)' size="mini" v-if="btnAuthen.permsVerifAuthention(':sys:admin:editPasswordAdminUser')">
-									重置密码
-								</el-button>
-							</div>
-						</div>
-
-						<div>
-							<!-- 名下所有代理商 -->
-							<div>
-								<childsPage :row_data="scope.row" />
-							</div>
-							<div class="top10" v-if="btnAuthen.permsVerifAuthention(':sys:admin:unbindingAccount')">
-								<el-button type="warning" size="mini" @click='unbindingAccount(scope.row.id)'>
-									解绑账户
-								</el-button>
-							</div>
-						</div>
+						<div class="admin-row-actions">
+							<adminUserDetailDrawer :row_data="scope.row" />
+							<editPage :row_data="scope.row" @getLists="getLists" />
+							<el-button
+								v-if="btnAuthen.permsVerifAuthention(':sys:admin:editPasswordAdminUser')"
+								type="primary"
+								size="mini"
+								@click="editPassword(scope.row.id)"
+							>
+								重置密码
+							</el-button>
+							<el-button
+								v-if="btnAuthen.permsVerifAuthention(':sys:admin:freezeAdminUser') && scope.row.freezeStatus == 0"
+								type="danger"
+								size="mini"
+								@click="onfreezeAdminUser(scope.row, 1)"
+							>
+								冻结账户
+							</el-button>
+							<el-button
+								v-if="btnAuthen.permsVerifAuthention(':sys:admin:freezeAdminUser') && scope.row.freezeStatus == 1"
+								type="success"
+								size="mini"
+								@click="onfreezeAdminUser(scope.row, 0)"
+							>
+								解封账户
+							</el-button>
+							<childsPage :row_data="scope.row" />
+							<el-button
+								v-if="btnAuthen.permsVerifAuthention(':sys:admin:unbindingAccount')"
+								type="warning"
+								size="mini"
+								@click="unbindingAccount(scope.row.id)"
+							>
+								解绑账户
+							</el-button>
+							<el-button
+								v-if="btnAuthen.permsVerifAuthention(':sys:admin:deleteAdminUser')"
+								type="danger"
+								size="mini"
+								@click="del(scope.row.id)"
+							>
+								删除
+							</el-button>
 						</div>
 					</template>
 				</el-table-column>
@@ -139,12 +137,14 @@
 	import addPage from './components/addPage.vue'
 	import editPage from './components/editPage.vue'
 	import childsPage from './components/childsPage.vue'
+	import adminUserDetailDrawer from './components/adminUserDetailDrawer.vue'
 	export default {
 		name: 'agentList',
 		components: {
 			addPage,
 			editPage,
-			childsPage
+			childsPage,
+			adminUserDetailDrawer
 		},
 		data() {
 			return {
@@ -381,3 +381,24 @@
 		},
 	}
 </script>
+
+<style scoped>
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.admin-row-actions ::v-deep .el-button {
+  margin-left: 0 !important;
+  padding: 7px 10px;
+}
+.admin-row-actions > div {
+  display: inline-flex;
+  align-items: center;
+}
+.admin-table ::v-deep .el-table__row td {
+  padding: 8px 0;
+}
+</style>

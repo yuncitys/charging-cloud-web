@@ -70,13 +70,77 @@ export function collectAllowedHrefs(authorizationList) {
 }
 
 /**
+ * authFollow / activeMenu 归一化成路径数组。
+ * 方案 B 起支持数组（拆页后一个详情页可能跟随多个模块入口，如单车站点/汽车站点），
+ * 命中任一已授权路径即可。
+ */
+export function toFollowPaths(value) {
+  if (!value) {
+    return []
+  }
+  const list = Array.isArray(value) ? value : [value]
+  return list.map(normalizePath).filter(Boolean)
+}
+
+/**
+ * 解析「跟随父页」候选路径。
+ * 方案 B 拆页后，一个详情页可能有多条模块入口（单车站点/汽车站点）；
+ * 若 meta.authFollowBy 配置了按 query 取映射（如 ruleId=1 → 单车站点），优先精确命中，
+ * 否则退回 meta.authFollow / activeMenu（可为数组）。
+ */
+export function resolveFollowPaths(meta, route) {
+  if (!meta) {
+    return []
+  }
+  const basePaths = toFollowPaths(meta.authFollow || meta.activeMenu)
+  const by = meta.authFollowBy
+  if (by && by.map && route && route.query && by.query) {
+    const raw = route.query[by.query]
+    const value = Array.isArray(raw) ? raw[0] : raw
+    if (value != null && by.map[String(value)]) {
+      const mapped = normalizePath(by.map[String(value)])
+      // 映射命中的路径排最前，但仍保留 authFollow 候选做兜底：
+      // 映射的页面不在当前账号授权集合时（如仅有刷卡订单权限），pickFollowPath/Breadcrumb 会回退到已授权项
+      return [mapped].concat(basePaths.filter(path => path !== mapped))
+    }
+  }
+  return basePaths
+}
+
+/**
+ * 从 meta 里取一个可用的跟随路径：优先取在当前可访问集合里的那个，否则取第一个。
+ * 供 Sidebar 高亮 / topSidebar 选中 / 详情页返回等场景使用。
+ */
+export function pickFollowPath(meta, allowedHrefs, route) {
+  if (!meta) {
+    return ''
+  }
+  const paths = resolveFollowPaths(meta, route)
+  if (!paths.length) {
+    return ''
+  }
+  if (allowedHrefs) {
+    const has = typeof allowedHrefs.has === 'function'
+      ? p => allowedHrefs.has(p)
+      : p => Array.isArray(allowedHrefs) && allowedHrefs.indexOf(p) >= 0
+    const hit = paths.find(has)
+    if (hit) {
+      return hit
+    }
+  }
+  return paths[0]
+}
+
+/**
  * hidden 路由是否可访问。
- * meta.authFollow：详情/编辑页无菜单 href 时，跟随父列表页的 href 授权；
+ * meta.authFollow：详情/编辑页无菜单 href 时，跟随父列表页的 href 授权（支持字符串或数组）；
  * 同一字段也供 Breadcrumb 拼父级菜单链（见 components/Breadcrumb）。
  */
 function isHiddenRouteAllowed(route, fullPath, allowedHrefs, moduleHasAccess) {
+  // 过滤静态路由阶段拿不到当前 query，这里只按 authFollow（字符串或数组）判定；
+  // authFollowBy 仅用于运行时的面包屑/高亮精确跟随，不参与授权判定。
   if (route.meta && route.meta.authFollow) {
-    return allowedHrefs.has(normalizePath(route.meta.authFollow))
+    return toFollowPaths(route.meta.authFollow).some(path => allowedHrefs.has(path))
   }
   return moduleHasAccess
 }

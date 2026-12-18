@@ -31,11 +31,14 @@
 						<el-radio v-for="opt in roleTypeRadioOptions" :key="'rt-' + opt.value" :label="opt.value" :disabled="opt.disabled">{{ opt.label }}</el-radio>
 					</el-radio-group>
 				</el-form-item>
-				<el-form-item :label="'所属角色'" prop="roleId" style="width: 100%;">
+				<el-form-item v-if="editData.roleType !== 5" :label="'所属角色'" prop="roleId" style="width: 100%;">
 					<el-select v-model="editData.roleId" class="filter-item" placeholder="请选择角色" clearable
 						@keyup.enter.native="handleFilter" style="width: 100%;">
 						<el-option v-for="item in roleList" :key="item.id" :label="item.roleName" :value="item.id" />
 					</el-select>
+				</el-form-item>
+				<el-form-item v-else :label="'所属角色'">
+					<span style="color: #909399; font-size: 12px;">按所选客户机构自动匹配专属角色</span>
 				</el-form-item>
 				<el-form-item :label="label" prop="selectedStations" v-if="editData.roleType != '' && editData.roleType != 1">
 					<div class="station-select-box">
@@ -172,8 +175,13 @@
 						trigger: 'change'
 					}],
 					roleId: [{
-						required: true,
-						message: '请选择角色',
+						validator: (rule, value, callback) => {
+							if (this.editData.roleType !== 5 && !value) {
+								callback(new Error('请选择角色'))
+								return
+							}
+							callback()
+						},
 						trigger: 'change'
 					}],
 					roleType: [{
@@ -223,18 +231,31 @@
 				this.roleTypeRadioOptions = getRoleTypeOptionsForEdit(this.$store.getters.adminUser, this.editData.roleType)
 			},
 			getDataPermissionsIdList(adminId){
+				if (this.editData.roleType === 1) {
+					this.editData.dataIdList = []
+					return
+				}
 				const data = {
 					adminId: adminId
 				}
 				getDataPermissionsIdList(data).then(res => {
 					if (res.code == 200){
-						this.editData.dataIdList = res.data
-						this.$nextTick(() => {
-							this.$refs.tree.setCheckedKeys(res.data)
-						})
+						this.editData.dataIdList = (res.data || []).map(id => String(id))
+						this.applyDataPermissionSelection()
 					}
 				})
             },
+			applyDataPermissionSelection() {
+				this.$nextTick(() => {
+					if (!this.$refs.tree) return
+					const ids = (this.editData.dataIdList || []).map(id => String(id))
+					if (this.editData.roleType === 5) {
+						if (ids.length === 1) this.$refs.tree.setCurrentKey(ids[0])
+						return
+					}
+					this.$refs.tree.setCheckedKeys(ids)
+				})
+			},
 			filterNode(value, data) {
 				console.log("value",value,"data",data)
 				if (!value) return true;
@@ -254,13 +275,13 @@
 					const groups = res.data || {}
 					const list = groups['客户机构'] || []
 					this.filteredData = list.map(o => ({
-						id: o.id,
+						id: String(o.id),
 						label: o.name,
 						type: 'customer'
 					}))
 					this.$nextTick(() => {
 						if (currentOrgId && this.$refs.tree) {
-							this.$refs.tree.setCurrentKey(Number(currentOrgId))
+							this.$refs.tree.setCurrentKey(String(currentOrgId))
 						}
 					})
 				})
@@ -305,15 +326,16 @@
 						// disabled: true,    // 可选：禁用商户节点选中
 						// ...merchant,
 						children: (merchant.chargingStationInfoVoList || []).map(station => ({
-							id: station.id,
+							...station,
+							id: String(station.id),
 							label: station.networkName,
 							type: 'station',
-							...station,
 							// 如果有更深层级可以继续嵌套 children
 						}))
 					}))
 					console.log("stations:",stations)
 					this.filteredData = JSON.parse(JSON.stringify(stations));
+					this.applyDataPermissionSelection();
 				})
 			},
 			getMerchant(){
@@ -322,12 +344,13 @@
 						return;
 					}
 					const merchant = res.data.map(merchant => ({
-						id: merchant.id,
+						id: String(merchant.id),
 						label: merchant.name,
 						children: []
 					}))
 					console.log("merchant:",merchant)
 					this.filteredData = JSON.parse(JSON.stringify(merchant));
+					this.applyDataPermissionSelection();
 				})
 			},
 			getOperatorTree(){
@@ -336,12 +359,13 @@
 						return;
 					}
 					const operator = res.data.map(operator => ({
-						id: operator.operatorId || operator.id,
+						id: String(operator.operatorId || operator.id),
 						label: operator.name,
 						children: []
 					}))
 					console.log("operator:",operator)
 					this.filteredData = JSON.parse(JSON.stringify(operator));
+					this.applyDataPermissionSelection();
 				})
 			},
 			tenantOptionValue(item) {
@@ -393,7 +417,11 @@
 				this.editData.roleId = ''
 				this.editData.dataIdList = []
 				this.editData.orgId = null
-				this.findRoleAllList(roleType)
+				if (roleType !== 5) {
+					this.findRoleAllList(roleType)
+				} else {
+					this.roleList = []
+				}
 				this.initTreeData(roleType)
 				this.$nextTick(() => this.syncRoleTypeRadioOptions())
 			},
@@ -414,7 +442,11 @@
 				this.syncRoleTypeRadioOptions()
 				this.getTenantListForEdit(item)
 				this.getDataPermissionsIdList(item.id)
-				this.findRoleAllList(item.roleType)
+				if (item.roleType !== 5) {
+					this.findRoleAllList(item.roleType)
+				} else {
+					this.roleList = []
+				}
 				this.initTreeData(item.roleType)
 				this.$nextTick(() => this.syncRoleTypeRadioOptions())
 			},

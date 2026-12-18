@@ -6,24 +6,6 @@
 
 export default [
 {
-      path: '/device/undeviceList',
-      component: () => import('@/views/device/undeviceList'),
-      name: 'undeviceList',
-      meta: {
-        title: '生成设备',
-        icon: 'el-icon-goods',
-      }
-    },
-{
-      path: '/device/deviceList',
-      component: () => import('@/views/device/deviceList'),
-      name: 'deviceList',
-      meta: {
-        title: '设备列表',
-        icon: 'el-icon-goods',
-      }
-    },
-{
       path: '/device/stationMonitor',
       component: () => import('@/views/monitor/stationMonitor'),
       name: 'stationMonitor',
@@ -59,24 +41,6 @@ export default [
       icon: 'el-icon-map-location'
     }
   },
-{
-      path: '/device/warehousing',
-      component: () => import('@/views/device/warehousing'),
-      name: 'warehousing',
-      meta: {
-        title: '分配设备',
-        icon: 'el-icon-goods',
-      }
-    },
-{
-      path: '/device/delivery',
-      component: () => import('@/views/device/delivery'),
-      name: 'delivery',
-      meta: {
-        title: '安装设备',
-        icon: 'el-icon-goods',
-      }
-    },
 {
       path: '/device/upgrade',
       component: () => import('@/views/device/upgrade'),
@@ -147,15 +111,6 @@ export default [
       }
     },
 {
-      path: '/netWorkDot/netWorkDotList',
-      component: () => import('@/views/netWorkDot/netWorkDotList'),
-      name: 'netWorkDotList',
-      meta: {
-        title: '站点管理',
-        icon: 'el-icon-help',
-      }
-    },
-{
       path: '/netWorkDot/stationPricingList',
       component: () => import('@/views/netWorkDot/stationPricingList'),
       name: 'stationPricingList',
@@ -205,7 +160,10 @@ export default [
       meta: {
         title: '站点设置',
         noCache: true,
-        authFollow: '/netWorkDot/netWorkDotList'
+        // 站点管理已按模块拆成单车站点/汽车站点，命中任一即可访问
+        authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        // 面包屑/高亮按 query.ruleId 精确跟随对应模块的站点列表
+        authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
       }
     },
 {
@@ -216,8 +174,9 @@ export default [
       meta: {
         title: '添加站点',
         noCache: true,
-        activeMenu: '/netWorkDot/netWorkDotList',
-        authFollow: '/netWorkDot/netWorkDotList'
+        activeMenu: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        authFollow: ['/netWorkDot/bikeStation', '/netWorkDot/carStation'],
+        authFollowBy: { query: 'ruleId', map: { '1': '/netWorkDot/bikeStation', '2': '/netWorkDot/carStation' }}
       }
     }
 ]

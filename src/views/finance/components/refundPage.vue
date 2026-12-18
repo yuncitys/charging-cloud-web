@@ -178,8 +178,10 @@
       },
       handleTradingRecord(row){
         const orderCode = row.orderCode || '';
+        // 订单列表已按模块拆成单车/汽车扫码订单（旧路由名 scanOrderList 已下线），按单据车型跳对应列表
+        const isCar = String(row.ruleId != null ? row.ruleId : '') === '2'
         this.$router.push({
-        	name: 'scanOrderList',
+        	path: isCar ? '/order/carScanOrderList' : '/order/bikeScanOrderList',
         	query: {
         		orderCode: orderCode
         	}

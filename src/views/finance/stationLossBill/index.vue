@@ -24,8 +24,8 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button type="primary" icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:generate')" type="primary" icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
         </el-form-item>
         <el-form-item>
           <el-checkbox v-model="searchForm.onlyAbnormal" @change="search">只看异常</el-checkbox>
@@ -140,27 +140,27 @@
         </el-table-column>
         <el-table-column label="操作" align="center" width="300" fixed="right">
           <template slot-scope="scope">
-            <el-button size="mini" type="primary" @click="onDetail(scope.row)">详情</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:page')" size="mini" type="primary" @click="onDetail(scope.row)">详情</el-button>
             <el-button
-              v-if="canConfirm(scope.row)"
+              v-if="canConfirm(scope.row) && btnAuthen.permsVerifAuthention(':web:stationLoss:bill:confirm')"
               type="success"
               size="mini"
               @click="onConfirm(scope.row)"
             >确认</el-button>
             <el-button
-              v-if="scope.row.billStatus === 1"
+              v-if="scope.row.billStatus === 1 && btnAuthen.permsVerifAuthention(':web:stationLoss:bill:confirm')"
               type="warning"
               size="mini"
               @click="onWithdraw(scope.row)"
             >撤回</el-button>
             <el-button
-              v-if="scope.row.billStatus === 1"
+              v-if="scope.row.billStatus === 1 && btnAuthen.permsVerifAuthention(':web:stationLoss:bill:lock')"
               size="mini"
               type="primary"
               @click="onLock(scope.row)"
             >锁定</el-button>
             <el-button
-              v-if="scope.row.billStatus === 1 || scope.row.billStatus === 2"
+              v-if="(scope.row.billStatus === 1 || scope.row.billStatus === 2) && btnAuthen.permsVerifAuthention(':web:stationLoss:bill:reversal')"
               type="danger"
               size="mini"
               @click="onReversal(scope.row)"
@@ -202,7 +202,7 @@
         </el-form-item>
         <el-form-item label="单站试算">
           <el-select v-model="previewStationId" filterable clearable placeholder="选择站点试算计算过程" style="width: 240px" />
-          <el-button size="mini" style="margin-left: 8px" @click="onPreview">试算</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:preview')" size="mini" style="margin-left: 8px" @click="onPreview">试算</el-button>
         </el-form-item>
       </el-form>
 
@@ -248,7 +248,7 @@
 
       <span slot="footer">
         <el-button @click="generateVisible = false">关闭</el-button>
-        <el-button type="primary" :loading="generating" @click="onGenerate">执行</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:generate')" type="primary" :loading="generating" @click="onGenerate">执行</el-button>
       </span>
     </el-dialog>
 
@@ -316,13 +316,13 @@
 
         </div>
         <div class="detail-drawer__footer">
-          <el-button type="success" size="small" :disabled="!canConfirm(detail)" @click="onConfirm(detail)">确认</el-button>
-          <el-button type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
-          <el-button type="primary" size="small" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
-          <el-button type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
-          <el-button type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
-          <el-button type="primary" size="small" @click="onRemark(detail)">备注</el-button>
-          <el-button type="primary" size="small" @click="onPreviewById(detail)">重新试算</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:confirm')" type="success" size="small" :disabled="!canConfirm(detail)" @click="onConfirm(detail)">确认</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:confirm')" type="warning" size="small" :disabled="detail.billStatus !== 1" @click="onWithdraw(detail)">撤回确认</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:lock')" type="primary" size="small" :disabled="detail.billStatus !== 1" @click="onLock(detail)">锁定入账</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:reversal')" type="danger" size="small" :disabled="detail.billStatus !== 1 && detail.billStatus !== 2" @click="onReversal(detail)">红冲</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:invalid')" type="danger" size="small" :disabled="detail.billStatus === 2" @click="onInvalid(detail)">作废</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:remark')" type="primary" size="small" @click="onRemark(detail)">备注</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:preview')" type="primary" size="small" @click="onPreviewById(detail)">重新试算</el-button>
         </div>
       </div>
     </el-drawer>

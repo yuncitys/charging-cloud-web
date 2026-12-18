@@ -11,55 +11,45 @@
           v-loading="listLoading"
           :data="list"
           element-loading-text="拼命加载中......"
-          :fit="false"
+          :fit="true"
           class="menu-table"
           highlight-current-row
           row-key="id"
           :tree-props="{ children: 'children' }"
         >
-          <!-- 展开箭头固定在首列：双层目录下页面 indent 较大，放 id 列会被挤没，按钮层看起来像「没了」 -->
-          <el-table-column prop="title" label="菜单名称" align="left" :show-overflow-tooltip="isPc" min-width="220" />
-          <el-table-column prop="id" label="id" align="center" :show-overflow-tooltip="isPc" min-width="80" />
-          <el-table-column prop="menuType" label="类型" align="center" min-width="100">
+          <!-- 列表只保留核心字段（名称/类型/所属模块/资源地址/排序/操作），其余字段在「详情」抽屉查看 -->
+          <el-table-column prop="title" label="菜单名称" align="left" :show-overflow-tooltip="isPc" min-width="240" />
+          <el-table-column prop="menuType" label="类型" align="center" min-width="90">
             <template slot-scope="scope">
               <el-tag :type="menuTypeTag(scope.row.menuType)" size="mini">
                 {{ menuTypeLabel(scope.row.menuType) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="icon" label="图标" align="center" min-width="100">
+          <el-table-column prop="moduleCode" label="所属模块" align="center" min-width="120">
             <template slot-scope="scope">
-              <i :class="scope.row.icon" style="font-size: 26px; text-align: center;" />
+              <span>{{ moduleLabel(scope.row.moduleCode) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="href" label="资源地址" align="center" :show-overflow-tooltip="isPc" min-width="180" />
-          <el-table-column prop="perms" label="权限标识" align="center" :show-overflow-tooltip="isPc" min-width="180" />
-          <el-table-column prop="parentId" label="父级ID" align="center" :show-overflow-tooltip="isPc" min-width="100" />
-          <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="100" />
-          <el-table-column prop="grade" label="菜单等级" align="center" :show-overflow-tooltip="isPc" min-width="100" />
+          <el-table-column prop="href" label="资源地址" align="center" :show-overflow-tooltip="isPc" min-width="220" />
+          <el-table-column prop="sorting" label="排序" align="center" sortable :show-overflow-tooltip="isPc" min-width="90" />
           <el-table-column label="操作" align="center" min-width="320">
             <template slot-scope="scope">
-              <div style="display: flex;justify-content: center;align-items: center;flex-wrap: wrap;">
+              <div class="menu-row-actions">
+                <detailPage :row_data="scope.row" />
                 <editPage :row_data="scope.row" @getLists="getLists" />
-                <div>
-                  <el-button
-                    v-if="btnAuthen.permsVerifAuthention(':permission:menu:delete')"
-                    type="danger"
-                    style="margin-left: 10px;"
-                    size="mini"
-                    @click="del(scope.row.id)"
-                  >
-                    删除
-                  </el-button>
-                </div>
-                <div>
-                  <addPage
-                    :id="scope.row.id"
-                    type="childern"
-                    :parent-menu-type="scope.row.menuType"
-                    @getLists="getLists"
-                  />
-                </div>
+                <el-button
+                  v-if="btnAuthen.permsVerifAuthention(':permission:menu:delete')"
+                  type="danger"
+                  size="mini"
+                  @click="del(scope.row.id)"
+                >删除</el-button>
+                <addPage
+                  :id="scope.row.id"
+                  type="childern"
+                  :parent-menu-type="scope.row.menuType"
+                  @getLists="getLists"
+                />
               </div>
             </template>
           </el-table-column>
@@ -74,13 +64,15 @@ import { getList, deleteMenu } from '@/api/permission/menu.js'
 import { parseTime } from '@/utils/index'
 import addPage from './components/menu/addPage.vue'
 import editPage from './components/menu/editPage.vue'
+import detailPage from './components/menu/detailPage.vue'
 import { menuTypeLabel, menuTypeTag } from '@/views/permission/constants/menuType.js'
 
 export default {
   name: 'PermissionMenu',
   components: {
     addPage,
-    editPage
+    editPage,
+    detailPage
   },
   filters: {
     formatDate: function(time) {
@@ -112,6 +104,10 @@ export default {
   methods: {
     menuTypeLabel,
     menuTypeTag,
+    moduleLabel(code) {
+      const labels = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
+      return labels[code] || labels.core
+    },
     normalizeMenuTree(nodes) {
       if (!Array.isArray(nodes)) {
         return []
@@ -184,18 +180,31 @@ export default {
 }
 
 .menu-toolbar {
-  min-width: 960px;
+  min-width: 1080px;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
 }
 
 .menu-table {
-  min-width: 960px;
-  width: auto !important;
+  min-width: 1080px;
+  width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
   float: none !important;
+}
+
+.menu-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.menu-row-actions ::v-deep .el-button {
+  margin-left: 0 !important;
 }
 
 .menu-table-wrapper ::v-deep .el-table .fixed-right {

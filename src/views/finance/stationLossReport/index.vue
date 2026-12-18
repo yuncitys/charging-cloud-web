@@ -26,9 +26,9 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" icon="el-icon-search" :loading="loading" @click="search">搜索</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:page')" type="primary" icon="el-icon-search" :loading="loading" @click="search">搜索</el-button>
           <el-checkbox v-model="searchForm.onlyAbnormal" style="margin-left: 8px" @change="search">只看异常</el-checkbox>
-          <el-button type="primary" icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:export')" type="primary" icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
         </el-form-item>
       </el-form>
 
@@ -110,7 +110,7 @@
             </el-table-column>
             <el-table-column label="操作" align="center" width="170" fixed="right">
               <template slot-scope="scope">
-                <el-button size="mini" type="primary" icon="el-icon-data-line" @click="onDrill(scope.row)">充电枪电量明细</el-button>
+                <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:page')" size="mini" type="primary" icon="el-icon-data-line" @click="onDrill(scope.row)">充电枪电量明细</el-button>
               </template>
             </el-table-column>
           </el-table>

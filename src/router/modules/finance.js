@@ -7,16 +7,7 @@
 // - URL 可能跨 /finance /charge /card /iotCard /tradeEntry /payment /agent
 
 export default [
-  {
-    path: '/charge/stationSplitConfig',
-    component: () => import('@/views/operations/stationSplitConfig/index'),
-    name: 'stationSplitConfig',
-    meta: {
-      title: '分账设置',
-      icon: 'el-icon-s-finance'
-    }
-  },
-  {
+    {
     path: '/tradeEntry/list',
     name: 'TradeEntryList',
     component: () => import('@/views/tradeEntry/index'),
@@ -295,34 +286,7 @@ export default [
       icon: 'el-icon-tickets'
     }
   },
-  {
-    path: '/finance/commissionStrategy',
-    component: () => import('@/views/finance/commissionStrategy/index'),
-    name: 'commissionStrategy',
-    meta: {
-      title: '抽成费用策略',
-      icon: 'el-icon-document'
-    }
-  },
-  {
-    path: '/finance/channelFeeRule',
-    component: () => import('@/views/finance/channelFeeRule/index'),
-    name: 'channelFeeRule',
-    meta: {
-      title: '通道费收费规则',
-      icon: 'el-icon-document'
-    }
-  },
-  {
-    path: '/finance/stationSettlementRule',
-    component: () => import('@/views/finance/stationSettlementRule/index'),
-    name: 'stationSettlementRule',
-    meta: {
-      title: '站点结算规则',
-      icon: 'el-icon-document'
-    }
-  },
-  {
+        {
     path: '/finance/settlementLedger',
     component: () => import('@/views/finance/settlementLedger/index'),
     name: 'settlementLedger',
@@ -389,16 +353,7 @@ export default [
       authFollow: '/agent/merchantList'
     }
   },
-  {
-    path: '/agent/individual',
-    component: () => import('@/views/agent/components/addIndividual'),
-    name: 'addIndividual',
-    meta: {
-      title: '个体开户',
-      icon: 'el-icon-s-operation'
-    }
-  },
-  {
+    {
     path: '/iotCard/iotCardList',
     component: () => import('@/views/iotCard/iotCardList'),
     name: 'iotCardList',

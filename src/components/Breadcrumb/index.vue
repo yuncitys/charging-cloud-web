@@ -26,7 +26,7 @@ import { mapGetters } from 'vuex'
 import { generateTitle } from '@/utils/i18n'
 import pathToRegexp from 'path-to-regexp'
 import { findMenuTrailByHref, findFirstLeafHref, getLeafHref } from '@/utils/menuNav'
-import { normalizePath } from '@/router/routePermission'
+import { normalizePath, resolveFollowPaths } from '@/router/routePermission'
 
 export default {
   data() {
@@ -100,9 +100,9 @@ export default {
         return this.buildFromMenuTrail(trail, null)
       }
       const meta = this.$route.meta || {}
-      const follow = meta.authFollow || meta.activeMenu
-      if (follow) {
-        trail = findMenuTrailByHref(menus, normalizePath(follow))
+      const followPaths = resolveFollowPaths(meta, this.$route)
+      for (let i = 0; i < followPaths.length; i++) {
+        trail = findMenuTrailByHref(menus, followPaths[i])
         if (trail && trail.length) {
           return this.buildFromMenuTrail(trail, meta.title || null)
         }
