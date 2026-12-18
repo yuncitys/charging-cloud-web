@@ -5,7 +5,8 @@ import {
   parseYkcCommand,
   parseRemarksText,
   filterLogs,
-  formatLogLine
+  formatLogLine,
+  decodeYkcMessage
 } from '@/views/device/chargingPileSimulatorHelpers'
 
 describe('chargingPileSimulatorHelpers', () => {
@@ -84,5 +85,70 @@ describe('chargingPileSimulatorHelpers', () => {
     expect(line).toContain('服务器端')
     expect(line).toContain('[登录认证应答]')
     expect(line).toContain('680C')
+  })
+
+  it('buildGunsByCount / mergeGunList 维护插枪状态与控件 loading', () => {
+    const rebuilt = buildGunsByCount(1, [{ gunNumber: 1, status: 0, inserted: false, dirty: false }], false)
+    expect(rebuilt[0].inserted).toBe(false)
+    expect(rebuilt[0].controlLoading).toBe(false)
+    const merged = mergeGunList([{ gunNumber: 1, status: 0, inserted: false }], [{ gunNumber: 1, inserted: true }])
+    expect(merged[0].inserted).toBe(false)
+  })
+
+  it('decodeYkcMessage 解码 0x13 实时监测关键字段', () => {
+    const data = '00000000000000000000000000000001' + '65000002070302' + '01' + '03' + '01' + '01' +
+      '8813' + '8c00' + '20' + '0000000000000000' + '41' + '4e' + '0500' + '0a00' +
+      '88130000' + '88130000' + '10270000' + '0000'
+    const item = {
+      type: 0,
+      commandContent: JSON.stringify({ command: '13', data, head: '68', len: 64, serialNum: '0001', enFlag: 0 })
+    }
+    const lines = decodeYkcMessage(item)
+    expect(lines.join('\n')).toContain('状态=充电')
+    expect(lines.join('\n')).toContain('SOC=65%')
+    expect(lines.join('\n')).toContain('电压=500.0V')
+    expect(lines.join('\n')).toContain('电流=14.0A')
+    expect(lines.join('\n')).toContain('电量=0.5000kWh')
+    expect(lines.join('\n')).toContain('金额=1.0000元')
+  })
+
+  it('decodeYkcMessage 解码 0x0A/0x58 费率与 0x41 应答', () => {
+    const billData = '65000002070302' + '0100' +
+      'b0ad0100' + '204e0000' + '905f0100' + '983a0000' + '70110100' + '10270000' + '50c30000' + '88130000' +
+      '00' + '02'.repeat(48)
+    const billLines = decodeYkcMessage({ type: 1, commandContent: '6800' + '0001' + '00' + '0A' + billData + '0000' })
+    expect(billLines.join('\n')).toContain('计费模型编号=1')
+    expect(billLines.join('\n')).toContain('尖:')
+    const cashLines = decodeYkcMessage({
+      type: 1,
+      commandContent: '6800' + '0001' + '00' + '41' + '65000002070302' + '0000000000000001' + '00' + '0000'
+    })
+    expect(cashLines.join('\n')).toContain('结果=0x00')
+  })
+
+  it('decodeYkcMessage 解码 0x17/0x19/0x34/0x40 偏移正确', () => {
+    // 0x17: order32 + device14 + port2 + upV4 + upI4 + energy4 + totalV4 + temp2 + soc4 ...
+    const d17 = '1'.repeat(32) + '65000002070302' + '01' +
+      'a601' + '0000' + 'a601' + '0000' + // 4 个 2 字节字段：upV/upI/energy/totalV
+      '4e' + '9c01' + '0000' // temp=78 -> 28C, soc raw 0x019c=412 -> 41.2%
+    const l17 = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '17', data: d17 }) })
+    expect(l17.join('\n')).toContain('当前SOC=41.2%')
+
+    // 0x19: order32+device14+port2+soc2+lowV4+upV4+lowT2+upT2+dur4+energy4+dj8
+    const d19 = '1'.repeat(32) + '65000002070302' + '02' + '58' +
+      '0000' + '0000' + '4e' + '4e' + '1e00' + 'e803' + '01000000'
+    const l19 = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '19', data: d19 }) })
+    expect(l19.join('\n')).toContain('结束SOC=88%')
+    expect(l19.join('\n')).toContain('累计时长=30分钟')
+    expect(l19.join('\n')).toContain('输出能量=100.0kWh')
+    expect(l19.join('\n')).toContain('充电机编号=0x00000001')
+
+    // 0x34: order32+device14+port2+card16+card16+cash8(LE)
+    const d34 = '1'.repeat(32) + '65000002070302' + '01' + '0'.repeat(32) + '10270000'
+    const l34 = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '34', data: d34 }) })
+    expect(l34.join('\n')).toContain('余额=100.00元')
+
+    const l40 = decodeYkcMessage({ type: 1, commandContent: '6800' + '0001' + '00' + '40' + '1'.repeat(32) + '00' + '0000' })
+    expect(l40.join('\n')).toContain('结果=0')
   })
 })
