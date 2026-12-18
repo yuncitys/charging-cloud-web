@@ -80,6 +80,35 @@
                     @input="deviceDirty = true"
                   />
                 </el-form-item>
+                <el-form-item label="模拟参数">
+                  <el-row :gutter="10">
+                    <el-col :span="12">
+                      <el-input v-model.number="simParams.simulatedPowerKw" :disabled="connected || connecting" @input="simParamsDirty = true">
+                        <template slot="prepend">功率</template>
+                        <template slot="append">kW</template>
+                      </el-input>
+                    </el-col>
+                    <el-col :span="12">
+                      <el-input v-model.number="simParams.batteryCapacityKwh" :disabled="connected || connecting" @input="simParamsDirty = true">
+                        <template slot="prepend">电池</template>
+                        <template slot="append">kWh</template>
+                      </el-input>
+                    </el-col>
+                    <el-col :span="12" style="margin-top: 8px;">
+                      <el-input v-model.number="simParams.initialSoc" :disabled="connected || connecting" @input="simParamsDirty = true">
+                        <template slot="prepend">初始SOC</template>
+                        <template slot="append">%</template>
+                      </el-input>
+                    </el-col>
+                    <el-col :span="12" style="margin-top: 8px;">
+                      <el-input v-model.number="simParams.unitPrice" :disabled="connected || connecting" @input="simParamsDirty = true">
+                        <template slot="prepend">单价</template>
+                        <template slot="append">元/kWh</template>
+                      </el-input>
+                    </el-col>
+                  </el-row>
+                  <div class="simulator-page__hint">仅本次模拟会话生效；获取到计费模型 0x0A 后优先按当前时段真实费率计费</div>
+                </el-form-item>
                 <el-form-item>
                   <el-button
                     type="primary"
@@ -123,6 +152,28 @@
                     />
                   </el-select>
                 </el-form-item>
+                <el-form-item v-if="chargingStates.length" label="模拟充电">
+                  <div class="telemetry-list">
+                    <el-card v-for="item in chargingStates" :key="item.port" shadow="never" class="telemetry-card">
+                      <div class="telemetry-card__header">
+                        <span>枪{{ item.port }} · 订单 {{ item.orderCode }}</span>
+                        <el-tag type="success" size="mini">充电中</el-tag>
+                      </div>
+                      <el-progress :percentage="Math.min(100, item.soc || 0)" :stroke-width="10" />
+                      <div class="telemetry-grid">
+                        <div><span>功率</span><b>{{ formatPowerKw(item.powerWatts) }} kW</b></div>
+                        <div><span>SOC</span><b>{{ item.soc || 0 }}%</b></div>
+                        <div><span>电压</span><b>{{ formatNumber(item.outVoltage, 1) }} V</b></div>
+                        <div><span>电流</span><b>{{ formatNumber(item.outCurrent, 1) }} A</b></div>
+                        <div><span>电量</span><b>{{ formatNumber(item.chargingEle, 4) }} kWh</b></div>
+                        <div><span>金额</span><b>{{ formatNumber(item.money, 2) }} 元</b></div>
+                        <div><span>已充时长</span><b>{{ item.chargingDuration || 0 }} 分钟</b></div>
+                        <div><span>剩余时间</span><b>{{ item.remainDuration || 0 }} 分钟</b></div>
+                        <div><span>当前单价</span><b>{{ formatNumber(item.unitPrice, 4) }} 元/kWh</b></div>
+                      </div>
+                    </el-card>
+                  </div>
+                </el-form-item>
                 <el-form-item>
                   <el-button
                     :type="connected ? 'danger' : 'primary'"
@@ -163,6 +214,14 @@
                     />
                   </el-select>
                 </el-form-item>
+                <el-form-item v-if="chargingForPort(gun.gunNumber)" label="充电遥测">
+                  <div class="telemetry-grid telemetry-grid--compact">
+                    <div><span>SOC</span><b>{{ chargingForPort(gun.gunNumber).soc || 0 }}%</b></div>
+                    <div><span>电量</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).chargingEle, 4) }} kWh</b></div>
+                    <div><span>金额</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).money, 2) }} 元</b></div>
+                    <div><span>时长</span><b>{{ chargingForPort(gun.gunNumber).chargingDuration || 0 }} 分钟</b></div>
+                  </div>
+                </el-form-item>
                 <el-form-item>
                   <el-button
                     type="primary"
@@ -184,16 +243,36 @@
       <el-col :xs="24" :lg="10">
         <el-card class="simulator-log" shadow="never">
           <div slot="header" class="simulator-log__header">
-            <span>交互日志（设备号：{{ form.chargePointId || '-' }}）</span>
+            <span>交互日志（设备号：{{ form.chargePointId || '-' }}，{{ filteredLogs.length }}/{{ logs.length }}）</span>
             <div>
-              <el-button size="mini" :disabled="!logs.length" @click="clearLogs">清空</el-button>
-              <el-button size="mini" :disabled="!logs.length" @click="exportLogs">导出</el-button>
+              <el-button size="mini" :disabled="!filteredLogs.length" @click="clearLogs">清空</el-button>
+              <el-button size="mini" :disabled="!filteredLogs.length" @click="exportLogs">导出</el-button>
             </div>
           </div>
+          <div class="simulator-log__filters">
+            <el-select v-model="logFilterDirection" size="mini" style="width: 96px">
+              <el-option label="全部方向" value="all" />
+              <el-option label="服务器端" value="server" />
+              <el-option label="设备端" value="device" />
+            </el-select>
+            <el-select v-model="logFilterCommand" size="mini" clearable placeholder="全部指令" style="width: 150px">
+              <el-option
+                v-for="opt in logCommandOptions"
+                :key="opt.code"
+                :label="opt.name"
+                :value="opt.code"
+              />
+            </el-select>
+            <el-input v-model="logKeyword" size="mini" clearable placeholder="搜索内容/说明" style="width: 130px" />
+            <el-checkbox v-model="logAutoScroll" class="simulator-log__autoscroll">自动滚动</el-checkbox>
+          </div>
           <div ref="logBox" class="simulator-log__box">
-            <div v-for="(item, index) in logs" :key="index" class="simulator-log__item">
+            <div v-for="(item, index) in filteredLogs" :key="index" class="simulator-log__item">
               <div v-if="item.type === 1" class="simulator-log__server">
-                <div class="simulator-log__meta">服务器端 {{ item.createTime }}</div>
+                <div class="simulator-log__meta">
+                  服务器端 {{ item.createTime }}
+                  <el-tag v-if="item.commandCode" size="mini" type="info" class="simulator-log__cmd">{{ item.commandName }}</el-tag>
+                </div>
                 <div class="simulator-log__content">{{ item.commandContent }}</div>
                 <div class="simulator-log__remarks">
                   <template v-if="item.remarksName">
@@ -204,7 +283,10 @@
                 </div>
               </div>
               <div v-else class="simulator-log__device">
-                <div class="simulator-log__meta">设备端 {{ item.createTime }}</div>
+                <div class="simulator-log__meta">
+                  设备端 {{ item.createTime }}
+                  <el-tag v-if="item.commandCode" size="mini" type="info" class="simulator-log__cmd">{{ item.commandName }}</el-tag>
+                </div>
                 <div class="simulator-log__content">{{ item.commandContent }}</div>
                 <div class="simulator-log__remarks">
                   <template v-if="item.remarksName">
@@ -215,7 +297,7 @@
                 </div>
               </div>
             </div>
-            <div v-if="!logs.length" class="simulator-log__empty">暂无交互日志</div>
+            <div v-if="!filteredLogs.length" class="simulator-log__empty">暂无交互日志</div>
           </div>
         </el-card>
       </el-col>
@@ -237,6 +319,14 @@ import {
   syncGunStatus
 } from '@/api/device/chargingPileSimulator.js'
 import { parseTime } from '@/utils/index'
+import {
+  buildGunsByCount,
+  mergeGunList,
+  parseYkcCommand,
+  parseRemarksText,
+  filterLogs,
+  formatLogLine
+} from './chargingPileSimulatorHelpers'
 import Stomp from 'stompjs'
 import SockJS from 'sockjs-client'
 
@@ -257,6 +347,18 @@ export default {
       deviceExists: false,
       deviceIdFromRoute: '',
       savedOnce: false,
+      simParamsDirty: false,
+      chargingStates: [],
+      logFilterDirection: 'all',
+      logFilterCommand: '',
+      logKeyword: '',
+      logAutoScroll: true,
+      simParams: {
+        simulatedPowerKw: 7,
+        batteryCapacityKwh: 20,
+        initialSoc: 30,
+        unitPrice: 1.00
+      },
       form: {
         chargePointServer: DEFAULT_SERVER,
         chargePointId: '',
@@ -286,6 +388,27 @@ export default {
       guns: [],
       logs: [],
       maxLogs: 500
+    }
+  },
+  computed: {
+    filteredLogs() {
+      return filterLogs(this.logs, {
+        direction: this.logFilterDirection,
+        command: this.logFilterCommand,
+        keyword: this.logKeyword
+      })
+    },
+    logCommandOptions() {
+      const map = {}
+      this.logs.forEach(item => {
+        if (item && item.commandCode) {
+          map[item.commandCode] = {
+            code: item.commandCode,
+            name: item.commandName || ('指令 0x' + item.commandCode)
+          }
+        }
+      })
+      return Object.keys(map).sort().map(code => map[code])
     }
   },
   created() {
@@ -328,6 +451,56 @@ export default {
     },
     deviceCode() {
       return (this.form.chargePointId || '').trim()
+    },
+    formatNumber(value, digits) {
+      const num = Number(value || 0)
+      return isNaN(num) ? '0' : num.toFixed(digits)
+    },
+    formatPowerKw(watts) {
+      const num = Number(watts || 0)
+      return isNaN(num) ? '0.00' : (num / 1000).toFixed(2)
+    },
+    chargingForPort(port) {
+      if (!Array.isArray(this.chargingStates)) {
+        return null
+      }
+      for (let i = 0; i < this.chargingStates.length; i++) {
+        if (Number(this.chargingStates[i].port) === Number(port)) {
+          return this.chargingStates[i]
+        }
+      }
+      return null
+    },
+    validateSimParams() {
+      const powerKw = Number(this.simParams.simulatedPowerKw)
+      if (isNaN(powerKw) || powerKw < 1 || powerKw > 500) {
+        this.$message.error('模拟功率需在 1~500 kW 之间')
+        return false
+      }
+      const battery = Number(this.simParams.batteryCapacityKwh)
+      if (isNaN(battery) || battery < 1 || battery > 1000) {
+        this.$message.error('模拟电池容量需在 1~1000 kWh 之间')
+        return false
+      }
+      const soc = Number(this.simParams.initialSoc)
+      if (isNaN(soc) || soc < 0 || soc > 99) {
+        this.$message.error('模拟初始 SOC 需在 0~99% 之间')
+        return false
+      }
+      const price = Number(this.simParams.unitPrice)
+      if (isNaN(price) || price < 0 || price > 100) {
+        this.$message.error('模拟单价需在 0~100 元/kWh 之间')
+        return false
+      }
+      return true
+    },
+    buildSimParamsPayload() {
+      return {
+        simulatedPowerWatts: Math.round(Number(this.simParams.simulatedPowerKw) * 1000),
+        batteryCapacityKwh: Math.round(Number(this.simParams.batteryCapacityKwh)),
+        initialSoc: Math.round(Number(this.simParams.initialSoc)),
+        unitPrice: Number(this.simParams.unitPrice)
+      }
     },
     validateForm() {
       const code = this.deviceCode()
@@ -396,8 +569,7 @@ export default {
     changeType() {
       this.form.chargingPointTypeId = ''
       this.deviceDirty = true
-      this.guns = []
-      this.applyGuns([])
+      this.guns = buildGunsByCount(2, [], false)
       this.getDeviceTypeModels()
     },
     onDeviceTypeChange() {
@@ -405,22 +577,7 @@ export default {
       const selected = this.chargingPointModels.find(item =>
         String(item.deviceTypeId) === String(this.form.chargingPointTypeId))
       const count = selected && Number(selected.portCount) > 0 ? Number(selected.portCount) : 2
-      const existingMap = {}
-      this.guns.forEach(gun => {
-        existingMap[gun.gunNumber] = gun
-      })
-      const nextGuns = []
-      for (let n = 1; n <= count; n++) {
-        const old = existingMap[n]
-        nextGuns.push({
-          gunNumber: n,
-          gunName: (old && old.gunName) || '',
-          status: old ? old.status : 0,
-          loading: false,
-          dirty: old ? old.dirty : true
-        })
-      }
-      this.guns = nextGuns
+      this.guns = buildGunsByCount(count, this.guns, true)
     },
     onChargePointStatusChange() {
       this.deviceDirty = true
@@ -429,36 +586,34 @@ export default {
       gun.dirty = true
     },
     applyGuns(list) {
-      const incoming = Array.isArray(list) ? list : []
-      const gunMap = {}
-      incoming.forEach(item => {
-        if (item && item.gunNumber !== undefined && item.gunNumber !== null) {
-          gunMap[Number(item.gunNumber)] = item
-        }
-      })
-      const existingMap = {}
-      this.guns.forEach(gun => {
-        existingMap[gun.gunNumber] = gun
-      })
-      const numbers = Object.keys(gunMap).map(n => Number(n)).sort((a, b) => a - b)
-      if (!numbers.length) {
-        // 未保存的新设备默认展示 2 把枪，保存后由后端按设备类型枪数返回
-        if (!this.guns.length) {
-          this.guns = [1, 2].map(n => ({ gunNumber: n, gunName: '', status: 0, loading: false, dirty: false }))
-        }
+      const merged = mergeGunList(list, this.guns)
+      if (merged) {
+        this.guns = merged
         return
       }
-      this.guns = numbers.map(n => {
-        const item = gunMap[n]
-        const old = existingMap[n]
-        return {
-          gunNumber: n,
-          gunName: item.gunName || (old && old.gunName) || '',
-          status: old && old.dirty ? old.status : (item.status === undefined || item.status === null ? 0 : item.status),
-          loading: old && old.loading ? old.loading : false,
-          dirty: old && old.dirty ? old.dirty : false
-        }
-      })
+      // 未保存的新设备默认展示 2 把枪，保存后由后端按设备类型枪数返回
+      if (!this.guns.length) {
+        this.guns = buildGunsByCount(2, [], false)
+      }
+    },
+    applySimParamsFromStatus(data) {
+      if (!data) {
+        return
+      }
+      if (data.simulatedPowerWatts !== undefined && data.simulatedPowerWatts !== null) {
+        this.simParams.simulatedPowerKw = Number((Number(data.simulatedPowerWatts) / 1000).toFixed(2))
+      } else if (data.simulatedPowerKw !== undefined && data.simulatedPowerKw !== null) {
+        this.simParams.simulatedPowerKw = Number(data.simulatedPowerKw)
+      }
+      if (data.batteryCapacityKwh !== undefined && data.batteryCapacityKwh !== null) {
+        this.simParams.batteryCapacityKwh = Number(data.batteryCapacityKwh)
+      }
+      if (data.initialSoc !== undefined && data.initialSoc !== null) {
+        this.simParams.initialSoc = Number(data.initialSoc)
+      }
+      if (data.configuredUnitPrice !== undefined && data.configuredUnitPrice !== null) {
+        this.simParams.unitPrice = Number(data.configuredUnitPrice)
+      }
     },
     refreshGunsFromServer(code) {
       return connectStatus(code).then(res => {
@@ -487,12 +642,17 @@ export default {
         if (!data) {
           this.connected = false
           this.statusError = ''
+          this.chargingStates = []
           this.applyGuns([])
           return
         }
         this.deviceExists = true
         this.connected = !!data.connectStatus
         this.statusError = data.lastError || ''
+        this.chargingStates = Array.isArray(data.chargingStates) ? data.chargingStates : []
+        if (!this.simParamsDirty) {
+          this.applySimParamsFromStatus(data)
+        }
         if (this.connected || !this.deviceDirty) {
           if (data.chargePointServer) {
             this.form.chargePointServer = data.chargePointServer
@@ -599,7 +759,7 @@ export default {
       if (this.connecting) {
         return
       }
-      if (!this.validateForm()) {
+      if (!this.validateForm() || !this.validateSimParams()) {
         return
       }
       this.connecting = true
@@ -610,6 +770,7 @@ export default {
           return Promise.reject(new Error('请先完成设备信息保存'))
         }
         const code = this.deviceCode()
+        const simPayload = this.buildSimParamsPayload()
         return connect({
           chargePointServer: (this.form.chargePointServer || '').trim().replace(/^tcp:\/\//i, ''),
           chargePointId: code,
@@ -617,7 +778,11 @@ export default {
           chargePointVersion: this.form.chargePointVersion,
           firmwareVersion: (this.form.firmwareVersion || '').trim(),
           chargePointAvailability: this.form.chargePointAvailability,
-          chargePointStatus: this.chargePointStatus
+          chargePointStatus: this.chargePointStatus,
+          simulatedPowerWatts: simPayload.simulatedPowerWatts,
+          batteryCapacityKwh: simPayload.batteryCapacityKwh,
+          initialSoc: simPayload.initialSoc,
+          unitPrice: simPayload.unitPrice
         }).then(res => {
           if (res.code !== 200) {
             this.statusError = res.msg || '连接失败'
@@ -626,8 +791,11 @@ export default {
           }
           this.connected = true
           this.statusError = ''
+          this.simParamsDirty = false
           this.$message.success(res.msg || '连接成功')
           if (res.data) {
+            this.applySimParamsFromStatus(res.data)
+            this.chargingStates = Array.isArray(res.data.chargingStates) ? res.data.chargingStates : []
             this.applyGuns(res.data.guns)
           }
           this.subscribeCurrentDevice()
@@ -761,23 +929,22 @@ export default {
         return
       }
       const data = jsonData.messageData
-      const note = this.formatRemarks(data.commandRemarks)
+      const note = parseRemarksText(data.commandRemarks)
       const item = {
         type: Number(data.type) || 0,
         createTime: this.formatLogTime(data.createTime),
-        commandContent: this.splitContent(String(data.commandContent || '')),
+        commandContent: String(data.commandContent || ''),
         remarksName: note.name,
         remarksText: note.text
       }
+      const cmd = parseYkcCommand(item)
+      item.commandCode = cmd.code
+      item.commandName = cmd.name
       const next = this.logs.concat([item])
       this.logs = next.length > this.maxLogs ? next.slice(next.length - this.maxLogs) : next
-      this.$nextTick(() => this.scrollToBottom())
-    },
-    splitContent(content) {
-      if (content.length <= 100) {
-        return content
+      if (this.logAutoScroll) {
+        this.$nextTick(() => this.scrollToBottom())
       }
-      return content
     },
     formatLogTime(value) {
       if (!value) {
@@ -793,35 +960,6 @@ export default {
       }
       return String(value)
     },
-    formatRemarks(remarks) {
-      if (remarks === null || remarks === undefined) {
-        return { name: '', text: '' }
-      }
-      if (typeof remarks === 'object') {
-        return { name: '', text: this.safePretty(remarks) }
-      }
-      const text = String(remarks)
-      if (text.indexOf('端口状态返回') > -1) {
-        const payload = text.replace('端口状态返回:', '').replace('端口状态返回：', '').replace(/\\|\//g, '')
-        try {
-          const parsed = JSON.parse(payload)
-          return { name: '端口状态返回', text: this.safePretty(parsed) }
-        } catch (e) {
-          return { name: '', text }
-        }
-      }
-      return { name: '', text }
-    },
-    safePretty(value) {
-      try {
-        if (typeof value === 'string') {
-          return JSON.stringify(JSON.parse(value), null, 2)
-        }
-        return JSON.stringify(value, null, 2)
-      } catch (e) {
-        return String(value)
-      }
-    },
     scrollToBottom() {
       if (!this.$refs.logBox) {
         return
@@ -832,14 +970,10 @@ export default {
       this.logs = []
     },
     exportLogs() {
-      if (!this.logs.length) {
+      if (!this.filteredLogs.length) {
         return
       }
-      const lines = this.logs.map(item => {
-        const side = item.type === 1 ? '服务器端' : '设备端'
-        const remarks = item.remarksName ? `${item.remarksName}: ${item.remarksText}` : item.remarksText
-        return `[${item.createTime}] ${side} ${item.commandContent} ${remarks}`
-      })
+      const lines = this.filteredLogs.map(item => formatLogLine(item))
       const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -889,9 +1023,67 @@ export default {
   }
 }
 
+.telemetry-list {
+  width: 100%;
+}
+.telemetry-card {
+  margin-bottom: 10px;
+  border-color: #e4e7ed;
+  ::v-deep .el-card__body {
+    padding: 12px;
+  }
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #303133;
+  }
+}
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    background: #f7f8fa;
+    border-radius: 3px;
+  }
+  span {
+    color: #909399;
+  }
+  b {
+    color: #303133;
+    font-weight: 500;
+  }
+  &--compact {
+    margin-top: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .simulator-log {
   ::v-deep .el-card__body {
     padding: 12px;
+  }
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  &__autoscroll {
+    margin-left: auto;
+  }
+  &__cmd {
+    margin-left: 6px;
   }
   &__header {
     display: flex;
