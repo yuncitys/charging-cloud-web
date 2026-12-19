@@ -7,6 +7,14 @@
       show-icon
       title="虚拟桩模拟器基于云快充（YKC）汽车桩 TCP 协议；离开页面不会断开模拟设备连接，可在「虚拟设备」列表中手动断开。"
     />
+    <el-alert
+      v-if="!simulatorEnabled"
+      class="simulator-page__tip"
+      type="error"
+      :closable="false"
+      show-icon
+      :title="'模拟器当前不可用：' + (simulatorDisabledReason || '服务端未启用模拟桩（transport.simulator.enabled=false）')"
+    />
     <el-row :gutter="20">
       <el-col :xs="24" :lg="14">
         <el-tabs v-model="activeTab" type="card">
@@ -175,6 +183,7 @@
                   <el-button
                     :type="connected ? 'danger' : 'primary'"
                     :loading="connecting"
+                    :disabled="!connected && !simulatorEnabled"
                     @click="toggleConnection"
                   >
                     {{ connected ? '断开' : '连接' }}
@@ -368,6 +377,8 @@ export default {
       nextReconnectTime: null,
       statusLoading: false,
       statusError: '',
+      simulatorEnabled: true,
+      simulatorDisabledReason: '',
       deviceDirty: false,
       deviceExists: false,
       deviceIdFromRoute: '',
@@ -810,6 +821,8 @@ export default {
       }
       if (!data) {
         this.connected = false
+        this.simulatorEnabled = true
+        this.simulatorDisabledReason = ''
         this.reconnecting = false
         this.reconnectAttempt = 0
         this.reconnectMaxAttempts = 0
@@ -820,6 +833,10 @@ export default {
         return
       }
       this.deviceExists = true
+      if (data.simulatorEnabled !== undefined && data.simulatorEnabled !== null) {
+        this.simulatorEnabled = !!data.simulatorEnabled
+      }
+      this.simulatorDisabledReason = data.simulatorDisabledReason || ''
       this.connected = !!data.connectStatus
       this.statusError = data.lastError || ''
       this.reconnecting = !!data.reconnecting
@@ -932,6 +949,12 @@ export default {
     },
     connectDevice() {
       if (this.connecting) {
+        return
+      }
+      if (!this.simulatorEnabled) {
+        const reason = this.simulatorDisabledReason || '模拟器当前不可用'
+        this.statusError = reason
+        this.$message.error(reason)
         return
       }
       if (!this.validateForm() || !this.validateSimParams()) {
