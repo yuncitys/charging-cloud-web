@@ -161,6 +161,7 @@ import {
 } from '@/views/permission/constants/menuType.js'
 import MenuIconPicker from './MenuIconPicker.vue'
 import { emptyAppMeta, emptyAppEntry, mergeAppMeta } from './appMeta.js'
+import { validateMenuPerms } from './menuPerms.js'
 
 export default {
   name: 'MenuAddDrawer',
@@ -250,12 +251,15 @@ export default {
         title: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
         sorting: [{ required: true, message: '请输入排序', trigger: 'blur' }]
       }
+      const permsFormatRule = { validator: validateMenuPerms, trigger: 'blur' }
       if (this.isMenu) {
         rules.href = [{ required: true, message: '页面菜单必须填写资源路径', trigger: 'blur' }]
-        rules.perms = [{ required: true, message: '页面菜单必须填写权限标识', trigger: 'blur' }]
+        rules.perms = [{ required: true, message: '页面菜单必须填写权限标识', trigger: 'blur' }, permsFormatRule]
         rules.routeMeta = [{ validator: this.validateRouteMeta, trigger: 'blur' }]
       } else if (this.isButton) {
-        rules.perms = [{ required: true, message: '按钮必须填写权限标识', trigger: 'blur' }]
+        rules.perms = [{ required: true, message: '按钮必须填写权限标识', trigger: 'blur' }, permsFormatRule]
+      } else if (this.isDirectory) {
+        rules.perms = [permsFormatRule]
       }
       return rules
     }
