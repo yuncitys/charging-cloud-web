@@ -563,154 +563,298 @@
 
           <!-- 计费模型与异常场景 -->
           <el-tab-pane label="计费与异常" name="billing">
-            <el-card shadow="never">
-              <div class="simulator-section-title">计费模型（0x0A）</div>
-              <template v-if="billModel">
-                <div class="simulator-billing-summary">
-                  <span>模型编号：{{ billModel.billCode }}</span>
-                  <span>计损比例：{{ billModel.lossRatio == null ? 0 : billModel.lossRatio }}%</span>
-                  <span>
-                    当前时段：
-                    <el-tag size="mini" type="warning">{{ billModel.currentPeriodName }}</el-tag>
-                  </span>
-                  <span>当前单价：<b>{{ formatNumber(billModel.currentUnitPrice, 4) }}</b> 元/kWh</span>
+            <div class="billing-panel">
+              <!-- 计费模型 -->
+              <div class="billing-card">
+                <div class="billing-card__head">
+                  <div class="billing-card__title">
+                    <span class="billing-card__icon is-blue"><i class="el-icon-coin" /></span>
+                    <div>
+                      <b>计费模型</b>
+                      <span>0x0A 四时段电费 + 服务费费率</span>
+                    </div>
+                  </div>
+                  <el-tag v-if="billModel" size="mini" type="info" effect="plain">模型 #{{ billModel.billCode }}</el-tag>
                 </div>
-                <el-table :data="billModel.periods || []" size="mini" border style="width: 100%">
-                  <el-table-column label="时段" width="92" align="center">
-                    <template slot-scope="scope">
-                      <el-tag v-if="scope.row.current" size="mini" type="warning">{{ scope.row.name }}</el-tag>
-                      <span v-else>{{ scope.row.name }}</span>
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="电费(元/kWh)" align="right">
-                    <template slot-scope="scope">{{ formatNumber(scope.row.elecPrice, 4) }}</template>
-                  </el-table-column>
-                  <el-table-column label="服务费(元/kWh)" align="right">
-                    <template slot-scope="scope">{{ formatNumber(scope.row.servicePrice, 4) }}</template>
-                  </el-table-column>
-                  <el-table-column label="合计(元/kWh)" align="right">
-                    <template slot-scope="scope">
-                      <b>{{ formatNumber(scope.row.totalPrice, 4) }}</b>
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="收费时间段" min-width="130">
-                    <template slot-scope="scope">
-                      <span v-if="scope.row.timeRangesText">{{ scope.row.timeRangesText }}</span>
-                      <span v-else-if="scope.row.beginTime || scope.row.endTime">
-                        {{ scope.row.beginTime || '-' }} ~ {{ scope.row.endTime || '-' }}
-                      </span>
-                      <span v-else class="simulator-page__hint">按当前时段</span>
-                    </template>
-                  </el-table-column>
-                </el-table>
-                <div v-if="billModel.feePeriods && billModel.feePeriods.length" class="simulator-billing-periods">
-                  <el-tag
-                    v-for="(period, idx) in billModel.feePeriods"
-                    :key="idx"
-                    size="mini"
-                    :type="period.current ? 'warning' : 'info'"
+
+                <template v-if="billModel">
+                  <div class="tariff-overview">
+                    <div class="tariff-overview__main">
+                      <span>当前执行单价</span>
+                      <div>
+                        <b>{{ formatNumber(billModel.currentUnitPrice, 4) }}</b>
+                        <em>元/kWh</em>
+                      </div>
+                    </div>
+                    <div class="tariff-overview__meta">
+                      <div>
+                        <span>当前时段</span>
+                        <el-tag type="warning" size="mini" effect="dark">{{ billModel.currentPeriodName }}</el-tag>
+                      </div>
+                      <div>
+                        <span>计损比例</span>
+                        <b>{{ billModel.lossRatio == null ? 0 : billModel.lossRatio }}%</b>
+                      </div>
+                      <div>
+                        <span>收费时段</span>
+                        <b>{{ billModel.feePeriods ? billModel.feePeriods.length : 0 }} 段</b>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="tariff-grid">
+                    <div
+                      v-for="period in (billModel.periods || [])"
+                      :key="'tariff-' + period.flag"
+                      class="tariff-card"
+                      :class="{ 'is-current': period.current }"
+                    >
+                      <div class="tariff-card__head">
+                        <span class="tariff-card__badge" :class="'is-flag-' + period.flag">{{ period.name }}</span>
+                        <el-tag v-if="period.current" size="mini" type="warning" effect="dark">当前</el-tag>
+                      </div>
+                      <div class="tariff-card__price">
+                        {{ formatNumber(period.totalPrice, 4) }}<small>元/kWh</small>
+                      </div>
+                      <div class="tariff-card__split">
+                        <span>电费 {{ formatNumber(period.elecPrice, 4) }}</span>
+                        <span>服务费 {{ formatNumber(period.servicePrice, 4) }}</span>
+                      </div>
+                      <div
+                        class="tariff-card__time"
+                        :title="period.timeRangesText || (period.beginTime ? period.beginTime + '-' + period.endTime : '按当前时段')"
+                      >
+                        <i class="el-icon-time" />
+                        {{ period.timeRangesText || (period.beginTime ? period.beginTime + '-' + period.endTime : '按当前时段') }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div v-if="billModel.feePeriods && billModel.feePeriods.length" class="tariff-schedule">
+                    <span class="tariff-schedule__label">收费时段</span>
+                    <div class="tariff-schedule__chips">
+                      <el-tag
+                        v-for="(period, idx) in billModel.feePeriods"
+                        :key="'fee-period-' + idx"
+                        size="mini"
+                        :type="period.current ? 'warning' : 'info'"
+                        :effect="period.current ? 'dark' : 'plain'"
+                      >
+                        {{ period.name }} · {{ period.beginTime }}-{{ period.endTime }}
+                        <template v-if="period.current">（当前）</template>
+                      </el-tag>
+                    </div>
+                  </div>
+                </template>
+                <div v-else class="billing-empty">
+                  <i class="el-icon-coin" />
+                  <div class="billing-empty__text">
+                    <b>尚未获取计费模型 0x0A</b>
+                    <p>连接后将自动校验模型（0x05→0x0A），当前暂按连接设置中的模拟单价计费</p>
+                  </div>
+                  <el-button size="mini" plain :loading="statusLoading" @click="refreshBillingStatus">刷新状态</el-button>
+                </div>
+              </div>
+
+              <!-- 最近交易记录 -->
+              <div class="billing-card">
+                <div class="billing-card__head">
+                  <div class="billing-card__title">
+                    <span class="billing-card__icon is-green"><i class="el-icon-document-checked" /></span>
+                    <div>
+                      <b>最近交易记录</b>
+                      <span>0x3B 上报 / 0x40 平台确认，最多展示最近 10 笔</span>
+                    </div>
+                  </div>
+                  <div class="billing-card__actions">
+                    <span v-if="transactionStatuses.length" class="billing-card__count">{{ transactionStatuses.length }} 笔</span>
+                    <el-button size="mini" icon="el-icon-refresh" :loading="statusLoading" @click="refreshBillingStatus">刷新</el-button>
+                  </div>
+                </div>
+
+                <div v-if="transactionStatuses.length" class="tx-list">
+                  <div
+                    v-for="item in transactionStatuses"
+                    :key="'tx-' + item.orderCode"
+                    class="tx-item"
+                    :class="'is-' + (item.status || 'pending')"
                   >
-                    {{ period.beginTime }}-{{ period.endTime }} {{ period.name }}
-                  </el-tag>
+                    <div class="tx-item__top">
+                      <div class="tx-item__order">
+                        <span class="tx-item__dot" />
+                        <span class="tx-item__code" :title="item.orderCode">{{ item.orderCode }}</span>
+                      </div>
+                      <div class="tx-item__status">
+                        <el-tag
+                          size="mini"
+                          :type="txStatusTagType(item.status)"
+                          :effect="item.status === 'failed' ? 'dark' : 'plain'"
+                        >
+                          {{ txStatusLabel(item.status) }}
+                        </el-tag>
+                        <span v-if="item.status === 'retrying' || item.status === 'failed'" class="tx-item__retry">
+                          重试 {{ item.retryCount || 0 }}/{{ item.maxRetries || 0 }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="tx-item__grid">
+                      <div>
+                        <span>归集时段</span>
+                        <b class="tx-item__period">{{ item.periodName || '-' }}</b>
+                      </div>
+                      <div>
+                        <span>电量</span>
+                        <b>{{ formatNumber(item.periodEle || item.totalEle, 4) }} kWh</b>
+                      </div>
+                      <div>
+                        <span>金额</span>
+                        <b>{{ formatNumber(item.periodMoney || item.money, 4) }} 元</b>
+                      </div>
+                      <div class="tx-item__cause">
+                        <span>停止原因</span>
+                        <b :title="stopCauseText(item.causeHex)">{{ stopCauseText(item.causeHex) }}</b>
+                      </div>
+                    </div>
+                    <div class="tx-item__foot">
+                      <span><i class="el-icon-time" /> {{ formatTxTime(item.updatedAt) }}</span>
+                      <span v-if="item.status === 'retrying'">等待重发 0x3B…</span>
+                      <span v-else-if="item.status === 'confirmed'">0x40 已确认</span>
+                      <span v-else-if="item.status === 'failed'">
+                        {{ item.result != null ? '0x40 result=' + item.result : '重试耗尽或连接中断' }}
+                      </span>
+                      <span v-else>等待 0x40 确认</span>
+                    </div>
+                  </div>
                 </div>
-              </template>
-              <el-alert v-else type="info" :closable="false" show-icon title="尚未获取计费模型 0x0A，暂按配置单价计费" />
+                <div v-else class="billing-empty billing-empty--compact">
+                  <i class="el-icon-document" />
+                  <div class="billing-empty__text">
+                    <b>暂无交易记录</b>
+                    <p>完成一次模拟充电并停止后，这里展示 0x3B / 0x40 状态与时段归集结果</p>
+                  </div>
+                </div>
+              </div>
 
-              <div class="simulator-section-title">最近交易记录（0x3B / 0x40）</div>
-              <el-table :data="transactionStatuses" size="mini" border style="width: 100%" empty-text="暂无交易记录，完成一次模拟充电后展示">
-                <el-table-column label="订单号 / 时间" min-width="170">
-                  <template slot-scope="scope">
-                    <div class="simulator-tx-order" :title="scope.row.orderCode">{{ scope.row.orderCode }}</div>
-                    <div class="simulator-tx-time">{{ formatTxTime(scope.row.updatedAt) }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="状态" width="80" align="center">
-                  <template slot-scope="scope">
-                    <el-tag size="mini" :type="txStatusTagType(scope.row.status)">{{ txStatusLabel(scope.row.status) }}</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="重试" width="64" align="center">
-                  <template slot-scope="scope">{{ scope.row.retryCount || 0 }}/{{ scope.row.maxRetries || 0 }}</template>
-                </el-table-column>
-                <el-table-column label="归集" width="64" align="center">
-                  <template slot-scope="scope">{{ scope.row.periodName || '-' }}</template>
-                </el-table-column>
-                <el-table-column label="电量 / 金额" min-width="116" align="right">
-                  <template slot-scope="scope">
-                    <div>{{ formatNumber(scope.row.periodEle || scope.row.totalEle, 4) }} kWh</div>
-                    <div class="simulator-tx-money">{{ formatNumber(scope.row.periodMoney || scope.row.money, 4) }} 元</div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="停止原因" min-width="118" show-overflow-tooltip>
-                  <template slot-scope="scope">{{ stopCauseText(scope.row.causeHex) }}</template>
-                </el-table-column>
-              </el-table>
+              <!-- 异常场景 -->
+              <div class="billing-card">
+                <div class="billing-card__head">
+                  <div class="billing-card__title">
+                    <span class="billing-card__icon is-orange"><i class="el-icon-warning-outline" /></span>
+                    <div>
+                      <b>异常场景模拟</b>
+                      <span>一键触发启动失败、错误上报、结算拒绝与断链重连</span>
+                    </div>
+                  </div>
+                  <div class="scenario-target">
+                    <span>目标枪</span>
+                    <el-select v-model="scenarioPort" size="mini" style="width: 100px">
+                      <el-option
+                        v-for="gun in guns"
+                        :key="'scenario-' + gun.gunNumber"
+                        :label="'枪' + gun.gunNumber"
+                        :value="gun.gunNumber"
+                      />
+                    </el-select>
+                    <el-tag v-if="!connected" size="mini" type="info" effect="plain">未连接</el-tag>
+                  </div>
+                </div>
 
-              <div class="simulator-section-title">异常场景模拟</div>
-              <div class="simulator-scenario-toolbar">
-                <span>目标枪：</span>
-                <el-select v-model="scenarioPort" size="mini" style="width: 110px">
-                  <el-option
-                    v-for="gun in guns"
-                    :key="'scenario-' + gun.gunNumber"
-                    :label="'枪' + gun.gunNumber"
-                    :value="gun.gunNumber"
-                  />
-                </el-select>
-                <span class="simulator-page__hint">先连接模拟桩后触发；测试卡需已执行 e2e 种子 SQL（仅本地/测试库）</span>
+                <div class="scenario-grid">
+                  <div class="scenario-group">
+                    <div class="scenario-group__head">
+                      <span><i class="el-icon-bank-card" /> 启动失败原因码</span>
+                      <em>刷卡 0x31→0x32</em>
+                    </div>
+                    <div class="scenario-actions">
+                      <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00099')">
+                        <span>不存在卡</span><small>原因 1 · 账户不存在</small>
+                      </el-button>
+                      <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00002')">
+                        <span>冻结卡</span><small>原因 2 · 账户冻结</small>
+                      </el-button>
+                      <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00003')">
+                        <span>余额不足卡</span><small>原因 3 · 余额不足</small>
+                      </el-button>
+                      <el-button size="mini" :loading="savingDevice" @click="toggleScenarioDeviceStop">
+                        <span>{{ Number(chargePointStatus) === 1 ? '恢复设备可用' : '设为桩停用' }}</span>
+                        <small>原因 5 · 桩停用</small>
+                      </el-button>
+                    </div>
+                  </div>
+
+                  <div class="scenario-group">
+                    <div class="scenario-group__head">
+                      <span><i class="el-icon-lightning" /> 充电与结算异常</span>
+                      <em>需先连接</em>
+                    </div>
+                    <div class="scenario-actions">
+                      <el-button
+                        size="mini"
+                        type="warning"
+                        plain
+                        :loading="scenarioLoading"
+                        :disabled="!connected"
+                        @click="runScenarioControl('reportError')"
+                      >
+                        <span>上报 0x1B 错误</span><small>设备上行错误报文</small>
+                      </el-button>
+                      <el-button
+                        size="mini"
+                        type="warning"
+                        plain
+                        :loading="scenarioLoading"
+                        :disabled="!connected"
+                        @click="runScenarioControl('simulateTxReject')"
+                      >
+                        <span>0x40 拒绝并重试</span><small>最近一笔交易重发 0x3B</small>
+                      </el-button>
+                      <el-button
+                        size="mini"
+                        type="danger"
+                        plain
+                        :loading="scenarioLoading"
+                        :disabled="!connected"
+                        @click="runScenarioControl('simulateDisconnect')"
+                      >
+                        <span>断链并自动重连</span><small>关闭 TCP 后自动重连</small>
+                      </el-button>
+                    </div>
+                  </div>
+
+                  <div class="scenario-group scenario-group--wide">
+                    <div class="scenario-group__head">
+                      <span><i class="el-icon-connection" /> 远程启机 0x33 失败原因</span>
+                      <em>下一次 startPort 生效一次</em>
+                    </div>
+                    <div class="scenario-remote">
+                      <el-select v-model="scenarioRemoteFailCause" size="mini" style="width: 190px">
+                        <el-option label="01 设备编号不匹配" value="01" />
+                        <el-option label="02 枪已在充电" value="02" />
+                        <el-option label="03 设备故障" value="03" />
+                        <el-option label="04 设备离线/不可用" value="04" />
+                        <el-option label="05 未插枪" value="05" />
+                      </el-select>
+                      <el-button
+                        size="mini"
+                        type="primary"
+                        plain
+                        :loading="scenarioLoading"
+                        :disabled="!connected"
+                        @click="runScenarioControl('setNextRemoteStartFailCause', { cause: scenarioRemoteFailCause })"
+                      >
+                        设置下一次远程启机失败
+                      </el-button>
+                      <span class="simulator-page__hint">平台远程启机时设备回复 0x33 失败原因码</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="scenario-tip">
+                  <i class="el-icon-info" />
+                  <span>测试卡由本地/测试库种子 SQL 准备；0x40 拒绝针对最近一笔交易按策略重发；断链会触发自动重连；桩停用更新设备状态，验证后请恢复可用。</span>
+                </div>
               </div>
-              <div class="simulator-scenario-group">
-                <span class="simulator-scenario-group__label">启动失败原因码（刷卡 0x31→0x32）</span>
-                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00099')">
-                  不存在卡（原因1）
-                </el-button>
-                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00002')">
-                  冻结卡（原因2）
-                </el-button>
-                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00003')">
-                  余额不足卡（原因3）
-                </el-button>
-                <el-button size="mini" :loading="savingDevice" @click="toggleScenarioDeviceStop">
-                  {{ Number(chargePointStatus) === 1 ? '恢复设备可用（原因5）' : '设为桩停用（原因5）' }}
-                </el-button>
-              </div>
-              <div class="simulator-scenario-group">
-                <span class="simulator-scenario-group__label">充电与结算异常</span>
-                <el-button size="mini" type="warning" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('reportError')">
-                  上报 0x1B 错误
-                </el-button>
-                <el-button size="mini" type="warning" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('simulateTxReject')">
-                  模拟 0x40 拒绝并重试
-                </el-button>
-                <el-button size="mini" type="danger" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('simulateDisconnect')">
-                  模拟断链并自动重连
-                </el-button>
-              </div>
-              <div class="simulator-scenario-group">
-                <span class="simulator-scenario-group__label">远程启机 0x33 失败原因</span>
-                <el-select v-model="scenarioRemoteFailCause" size="mini" style="width: 150px">
-                  <el-option label="01 设备编号不匹配" value="01" />
-                  <el-option label="02 枪已在充电" value="02" />
-                  <el-option label="03 设备故障" value="03" />
-                  <el-option label="04 设备离线/不可用" value="04" />
-                  <el-option label="05 未插枪" value="05" />
-                </el-select>
-                <el-button
-                  size="mini"
-                  type="primary"
-                  plain
-                  :loading="scenarioLoading"
-                  :disabled="!connected"
-                  @click="runScenarioControl('setNextRemoteStartFailCause', { cause: scenarioRemoteFailCause })"
-                >
-                  设置下一次远程启机失败
-                </el-button>
-                <span class="simulator-page__hint">设置后下一次平台远程启机（startPort）返回 0x33 失败原因，只生效一次</span>
-              </div>
-              <div class="simulator-page__hint">
-                说明：0x40 拒绝针对最近一笔交易记录重发 0x3B（按重试策略多次重试）；断链会关闭当前 TCP 连接并触发自动重连；桩停用通过设备状态更新实现，验证后请恢复。
-              </div>
-            </el-card>
+            </div>
           </el-tab-pane>
         </el-tabs>
       </el-col>
@@ -1911,6 +2055,35 @@ export default {
         this.savingDevice = false
       })
     },
+    refreshBillingStatus() {
+      const code = this.deviceCode()
+      if (!DEVICE_CODE_REGEX.test(code)) {
+        this.$message.error('设备号必须为 14 位数字')
+        return
+      }
+      if (this.statusLoading) {
+        return
+      }
+      this.statusLoading = true
+      connectStatus(code).then(res => {
+        if (this.deviceCode() !== code) {
+          return
+        }
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '刷新状态失败')
+          return
+        }
+        this.applyStatusData(res.data)
+      }).catch(() => {
+        if (this.deviceCode() === code) {
+          this.$message.error('刷新状态失败')
+        }
+      }).finally(() => {
+        if (this.deviceCode() === code) {
+          this.statusLoading = false
+        }
+      })
+    },
     txStatusLabel(status) {
       const map = {
         pending: '待确认',
@@ -2239,81 +2412,6 @@ export default {
   ::v-deep .el-tabs__item.is-active {
     color: #409eff;
     font-weight: 600;
-  }
-}
-.simulator-section-title {
-  margin: 18px 0 10px;
-  padding-left: 8px;
-  border-left: 3px solid #409eff;
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-  line-height: 1.4;
-  &:first-child {
-    margin-top: 0;
-  }
-}
-.simulator-billing-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: #606266;
-  b {
-    color: #e6a23c;
-  }
-}
-.simulator-billing-periods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.simulator-tx-order {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  color: #303133;
-}
-.simulator-tx-time {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #909399;
-}
-.simulator-tx-money {
-  font-size: 11px;
-  color: #909399;
-}
-.simulator-scenario-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: #606266;
-}
-.simulator-scenario-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 10px 12px;
-  background: #fafbfc;
-  border: 1px solid #f0f2f5;
-  border-radius: 6px;
-  &__label {
-    min-width: 190px;
-    font-size: 12px;
-    color: #606266;
-    font-weight: 500;
-  }
-  ::v-deep .el-button + .el-button {
-    margin-left: 0;
   }
 }
 .config-card {
@@ -2788,6 +2886,553 @@ export default {
   margin-top: 12px;
 }
 
+.billing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.billing-card {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+  }
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    b {
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+      line-height: 1.4;
+    }
+    > div > span {
+      font-size: 12px;
+      color: #909399;
+      line-height: 1.4;
+    }
+  }
+  &__icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    font-size: 17px;
+    &.is-blue {
+      background: #ecf5ff;
+      color: #409eff;
+    }
+    &.is-green {
+      background: #f0f9eb;
+      color: #67c23a;
+    }
+    &.is-orange {
+      background: #fdf6ec;
+      color: #e6a23c;
+    }
+  }
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  &__count {
+    font-size: 12px;
+    color: #909399;
+  }
+}
+.tariff-overview {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  &__main {
+    flex: 1 1 190px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, #ecf5ff 0%, #f4f9ff 100%);
+    border: 1px solid #d9ecff;
+    border-radius: 8px;
+    span {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: #606266;
+    }
+    div {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    b {
+      font-size: 24px;
+      line-height: 1.1;
+      font-weight: 600;
+      color: #409eff;
+      font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    em {
+      font-style: normal;
+      font-size: 12px;
+      color: #909399;
+    }
+  }
+  &__meta {
+    flex: 1 1 180px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    > div {
+      padding: 8px 10px;
+      background: #f8f9fb;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    span {
+      font-size: 11px;
+      color: #909399;
+    }
+    b {
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+    }
+  }
+}
+.tariff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 10px;
+}
+.tariff-card {
+  padding: 10px 12px;
+  background: #fafbfc;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &.is-current {
+    background: #fffaf2;
+    border-color: #f3c26b;
+    box-shadow: 0 2px 10px rgba(230, 162, 60, 0.13);
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  &__badge {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #303133;
+    background: #e4e7ed;
+    &.is-flag-0 {
+      color: #c45656;
+      background: #fef0f0;
+    }
+    &.is-flag-1 {
+      color: #b87a15;
+      background: #fdf6ec;
+    }
+    &.is-flag-2 {
+      color: #2f6fb3;
+      background: #ecf5ff;
+    }
+    &.is-flag-3 {
+      color: #529b2e;
+      background: #f0f9eb;
+    }
+  }
+  &__price {
+    font-size: 18px;
+    font-weight: 600;
+    color: #303133;
+    line-height: 1.25;
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    small {
+      margin-left: 3px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #909399;
+    }
+  }
+  &__split {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #606266;
+  }
+  &__time {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #ebeef5;
+    font-size: 11px;
+    color: #606266;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+.tariff-schedule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f8f9fb;
+  border-radius: 6px;
+  &__label {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #909399;
+    line-height: 22px;
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    ::v-deep .el-tag {
+      margin: 0;
+    }
+  }
+}
+.billing-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  background: #f8f9fb;
+  border: 1px dashed #dcdfe6;
+  border-radius: 8px;
+  color: #909399;
+  > i {
+    font-size: 26px;
+    color: #c0c4cc;
+  }
+  &__text {
+    flex: 1;
+    min-width: 0;
+    b {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 13px;
+      color: #606266;
+    }
+    p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #909399;
+    }
+  }
+  &--compact {
+    padding: 14px;
+  }
+}
+.tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #c0c4cc;
+    border-radius: 3px;
+  }
+}
+.tx-item {
+  padding: 10px 12px;
+  background: #fafbfc;
+  border: 1px solid #ebeef5;
+  border-left: 3px solid #c0c4cc;
+  border-radius: 6px;
+  transition: box-shadow 0.15s;
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+  &.is-confirmed {
+    border-left-color: #67c23a;
+  }
+  &.is-retrying {
+    background: #fffbf2;
+    border-left-color: #e6a23c;
+  }
+  &.is-pending {
+    border-left-color: #909399;
+  }
+  &.is-failed {
+    background: #fef7f7;
+    border-left-color: #f56c6c;
+  }
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  &__order {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  &__dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #909399;
+  }
+  &.is-confirmed &__dot {
+    background: #67c23a;
+  }
+  &.is-retrying &__dot {
+    background: #e6a23c;
+  }
+  &.is-failed &__dot {
+    background: #f56c6c;
+  }
+  &__code {
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #303133;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  &__retry {
+    font-size: 11px;
+    color: #e6a23c;
+  }
+  &__grid {
+    display: grid;
+    grid-template-columns: 64px 1fr 1fr 1.4fr;
+    gap: 8px;
+    margin-top: 8px;
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    span {
+      font-size: 11px;
+      color: #606266;
+    }
+    b {
+      font-size: 12px;
+      font-weight: 600;
+      color: #303133;
+      font-family: SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  &__period {
+    color: #409eff !important;
+  }
+  &__cause b {
+    color: #606266;
+    font-family: inherit;
+    font-weight: 500;
+  }
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #ebeef5;
+    font-size: 11px;
+    color: #606266;
+    i {
+      margin-right: 2px;
+    }
+  }
+}
+.scenario-target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #606266;
+}
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.scenario-group {
+  padding: 10px 12px;
+  background: #f8f9fb;
+  border: 1px solid #f0f2f5;
+  border-radius: 8px;
+  &--wide {
+    grid-column: 1 / -1;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #303133;
+      i {
+        color: #e6a23c;
+      }
+    }
+    em {
+      font-style: normal;
+      font-size: 11px;
+      color: #909399;
+    }
+  }
+}
+.scenario-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 6px;
+  ::v-deep .el-button {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    padding: 7px 10px;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: left;
+    > span {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    small {
+      font-size: 11px;
+      font-weight: 400;
+      color: #606266;
+    }
+  }
+}
+.scenario-remote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scenario-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f4f9ff;
+  border-radius: 6px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.55;
+  i {
+    margin-top: 2px;
+    color: #409eff;
+  }
+}
+@media (max-width: 768px) {
+  .billing-card {
+    padding: 12px;
+  }
+  .tariff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tx-item__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenario-grid {
+    grid-template-columns: 1fr;
+  }
+  .scenario-remote {
+    ::v-deep .el-select,
+    ::v-deep .el-button {
+      width: 100% !important;
+    }
+  }
+  .scenario-target {
+    width: 100%;
+    ::v-deep .el-select {
+      flex: 1;
+      width: auto !important;
+    }
+  }
+  .billing-empty {
+    flex-wrap: wrap;
+    ::v-deep .el-button {
+      width: 100%;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .simulator-statusbar {
     position: static;
@@ -2819,11 +3464,6 @@ export default {
     ::v-deep .el-form-item__content {
       margin-left: 0 !important;
     }
-    ::v-deep .simulator-scenario-group__label,
-    ::v-deep .simulator-scenario-toolbar .el-select {
-      width: 100% !important;
-      min-width: 0;
-    }
     ::v-deep .el-row .el-col-12 {
       width: 100%;
       max-width: 100%;
@@ -2833,9 +3473,6 @@ export default {
         margin-top: 0 !important;
       }
     }
-  }
-  .simulator-scenario-group__label {
-    min-width: 0;
   }
   .telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
