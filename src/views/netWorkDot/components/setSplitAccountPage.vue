@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-block;">
 		<el-button type="primary" @click="showformData()" size="mini"
-			v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')">
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save'))">
       设置分成
 		</el-button>
 		<!-- 编辑 -->

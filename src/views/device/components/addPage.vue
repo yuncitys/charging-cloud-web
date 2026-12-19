@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-flex; align-items: center;">
 		<el-button type="primary" size="medium" class="filter-item" @click="onShowDevice"
-			v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneAdd')">新增设备
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneAdd'))">新增设备
 		</el-button>
 		<el-dialog :visible.sync="showDevice" title="新增设备" @close="showDevice = false" :append-to-body="true">
 			<el-form ref="addDeviceData" :model="addDeviceData" :rules="formDeviceRules" label-position="left"

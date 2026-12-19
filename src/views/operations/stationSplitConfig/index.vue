@@ -21,7 +21,7 @@
         </el-form-item>
         <el-form-item>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
             type="primary"
             icon="el-icon-setting"
             @click="onBatchSet"
@@ -75,7 +75,7 @@
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template v-slot="{ row }">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save'))"
               size="mini"
               type="primary"
               icon="el-icon-edit"
@@ -187,7 +187,7 @@
         <div class="split-drawer-footer">
           <el-button @click="editDrawer.visible = false">取消</el-button>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save') || btnAuthen.permsVerifAuthention(':web:splitAccount:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save')) || btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
             type="primary"
             :loading="splitSaving"
             @click="onDrawerSubmit"

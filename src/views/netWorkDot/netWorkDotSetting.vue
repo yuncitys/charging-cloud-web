@@ -4,9 +4,9 @@
       <div slot="header" class="clearfix">
         <span>站点设置</span>
         <div style="float: right;">
-          <el-button v-if="activeTab === 'detail' && !isEditing && btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')" size="mini" type="primary" @click="startEdit" >编辑</el-button>
+          <el-button v-if="activeTab === 'detail' && !isEditing && btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))" size="mini" type="primary" @click="startEdit" >编辑</el-button>
           <el-button v-if="activeTab === 'detail' && isEditing" size="mini" @click="cancelEdit">取消</el-button>
-          <el-button v-if="activeTab === 'detail' && isEditing && btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')" size="mini" type="primary" :loading="detailSaving" @click="saveStation">保存</el-button>
+          <el-button v-if="activeTab === 'detail' && isEditing && btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))" size="mini" type="primary" :loading="detailSaving" @click="saveStation">保存</el-button>
           <el-button size="mini" type="primary" @click="$router.back()">返回</el-button>
         </div>
       </div>
@@ -385,7 +385,7 @@
             <div style="float: right;">
               <el-tag :type="commissionExists ? 'success' : 'info'" style="margin-right: 10px;">{{ commissionExists ? $dict.formatFeeCollectFlag(commission.collectFlag) : '未配置' }}</el-tag>
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
                 size="mini"
                 type="primary"
                 @click="openCommissionEdit"
@@ -439,7 +439,7 @@
                 {{ channelFeeExists ? $dict.formatFeeCollectFlag(channelFee.collectFlag) : '未配置' }}
               </el-tag>
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
                 size="mini"
                 type="primary"
                 @click="openChannelFeeEdit"
@@ -485,7 +485,7 @@
             <span>分账设置</span>
             <div style="float: right;">
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save'))"
                 size="mini"
                 type="primary"
                 :loading="splitSaving"
@@ -553,7 +553,7 @@
             <el-table-column label="操作" width="100" align="center">
               <template slot-scope="scope">
                 <el-button
-                  v-if="splitTableData.length > 1 && btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+                  v-if="splitTableData.length > 1 && btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save'))"
                   type="danger"
                   size="mini"
                   @click="removeSplitRow(scope.$index)"
@@ -564,7 +564,7 @@
 
           <div style="margin: 10px 0;">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:save'))"
               type="primary"
               @click="addSplitRow"
             >+ 新增分账方</el-button>
@@ -613,7 +613,7 @@
       <div slot="footer" class="dialog-footer">
         <el-button @click="editCommissionVisible = false">取消</el-button>
         <el-button
-          v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+          v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
           type="primary"
           :loading="commissionSaving"
           @click="saveCommissionRule"
@@ -637,7 +637,7 @@
       <div slot="footer" class="dialog-footer">
         <el-button @click="editChannelFeeVisible = false">取消</el-button>
         <el-button
-          v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+          v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
           type="primary"
           :loading="channelFeeSaving"
           @click="saveChannelFeeRule"
@@ -693,7 +693,11 @@ export default {
       station: {
         id: '',
         networkName: '',
-        ruleId: 1,
+        ruleId: [1, 2].includes(Number(this.$route && this.$route.query && this.$route.query.ruleId))
+          ? Number(this.$route.query.ruleId)
+          : [1, 2].includes(Number(this.$route && this.$route.meta && this.$route.meta.ruleId))
+            ? Number(this.$route.meta.ruleId)
+            : 1,
         networkAddress: '',
         networkLongitude: '',
         networkLatitude: '',

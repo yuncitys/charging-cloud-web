@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-block;">
 		<el-button type="primary" size="mini" @click="openDialog()" style="margin-left: 10px;"
-			v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:findDevicePowerDetails')">
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:findDevicePowerDetails'))">
       功率图
 		</el-button>
 		<!-- 功率图 -->

@@ -35,26 +35,26 @@
 
 			<div class="toolbar-actions">
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="batchUpdate"
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:batchAllocation')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchAllocation'))">
           			批量分配站点
 				</el-button>
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click='batchAddDevicePrice'
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:allCharge')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))">
           			批量设置收费标准
 				</el-button>
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click='onBatchSetPower'
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:batchSetPower')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))">
           			批量设置设备参数
 				</el-button>
 				<!--导出Excel  -->
 				<downExcel :queryData="listQuery" :exportKeys="exportKeys"/>
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="onSyncDeviceStatus"
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:syncStatus')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:syncStatus'))">
           			同步设备状态
 				</el-button>
 				<!--更新二维码-->
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="handleBatchSyncQRCode"
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:syncQR')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:syncQR'))">
           			同步二维码
 				</el-button>
 			</div>
@@ -180,11 +180,11 @@
 					<template slot-scope="scope">
 						<device-table-actions :show-more="hasDeviceMoreActions()">
 							<device-detail
-								v-if="btnAuthen.permsVerifAuthention(':device:deviceList:info')"
+								v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:info'))"
 								:row_data="scope.row"
 							/>
 							<el-button
-								v-if="btnAuthen.permsVerifAuthention(':device:deviceList:contrt')"
+								v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:contrt'))"
 								type="primary"
 								size="mini"
 								@click="toSetDevice(scope.row)"
@@ -193,31 +193,31 @@
 							</el-button>
 							<template slot="more">
 								<el-dropdown-item
-									v-if="btnAuthen.permsVerifAuthention(':device:deviceList:allocation')"
+									v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allocation'))"
 									@click.native="showallocation(scope.row)"
 								>
 									分配站点
 								</el-dropdown-item>
 								<el-dropdown-item
-									v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneCharge')"
+									v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneCharge'))"
 									@click.native="showonPriceType(scope.row)"
 								>
 									配置计费
 								</el-dropdown-item>
 								<el-dropdown-item
-									v-if="scope.row.operationState == 0 && btnAuthen.permsVerifAuthention(':device:deviceList:operationDevice')"
+									v-if="scope.row.operationState == 0 && btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:operationDevice'))"
 									@click.native="onOperationDevice(scope.row.id, 1)"
 								>
 									停用设备
 								</el-dropdown-item>
 								<el-dropdown-item
-									v-if="scope.row.operationState == 1 && btnAuthen.permsVerifAuthention(':device:deviceList:operationDevice')"
+									v-if="scope.row.operationState == 1 && btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:operationDevice'))"
 									@click.native="onOperationDevice(scope.row.id, 0)"
 								>
 									启用设备
 								</el-dropdown-item>
 								<el-dropdown-item
-									v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneDelete')"
+									v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneDelete'))"
 									@click.native="del(scope.row.id)"
 								>
 									删除设备
@@ -225,10 +225,10 @@
 								<el-dropdown-item @click.native="showWXQrcode(scope.row)">
 									查看二维码
 								</el-dropdown-item>
-								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(':device:qr:binding')">
-									<deviceBind :deviceId="scope.row.id" :deviceCode="scope.row.deviceCode" />
+								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:qr:binding'))">
+									<deviceBind :deviceId="scope.row.id" :deviceCode="scope.row.deviceCode" :rule-id="activeName" />
 								</el-dropdown-item>
-								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneEdit')">
+								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneEdit'))">
 									<editDeviceType :row_data="scope.row" @getLists="getLists" />
 								</el-dropdown-item>
 								<el-dropdown-item @click.native="upDownRecord(scope.row)">

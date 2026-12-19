@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-block;">
 		<el-button type="primary" @click="showformData()" size="mini"
-			v-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')">编辑
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))">编辑
 		</el-button>
 		<!-- 编辑 -->
 		<el-dialog :visible.sync="showEdit" title="编辑充电站" @close="showEdit = false" :append-to-body="true" width="60%">

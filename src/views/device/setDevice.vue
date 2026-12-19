@@ -91,7 +91,7 @@
 													size="small"
 													icon="el-icon-video-play"
 													@click="onopenOnePort"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:openPort')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:openPort', 1))"
 												>启动端口</el-button>
 												<el-button
 													type="warning"
@@ -99,7 +99,7 @@
 													plain
 													icon="el-icon-video-pause"
 													@click="onclosePort"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:closePort')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:closePort', 1))"
 												>停止端口</el-button>
 											</div>
 										</div>
@@ -110,18 +110,18 @@
 													size="small"
 													icon="el-icon-connection"
 													@click="onReadDevice"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:query')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 1))"
 												>查询网络</el-button>
 												<el-button
 													size="small"
 													icon="el-icon-refresh-right"
 													@click="onRestartDevice"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:restart')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:restart', 1))"
 												>重启设备</el-button>
 												<el-dropdown
 													size="small"
 													@command="handleCommand"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:query')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 1))"
 												>
 													<el-button size="small" icon="el-icon-setting">
 														查询设备参数<i class="el-icon-arrow-down el-icon--right" />

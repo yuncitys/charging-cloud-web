@@ -2,7 +2,7 @@
 	<div style="display: inline-flex; align-items: center;">
 		<el-button type="primary" size="medium" class="filter-item" @click="downloadDevice"
 			:loading="downloadLoading" icon="el-icon-download"
-			v-if="btnAuthen.permsVerifAuthention(':device:deviceList:download')">导出Excel
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:download'))">导出Excel
 		</el-button>
 
 		<downloadProgress ref="downloadProgress" />

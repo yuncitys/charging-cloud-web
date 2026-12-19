@@ -426,7 +426,7 @@ export default {
       return this.orderInfo.ruleId === RULE_CAR
     },
     canViewCharts() {
-      return this.btnAuthen && this.btnAuthen.permsVerifAuthention(':sys:orderInfo:findDevicePowerDetails')
+      return this.btnAuthen && this.btnAuthen.permsVerifAuthention(this.rulePerm(':sys:orderInfo:findDevicePowerDetails'))
     },
     settlementInfo() {
       return this.orderInfo && this.orderInfo.settlementInfo ? this.orderInfo.settlementInfo : null

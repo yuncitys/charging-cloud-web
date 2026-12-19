@@ -13,6 +13,7 @@ describe('menuPerms', () => {
     expect(validate(null)).toBeNull()
     expect(validate(undefined)).toBeNull()
     expect(validate(':permission:menu:add')).toBeNull()
+    expect(validate(':device:bike:qr:binding')).toBeNull()
     expect(validate(':device:qr:binding')).toBeNull()
     expect(validate(':ops:faultMonitor:page')).toBeNull()
     expect(validate(':user:menu')).toBeNull()

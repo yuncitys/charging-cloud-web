@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-flex; align-items: center;">
 		<el-button type="primary" size="medium" class="filter-item"
-			icon="el-icon-upload2" @click="onShowDevice" v-if="btnAuthen.permsVerifAuthention(':device:deviceList:allAdd')">
+			icon="el-icon-upload2" @click="onShowDevice" v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allAdd'))">
 			批量导入设备
 		</el-button>
 		<el-dialog :visible.sync="showDevice" title="批量导入设备" @close="closeDialog()" :append-to-body="true">

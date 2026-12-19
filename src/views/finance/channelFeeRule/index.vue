@@ -20,7 +20,7 @@
         </el-form-item>
         <el-form-item>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:batchSave'))"
             type="primary"
             icon="el-icon-setting"
             @click="onBatchSet"
@@ -67,7 +67,7 @@
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template v-slot="{row}">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
               size="mini"
               type="primary"
               icon="el-icon-edit"
@@ -126,7 +126,7 @@
           </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
               type="primary"
               @click="onEditSubmit"
             >
@@ -162,7 +162,7 @@
           </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:batchSave')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:batchSave'))"
               type="primary"
               @click="onBatchSubmit"
             >

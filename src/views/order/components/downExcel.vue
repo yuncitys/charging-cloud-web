@@ -2,7 +2,7 @@
 	<div style="display: inline-block;">
 		<el-button :size="size" style="margin-right: 20px ;" type="primary" class="filter-item" @click="downloadOrder"
 			:loading="downloadLoading" icon="el-icon-download"
-			v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:export')">导出Excel
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:export'))">导出Excel
 		</el-button>
 
     	<downloadProgress ref="downloadProgress" />

@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-block;">
 		<el-button style="margin-right: 20px ;" type="primary" @click="onshowAdd" class="filter-item"
-			v-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:add')">
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:add', $route.query.ruleId || $route.meta.ruleId))">
       		新增充电站
 		</el-button>
 
