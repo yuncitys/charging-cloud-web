@@ -38,6 +38,215 @@ export const YKC_COMMAND_NAMES = Object.freeze({
 })
 
 /**
+ * 模拟器默认参数模板（前端预置，可一键填入或应用保存）
+ */
+export const SIMULATOR_CONFIG_TEMPLATES = Object.freeze([
+  {
+    value: 'demo',
+    label: '推荐演示（7kW 直流）',
+    description: '7kW / 20kWh / 初始30% / 目标100% / 1元',
+    config: {
+      simulatedPowerWatts: 7000,
+      batteryCapacityKwh: 20,
+      initialSoc: 30,
+      targetSoc: 100,
+      unitPrice: 1.0
+    }
+  },
+  {
+    value: 'ac7',
+    label: '交流慢充 7kW',
+    description: '7kW / 20kWh / 初始30% / 目标100% / 0.8元',
+    config: {
+      simulatedPowerWatts: 7000,
+      batteryCapacityKwh: 20,
+      initialSoc: 30,
+      targetSoc: 100,
+      unitPrice: 0.8
+    }
+  },
+  {
+    value: 'dc60',
+    label: '直流快充 60kW',
+    description: '60kW / 80kWh / 初始20% / 目标90% / 1.2元',
+    config: {
+      simulatedPowerWatts: 60000,
+      batteryCapacityKwh: 80,
+      initialSoc: 20,
+      targetSoc: 90,
+      unitPrice: 1.2
+    }
+  },
+  {
+    value: 'dc120',
+    label: '直流超充 120kW',
+    description: '120kW / 100kWh / 初始30% / 目标80% / 1.5元',
+    config: {
+      simulatedPowerWatts: 120000,
+      batteryCapacityKwh: 100,
+      initialSoc: 30,
+      targetSoc: 80,
+      unitPrice: 1.5
+    }
+  }
+])
+
+export function getSimulatorConfigTemplate(value) {
+  const tpl = SIMULATOR_CONFIG_TEMPLATES.find(item => item.value === value)
+  return tpl ? { ...tpl.config } : null
+}
+
+/**
+ * 从 connectStatus 返回中提取可复制的模拟配置（优先已保存默认配置，其次当前会话参数）
+ */
+export function extractSimulatorConfigFromStatus(status) {
+  if (!status) {
+    return null
+  }
+  const saved = status.savedConfig
+  if (saved) {
+    return {
+      simulatedPowerWatts: Number(saved.simulatedPowerWatts),
+      batteryCapacityKwh: Number(saved.batteryCapacityKwh),
+      initialSoc: Number(saved.initialSoc),
+      targetSoc: Number(saved.targetSoc),
+      unitPrice: Number(saved.unitPrice)
+    }
+  }
+  if (status.simulatedPowerWatts !== undefined && status.simulatedPowerWatts !== null) {
+    const initialSoc = Number(status.initialSoc !== undefined && status.initialSoc !== null ? status.initialSoc : 30)
+    let targetSoc = Number(status.targetSoc !== undefined && status.targetSoc !== null ? status.targetSoc : 100)
+    if (!isNaN(initialSoc) && !isNaN(targetSoc) && targetSoc <= initialSoc) {
+      targetSoc = Math.min(100, initialSoc + 1)
+    }
+    return {
+      simulatedPowerWatts: Number(status.simulatedPowerWatts),
+      batteryCapacityKwh: Number(status.batteryCapacityKwh || 20),
+      initialSoc,
+      targetSoc,
+      unitPrice: Number(status.configuredUnitPrice !== undefined && status.configuredUnitPrice !== null
+        ? status.configuredUnitPrice
+        : (status.unitPrice !== undefined && status.unitPrice !== null ? status.unitPrice : 1))
+    }
+  }
+  return null
+}
+
+/**
+ * 批量连接场景：根据 connectStatus 返回拼装满足后端校验的连接参数
+ */
+export function buildConnectPayloadFromStatus(status, deviceCode) {
+  const data = status || {}
+  const config = extractSimulatorConfigFromStatus(data) || {
+    simulatedPowerWatts: 7000,
+    batteryCapacityKwh: 20,
+    initialSoc: 30,
+    targetSoc: 100,
+    unitPrice: 1.0
+  }
+  const model = data.chargePointModel !== undefined && data.chargePointModel !== null && String(data.chargePointModel).trim() !== ''
+    ? String(data.chargePointModel)
+    : '1'
+  const initialSoc = Number(config.initialSoc)
+  let targetSoc = Number(config.targetSoc)
+  if (isNaN(targetSoc) || targetSoc <= initialSoc) {
+    targetSoc = Math.min(100, initialSoc + 1)
+  }
+  return {
+    chargePointServer: String(data.chargePointServer || '127.0.0.1:5003').replace(/^tcp:\/\//i, ''),
+    chargePointId: String(deviceCode || data.chargePointId || '').trim(),
+    chargePointModel: model === '0' ? '0' : '1',
+    chargePointVersion: Number(data.chargePointVersion || 1.6),
+    firmwareVersion: String(data.firmwareVersion || 'J1.9M107').slice(0, 8),
+    chargePointAvailability: 'Operative',
+    chargePointStatus: data.chargePointStatus === undefined || data.chargePointStatus === null ? 0 : Number(data.chargePointStatus),
+    simulatedPowerWatts: Number(config.simulatedPowerWatts),
+    batteryCapacityKwh: Number(config.batteryCapacityKwh),
+    initialSoc,
+    targetSoc,
+    unitPrice: Number(config.unitPrice)
+  }
+}
+
+/**
+ * 把设备列表行与活跃会话合并成总览页展示行（含欠压/故障/充电汇总）
+ */
+export function buildSimulatorDeviceRow(device, session) {
+  const dev = device || {}
+  const s = session || null
+  const guns = s && Array.isArray(s.guns) ? s.guns : []
+  const chargingStates = s && Array.isArray(s.chargingStates) ? s.chargingStates : []
+  const faults = guns.filter(gun => gun && (
+    (gun.faultHex && String(gun.faultHex) !== '0000' && String(gun.faultHex) !== '') ||
+    Number(gun.status) === 3
+  ))
+  const chargingPorts = chargingStates
+    .filter(item => item && item.port !== undefined && item.port !== null)
+    .map(item => Number(item.port))
+    .sort((a, b) => a - b)
+  const connected = !!(s && s.connectStatus)
+  const reconnecting = !!(s && s.reconnecting)
+  let state = 'offline'
+  if (chargingStates.length > 0) {
+    state = 'charging'
+  } else if (faults.length > 0) {
+    state = 'fault'
+  } else if (reconnecting) {
+    state = 'reconnecting'
+  } else if (connected) {
+    state = 'connected'
+  }
+  return {
+    ...dev,
+    deviceCode: dev.deviceCode || (s && s.deviceCode) || '',
+    session: s,
+    connected,
+    loggedIn: !!(s && s.loggedIn),
+    reconnecting,
+    reconnectAttempt: (s && s.reconnectAttempt) || 0,
+    reconnectMaxAttempts: (s && s.reconnectMaxAttempts) || 0,
+    gunCount: guns.length || Number(dev.portCount || 0),
+    chargingStates,
+    chargingPorts,
+    chargingCount: chargingStates.length,
+    faultCount: faults.length,
+    faults,
+    faultText: faults.map(gun => '枪' + gun.gunNumber + ':' + (gun.faultHex && String(gun.faultHex) !== '0000' ? gun.faultHex : '故障')).join(' / '),
+    lastError: (s && s.lastError) || '',
+    simulatorEnabled: s && s.simulatorEnabled !== undefined && s.simulatorEnabled !== null ? !!s.simulatorEnabled : true,
+    simulatorDisabledReason: (s && s.simulatorDisabledReason) || '',
+    state
+  }
+}
+
+/**
+ * 按选中设备号从最新行数据映射选中行，避免轮询/刷新后仍持有旧行对象快照。
+ */
+export function resolveSimulatorSelectedRows(rows, selectedKeys) {
+  const keys = Array.isArray(selectedKeys) ? selectedKeys : []
+  const wanted = {}
+  keys.forEach(code => {
+    if (code !== null && code !== undefined && String(code).trim() !== '') {
+      wanted[String(code)] = true
+    }
+  })
+  return (Array.isArray(rows) ? rows : []).filter(row =>
+    row && row.deviceCode !== null && row.deviceCode !== undefined && wanted[String(row.deviceCode)])
+}
+
+/**
+ * 按最新行状态计算批量连接/断开目标。
+ */
+export function resolveSimulatorBatchTargets(rows, selectedKeys) {
+  const selected = resolveSimulatorSelectedRows(rows, selectedKeys)
+  return {
+    selectedRows: selected,
+    connectTargets: selected.filter(row => !row.connected && !row.reconnecting && !row.session && row.simulatorEnabled !== false),
+    disconnectTargets: selected.filter(row => row.connected || row.reconnecting || !!row.session)
+  }
+}
+
+/**
  * 按枪数重建枪列表，保留同枪号旧状态（设备类型切换后使用）
  * @param {number} count 枪数
  * @param {Array} existingGuns 当前枪列表
@@ -178,14 +387,84 @@ export function parseRemarksText(remarks) {
   return { name: '', text }
 }
 
+const ORDER_CODE_COMMANDS = ['13', '15', '17', '19', '23', '25', '32', '34', '3B', '40']
+
+/**
+ * 从日志内容提取订单号（云快充首字段为订单号的指令），用于按订单分组/筛选
+ */
+export function extractOrderCode(item) {
+  if (!item) {
+    return ''
+  }
+  let command = String(item.commandCode || '').toUpperCase()
+  let payload = ''
+  if (Number(item.type) === 1) {
+    const hex = String(item.commandContent || '').replace(/\s/g, '')
+    if (/^[0-9a-fA-F]+$/.test(hex) && hex.length >= 44) {
+      if (!command) {
+        command = hex.substr(10, 2).toUpperCase()
+      }
+      payload = hex.substr(12)
+    }
+  } else {
+    try {
+      const obj = JSON.parse(String(item.commandContent || ''))
+      if (obj) {
+        if (!command) {
+          command = String(obj.command || '').toUpperCase()
+        }
+        payload = String(obj.data || '')
+      }
+    } catch (e) {
+      return ''
+    }
+  }
+  if (ORDER_CODE_COMMANDS.indexOf(command) === -1 || payload.length < 32) {
+    return ''
+  }
+  const order = payload.substr(0, 32).toUpperCase()
+  if (!/^[0-9A-F]{32}$/.test(order) || /^0+$/.test(order)) {
+    return ''
+  }
+  return order
+}
+
+export function escapeHtml(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * 日志关键字高亮（转义 HTML，避免把日志内容当 HTML 执行）
+ */
+export function highlightHtml(value, keyword) {
+  const escaped = escapeHtml(value)
+  const kw = String(keyword || '').trim()
+  if (!kw) {
+    return escaped
+  }
+  const escapedKw = escapeHtml(kw)
+  const pattern = escapedKw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  try {
+    return escaped.replace(new RegExp(pattern, 'gi'), match => '<mark class="simulator-log__hl">' + match + '</mark>')
+  } catch (e) {
+    return escaped
+  }
+}
+
 export function filterLogs(logs, filters = {}) {
   const list = Array.isArray(logs) ? logs : []
   const direction = filters.direction || 'all'
   const command = filters.command ? String(filters.command).toUpperCase() : ''
   const keyword = filters.keyword ? String(filters.keyword).trim().toLowerCase() : ''
+  const orderCode = filters.orderCode ? String(filters.orderCode).trim().toUpperCase() : ''
   const timeStart = Array.isArray(filters.timeRange) && filters.timeRange[0] ? String(filters.timeRange[0]) : ''
   const timeEnd = Array.isArray(filters.timeRange) && filters.timeRange[1] ? String(filters.timeRange[1]) : ''
-  return list.filter(item => {
+  const filtered = list.filter(item => {
     if (!item) {
       return false
     }
@@ -196,6 +475,10 @@ export function filterLogs(logs, filters = {}) {
       return false
     }
     if (command && String(item.commandCode || '').toUpperCase() !== command) {
+      return false
+    }
+    const itemOrderCode = String(item.orderCode || extractOrderCode(item) || '').toUpperCase()
+    if (orderCode && itemOrderCode !== orderCode) {
       return false
     }
     if (timeStart && timeEnd) {
@@ -213,7 +496,8 @@ export function filterLogs(logs, filters = {}) {
         item.remarksText,
         item.remarksName,
         item.commandName,
-        item.commandCode
+        item.commandCode,
+        itemOrderCode
       ].filter(Boolean).join(' ').toLowerCase()
       if (haystack.indexOf(keyword) === -1) {
         return false
@@ -221,6 +505,23 @@ export function filterLogs(logs, filters = {}) {
     }
     return true
   })
+  if (!filters.groupByOrder) {
+    return filtered
+  }
+  // 按订单号分组排序：有订单的按订单号字典序聚在一起，无订单的放最后且保持原顺序
+  return filtered
+    .map((item, index) => ({
+      item,
+      index,
+      order: String(item.orderCode || extractOrderCode(item) || '').toUpperCase()
+    }))
+    .sort((a, b) => {
+      if (a.order && !b.order) return -1
+      if (!a.order && b.order) return 1
+      if (a.order && b.order && a.order !== b.order) return a.order < b.order ? -1 : 1
+      return a.index - b.index
+    })
+    .map(row => row.item)
 }
 
 export function formatLogLine(item) {
@@ -578,4 +879,74 @@ export function formatLogExport(logs, format = 'txt') {
     return [header].concat(rows).join('\n')
   }
   return list.map(item => formatLogLine(item)).join('\n')
+}
+
+/**
+ * 按时间窗（秒）过滤遥测历史，最新时间点对所有枪一致取最大值
+ */
+export function filterTelemetryHistory(history, windowSeconds) {
+  const raw = history || {}
+  const keys = Object.keys(raw)
+  let maxElapsed = 0
+  keys.forEach(key => {
+    (raw[key] || []).forEach(point => {
+      const value = Number(point && point.elapsedSeconds ? point.elapsedSeconds : 0)
+      if (value > maxElapsed) {
+        maxElapsed = value
+      }
+    })
+  })
+  const limit = windowSeconds && windowSeconds !== 'all' ? Number(windowSeconds) : 0
+  const minElapsed = limit > 0 ? Math.max(0, maxElapsed - limit) : 0
+  const result = {}
+  keys.forEach(key => {
+    const points = (raw[key] || []).filter(point => Number(point && point.elapsedSeconds ? point.elapsedSeconds : 0) >= minElapsed)
+    if (points.length) {
+      result[key] = points
+    }
+  })
+  return result
+}
+
+export function getTelemetryMaxElapsed(history) {
+  let maxElapsed = 0
+  Object.keys(history || {}).forEach(key => {
+    (history[key] || []).forEach(point => {
+      const value = Number(point && point.elapsedSeconds ? point.elapsedSeconds : 0)
+      if (value > maxElapsed) {
+        maxElapsed = value
+      }
+    })
+  })
+  return maxElapsed
+}
+
+/**
+ * 导出遥测趋势 CSV（按当前时间窗过滤，含全部指标）
+ */
+export function formatTelemetryCsv(history, windowSeconds) {
+  const filtered = filterTelemetryHistory(history, windowSeconds)
+  const escape = value => {
+    const text = value === null || value === undefined ? '' : String(value)
+    return '"' + text.replace(/"/g, '""') + '"'
+  }
+  const header = ['枪号', '订单号', '已充时长(s)', 'SOC(%)', '电量(kWh)', '金额(元)', '功率(kW)', '电压(V)', '电流(A)', '暂停']
+  const rows = []
+  Object.keys(filtered).sort().forEach(key => {
+    (filtered[key] || []).forEach(point => {
+      rows.push([
+        escape(point.port),
+        escape(point.orderCode || ''),
+        escape(point.elapsedSeconds),
+        escape(point.soc),
+        escape(point.chargingEle),
+        escape(point.money),
+        escape(point.powerKw),
+        escape(point.outVoltage),
+        escape(point.outCurrent),
+        escape(point.paused ? '是' : '否')
+      ].join(','))
+    })
+  })
+  return [header.join(',')].concat(rows).join('\n')
 }

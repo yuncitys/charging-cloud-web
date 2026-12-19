@@ -29,10 +29,24 @@
     </div>
     <div class="telemetry-chart">
       <div class="telemetry-chart__toolbar">
-        <span>遥测趋势</span>
-        <el-select v-model="metric" size="mini" style="width: 140px" @change="renderChart">
-          <el-option v-for="opt in metricOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-        </el-select>
+        <div class="telemetry-chart__title">
+          遥测趋势
+          <el-tag v-if="paused" type="warning" size="mini" style="margin-left: 6px;">已暂停刷新</el-tag>
+        </div>
+        <div class="telemetry-chart__controls">
+          <el-select v-model="metric" size="mini" style="width: 140px" @change="renderChart">
+            <el-option v-for="opt in metricOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+          <el-select v-model="timeWindow" size="mini" style="width: 116px" @change="onTimeWindowChange">
+            <el-option label="全部时间" value="all" />
+            <el-option label="近1分钟" value="60" />
+            <el-option label="近5分钟" value="300" />
+          </el-select>
+          <el-button size="mini" :type="paused ? 'success' : 'default'" @click="togglePause">
+            {{ paused ? '继续刷新' : '暂停刷新' }}
+          </el-button>
+          <el-button size="mini" :disabled="!hasHistory" @click="exportCsv">导出CSV</el-button>
+        </div>
       </div>
       <div ref="chart" class="telemetry-chart__canvas" />
     </div>
@@ -40,17 +54,29 @@
 </template>
 
 <script>
+import {
+  filterTelemetryHistory,
+  formatTelemetryCsv,
+  getTelemetryMaxElapsed
+} from '../chargingPileSimulatorHelpers'
+
 export default {
   name: 'SimulatorTelemetryPanel',
   props: {
     chargingStates: {
       type: Array,
       default: () => []
+    },
+    deviceCode: {
+      type: String,
+      default: ''
     }
   },
   data() {
     return {
       metric: 'soc',
+      paused: false,
+      timeWindow: 'all',
       metricOptions: [
         { label: 'SOC (%)', value: 'soc' },
         { label: '电量 (kWh)', value: 'chargingEle' },
@@ -62,10 +88,18 @@ export default {
       history: {}
     }
   },
+  computed: {
+    hasHistory() {
+      return Object.keys(this.history || {}).some(key => (this.history[key] || []).length > 0)
+    }
+  },
   watch: {
     chargingStates: {
       immediate: true,
       handler(list) {
+        if (this.paused) {
+          return
+        }
         this.recordHistory(list)
         this.$nextTick(() => this.renderChart())
       }
@@ -109,6 +143,38 @@ export default {
         this._chart.resize()
       }
     },
+    onTimeWindowChange() {
+      this.$nextTick(() => this.renderChart())
+    },
+    togglePause() {
+      this.paused = !this.paused
+      if (!this.paused) {
+        this.recordHistory(this.chargingStates)
+        this.$nextTick(() => {
+          this.renderChart()
+          if (this._chart) {
+            this._chart.resize()
+          }
+        })
+      } else if (this._chart) {
+        this._chart.resize()
+      }
+    },
+    exportCsv() {
+      if (!this.hasHistory) {
+        return
+      }
+      const content = formatTelemetryCsv(this.history, this.timeWindow)
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `simulator-telemetry-${this.deviceCode || 'device'}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    },
     formatNumber(value, digits) {
       const num = Number(value || 0)
       return isNaN(num) ? '0' : num.toFixed(digits)
@@ -125,6 +191,7 @@ export default {
         const history = (this.history[key] || []).slice()
         const point = {
           port: Number(item.port),
+          orderCode: String(item.orderCode || ''),
           elapsedSeconds: Number(item.elapsedSeconds || 0),
           soc: Number(item.soc || 0),
           chargingEle: Number(item.chargingEle || 0),
@@ -160,8 +227,10 @@ export default {
       if (!this._chart) {
         this._chart = this.$echarts.init(this.$refs.chart)
       }
-      const series = Object.keys(this.history).sort().map(key => {
-        const points = this.history[key] || []
+      const windowedHistory = filterTelemetryHistory(this.history, this.timeWindow)
+      const maxElapsed = getTelemetryMaxElapsed(windowedHistory)
+      const series = Object.keys(windowedHistory).sort().map(key => {
+        const points = windowedHistory[key] || []
         const port = points.length && points[0].port !== undefined ? points[0].port : key.split(':')[0]
         return {
           name: '枪' + port,
@@ -174,6 +243,11 @@ export default {
           ])
         }
       }).filter(item => item.data.length > 0)
+      if (!series.length) {
+        this._chart.clear()
+        return
+      }
+      const xMin = this.timeWindow !== 'all' ? Math.max(0, maxElapsed - Number(this.timeWindow)) : 0
       this._chart.setOption({
         tooltip: {
           trigger: 'axis',
@@ -189,7 +263,7 @@ export default {
         },
         legend: { show: series.length > 1, top: 0 },
         grid: { left: 50, right: 15, top: 30, bottom: 25 },
-        xAxis: { type: 'value', name: '秒', min: 0 },
+        xAxis: { type: 'value', name: '秒', min: xMin },
         yAxis: { type: 'value', name: optionDef.label },
         series
       }, true)
@@ -252,13 +326,38 @@ export default {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-bottom: 6px;
     font-size: 13px;
     color: #606266;
   }
+  &__title {
+    display: flex;
+    align-items: center;
+  }
+  &__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   &__canvas {
     width: 100%;
     height: 240px;
+  }
+}
+@media (max-width: 768px) {
+  .telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .telemetry-chart {
+    &__controls {
+      width: 100%;
+    }
+    &__canvas {
+      height: 210px;
+    }
   }
 }
 </style>

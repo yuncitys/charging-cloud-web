@@ -15,6 +15,10 @@
       show-icon
       :title="'模拟器当前不可用：' + (simulatorDisabledReason || '服务端未启用模拟桩（transport.simulator.enabled=false）')"
     />
+    <div class="simulator-page__topbar">
+      <el-button size="mini" icon="el-icon-s-grid" @click="goSimulatorList">模拟设备总览</el-button>
+      <span class="simulator-page__hint">可批量连接/断开多台模拟设备、查看故障与充电汇总，并复制配置模板</span>
+    </div>
     <el-row :gutter="20">
       <el-col :xs="24" :lg="14">
         <el-tabs v-model="activeTab" type="card">
@@ -126,6 +130,50 @@
                     <el-button size="mini" type="primary" plain :loading="savingConfig" :disabled="connected || connecting || reconnecting" @click="onSaveDefaultConfig">保存为默认配置</el-button>
                     <el-button size="mini" :loading="resettingConfig" :disabled="connected || connecting || reconnecting" @click="onResetDefaultConfig">恢复默认配置</el-button>
                   </div>
+                  <div class="simulator-page__template-row">
+                    <el-select
+                      v-model="selectedConfigTemplate"
+                      size="mini"
+                      placeholder="选择配置模板"
+                      :disabled="connected || connecting"
+                      style="width: 190px"
+                    >
+                      <el-option
+                        v-for="tpl in configTemplates"
+                        :key="tpl.value"
+                        :label="tpl.label"
+                        :value="tpl.value"
+                      />
+                    </el-select>
+                    <el-button
+                      size="mini"
+                      type="primary"
+                      plain
+                      :loading="savingConfig"
+                      :disabled="connected || connecting || reconnecting || !selectedConfigTemplate"
+                      @click="onApplyConfigTemplate(true)"
+                    >
+                      应用并保存模板
+                    </el-button>
+                    <el-input
+                      v-model="copySourceCode"
+                      size="mini"
+                      maxlength="14"
+                      clearable
+                      placeholder="源设备号（复制配置）"
+                      :disabled="connected || connecting"
+                      style="width: 170px"
+                    />
+                    <el-button
+                      size="mini"
+                      :loading="copyingConfig"
+                      :disabled="connected || connecting || !copySourceCode"
+                      @click="onCopyConfigFromDevice"
+                    >
+                      复制配置
+                    </el-button>
+                  </div>
+                  <div class="simulator-page__hint">模板：{{ currentTemplateDescription }}</div>
                 </el-form-item>
                 <el-form-item>
                   <el-button
@@ -177,7 +225,7 @@
                   </el-select>
                 </el-form-item>
                 <el-form-item v-if="chargingStates.length" label="模拟充电">
-                  <simulator-telemetry-panel ref="telemetryPanel" :charging-states="chargingStates" />
+                  <simulator-telemetry-panel ref="telemetryPanel" :device-code="form.chargePointId" :charging-states="chargingStates" />
                 </el-form-item>
                 <el-form-item>
                   <el-button
@@ -347,7 +395,11 @@ import {
   mergeGunList,
   parseYkcCommand,
   parseRemarksText,
-  decodeYkcMessage
+  decodeYkcMessage,
+  extractOrderCode,
+  extractSimulatorConfigFromStatus,
+  getSimulatorConfigTemplate,
+  SIMULATOR_CONFIG_TEMPLATES
 } from './chargingPileSimulatorHelpers'
 import SimulatorLogPanel from './components/SimulatorLogPanel.vue'
 import SimulatorTelemetryPanel from './components/SimulatorTelemetryPanel.vue'
@@ -356,6 +408,8 @@ import SockJS from 'sockjs-client'
 
 const DEVICE_CODE_REGEX = /^\d{14}$/
 const DEFAULT_SERVER = process.env.VUE_APP_SIMULATOR_SERVER || '127.0.0.1:5003'
+const LOG_STORAGE_PREFIX = 'chargingPileSimulatorLogs:'
+const PERSIST_LOG_LIMIT = 300
 
 export default {
   name: 'ChargingPileSimulator',
@@ -385,6 +439,10 @@ export default {
       savedOnce: false,
       simParamsDirty: false,
       chargingStates: [],
+      configTemplates: SIMULATOR_CONFIG_TEMPLATES,
+      selectedConfigTemplate: 'demo',
+      copySourceCode: '',
+      copyingConfig: false,
       cardNo: '00000000E2E00001',
       faultOptions: [
         { label: '无故障', value: '0000' },
@@ -437,10 +495,14 @@ export default {
       chargingPointModels: [],
       guns: [],
       logs: [],
-      maxLogs: 500
+      maxLogs: 2000
     }
   },
   computed: {
+    currentTemplateDescription() {
+      const tpl = this.configTemplates.find(item => item.value === this.selectedConfigTemplate)
+      return tpl ? tpl.description : '选择模板后可一键填入并保存模拟参数'
+    },
     reconnectMessage() {
       const total = this.reconnectMaxAttempts || 0
       let message = '连接已断开，正在自动重连'
@@ -493,6 +555,9 @@ export default {
       this.form.chargePointId = routeDeviceCode
     }
     this.applyGuns([])
+    if (routeDeviceCode) {
+      this.loadPersistedLogs(routeDeviceCode)
+    }
     this.getDeviceTypeModels()
     this.loadDeviceInfo()
     this.getConnectStatus()
@@ -509,6 +574,11 @@ export default {
       clearTimeout(this._wsReconnectTimer)
       this._wsReconnectTimer = null
     }
+    if (this._persistTimer) {
+      clearTimeout(this._persistTimer)
+      this._persistTimer = null
+    }
+    this.flushPersistLogs()
     this.stompDisconnect()
   },
   methods: {
@@ -517,6 +587,120 @@ export default {
     },
     deviceCode() {
       return (this.form.chargePointId || '').trim()
+    },
+    goSimulatorList() {
+      this.$router.push({ name: 'simulatorDeviceList' })
+    },
+    onApplyConfigTemplate(save) {
+      const config = getSimulatorConfigTemplate(this.selectedConfigTemplate)
+      if (!config) {
+        this.$message.warning('请选择配置模板')
+        return
+      }
+      this.applySimConfigMap(config)
+      this.simParamsDirty = true
+      if (save) {
+        this.onSaveDefaultConfig()
+      } else {
+        this.$message.success('已应用模板，点击“保存为默认配置”生效')
+      }
+    },
+    onCopyConfigFromDevice() {
+      if (this.copyingConfig) {
+        return
+      }
+      const source = (this.copySourceCode || '').trim()
+      if (!DEVICE_CODE_REGEX.test(source)) {
+        this.$message.error('源设备号必须为 14 位数字')
+        return
+      }
+      if (source === this.deviceCode()) {
+        this.$message.error('源设备不能是当前设备')
+        return
+      }
+      this.copyingConfig = true
+      connectStatus(source).then(res => {
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '读取源设备配置失败')
+          return
+        }
+        const config = extractSimulatorConfigFromStatus(res.data)
+        if (!config) {
+          this.$message.warning('源设备尚未保存模拟配置，无法复制')
+          return
+        }
+        this.applySimConfigMap(config)
+        this.simParamsDirty = true
+        this.$message.success('已复制设备 ' + source + ' 的模拟配置，点击“保存为默认配置”生效')
+      }).catch(() => {}).finally(() => {
+        this.copyingConfig = false
+      })
+    },
+    logsStorageKey(code) {
+      return LOG_STORAGE_PREFIX + code
+    },
+    loadPersistedLogs(code) {
+      if (!code || !DEVICE_CODE_REGEX.test(code) || !window.localStorage) {
+        return
+      }
+      const key = this.logsStorageKey(code)
+      if (this._logStoreKey === key) {
+        return
+      }
+      this._logStoreKey = key
+      try {
+        const raw = window.localStorage.getItem(key)
+        if (!raw || this.logs.length) {
+          return
+        }
+        const parsed = JSON.parse(raw)
+        if (!Array.isArray(parsed)) {
+          return
+        }
+        const restored = parsed.filter(item => item && typeof item === 'object').map(item => {
+          if (!item.orderCode) {
+            const orderCode = extractOrderCode(item)
+            if (orderCode) {
+              item.orderCode = orderCode
+            }
+          }
+          return item
+        }).slice(-this.maxLogs)
+        if (restored.length) {
+          this.logs = restored
+        }
+      } catch (e) {
+        // 本地缓存损坏时忽略，不影响实时日志
+      }
+    },
+    persistLogs() {
+      if (this._persistTimer) {
+        clearTimeout(this._persistTimer)
+      }
+      this._persistTimer = setTimeout(() => {
+        this._persistTimer = null
+        this.flushPersistLogs()
+      }, 400)
+    },
+    flushPersistLogs() {
+      const code = this.deviceCode()
+      if (!code || !DEVICE_CODE_REGEX.test(code) || !window.localStorage) {
+        return
+      }
+      const key = this.logsStorageKey(code)
+      try {
+        if (!this.logs.length) {
+          window.localStorage.removeItem(key)
+          return
+        }
+        window.localStorage.setItem(key, JSON.stringify(this.logs.slice(-PERSIST_LOG_LIMIT)))
+      } catch (e) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(this.logs.slice(-100)))
+        } catch (e2) {
+          // 超出 localStorage 配额时放弃持久化
+        }
+      }
     },
     formatClock(epochMillis) {
       if (!epochMillis) {
@@ -622,6 +806,7 @@ export default {
         this.deviceExists = true
         if (device.deviceCode) {
           this.form.chargePointId = device.deviceCode
+          this.loadPersistedLogs(device.deviceCode)
         }
         if (device.deviceTypeId) {
           this.form.chargingPointTypeId = String(device.deviceTypeId)
@@ -1231,8 +1416,10 @@ export default {
       item.commandCode = cmd.code
       item.commandName = cmd.name
       item.decodedLines = decodeYkcMessage(item)
+      item.orderCode = extractOrderCode(item)
       const next = this.logs.concat([item])
       this.logs = next.length > this.maxLogs ? next.slice(next.length - this.maxLogs) : next
+      this.persistLogs()
     },
     formatLogTime(value) {
       if (!value) {
@@ -1250,6 +1437,18 @@ export default {
     },
     clearLogs() {
       this.logs = []
+      if (this._persistTimer) {
+        clearTimeout(this._persistTimer)
+        this._persistTimer = null
+      }
+      const code = this.deviceCode()
+      if (code && window.localStorage) {
+        try {
+          window.localStorage.removeItem(this.logsStorageKey(code))
+        } catch (e) {
+          // ignore
+        }
+      }
     },
     stompDisconnect() {
       if (this._wsReconnectTimer) {
@@ -1283,6 +1482,13 @@ export default {
   &__tip {
     margin-bottom: 15px;
   }
+  &__topbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
   &__hint {
     color: #909399;
     font-size: 12px;
@@ -1290,6 +1496,27 @@ export default {
   }
   &__sim-actions {
     margin-top: 6px;
+  }
+  &__template-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 768px) {
+  .simulator-page {
+    &__template-row > * {
+      flex: 1 1 160px;
+    }
+    &__template-row ::v-deep .el-input,
+    &__template-row ::v-deep .el-select {
+      width: 100% !important;
+    }
+  }
+  .telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

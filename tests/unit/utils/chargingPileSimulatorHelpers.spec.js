@@ -7,7 +7,18 @@ import {
   filterLogs,
   formatLogLine,
   formatLogExport,
-  decodeYkcMessage
+  decodeYkcMessage,
+  extractOrderCode,
+  escapeHtml,
+  highlightHtml,
+  filterTelemetryHistory,
+  formatTelemetryCsv,
+  getSimulatorConfigTemplate,
+  extractSimulatorConfigFromStatus,
+  buildConnectPayloadFromStatus,
+  buildSimulatorDeviceRow,
+  resolveSimulatorSelectedRows,
+  resolveSimulatorBatchTargets
 } from '@/views/device/chargingPileSimulatorHelpers'
 
 describe('chargingPileSimulatorHelpers', () => {
@@ -204,5 +215,172 @@ describe('chargingPileSimulatorHelpers', () => {
     )
     expect(merged[0].faultHex).toBe('0004')
     expect(merged[0].cardLoading).toBe(true)
+  })
+
+  it('extractOrderCode 提取订单号指令并忽略非订单指令/全零订单', () => {
+    const order = '00000000000000000000000000000099'
+    const server13 = { type: 1, commandCode: '13', commandContent: '6800' + '0001' + '00' + '13' + order + '65000002070302' }
+    expect(extractOrderCode(server13)).toBe('00000000000000000000000000000099')
+    const device34 = { type: 0, commandContent: JSON.stringify({ command: '34', data: order + '65000002070302' }) }
+    expect(extractOrderCode(device34)).toBe(order)
+    const login = { type: 1, commandCode: '01', commandContent: '6800' + '0001' + '00' + '01' + order + '65000002070302' }
+    expect(extractOrderCode(login)).toBe('')
+    const zero = { type: 1, commandCode: '13', commandContent: '6800' + '0001' + '00' + '13' + '0'.repeat(32) + '65000002070302' }
+    expect(extractOrderCode(zero)).toBe('')
+  })
+
+  it('highlightHtml 转义 HTML 并安全高亮关键字', () => {
+    expect(escapeHtml('<script>alert(1)</script>')).toBe('&lt;script&gt;alert(1)&lt;/script&gt;')
+    const html = highlightHtml('Port=1 port=2 <b>x</b>', 'port')
+    expect(html).toContain('<mark class="simulator-log__hl">Port</mark>')
+    expect(html).toContain('<mark class="simulator-log__hl">port</mark>')
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;')
+    expect(html).not.toContain('<b>')
+    expect(highlightHtml('a+b*c', '+')).toContain('<mark class="simulator-log__hl">+</mark>')
+    expect(highlightHtml('value', '')).toBe('value')
+  })
+
+  it('filterLogs 支持订单筛选、关键字匹配订单号与按订单分组', () => {
+    const orderA = '0000000000000000000000000000000A'
+    const orderB = '0000000000000000000000000000000B'
+    const logs = [
+      { type: 1, commandCode: '02', commandName: '登录认证应答', commandContent: '6800' },
+      { type: 1, commandCode: '13', commandName: '实时监测', commandContent: 'x', orderCode: orderB },
+      { type: 1, commandCode: '13', commandName: '实时监测', commandContent: 'y', orderCode: orderA },
+      { type: 1, commandCode: '40', commandName: '交易记录确认', commandContent: 'z', orderCode: orderA }
+    ]
+    expect(filterLogs(logs, { orderCode: orderA })).toHaveLength(2)
+    expect(filterLogs(logs, { keyword: orderB.slice(-4) })).toHaveLength(1)
+    const grouped = filterLogs(logs, { groupByOrder: true })
+    expect(grouped[0].orderCode).toBe(orderA)
+    expect(grouped[1].orderCode).toBe(orderA)
+    expect(grouped[2].orderCode).toBe(orderB)
+    expect(grouped[3].orderCode).toBeUndefined()
+  })
+
+  it('遥测历史按时间窗过滤并导出 CSV', () => {
+    const history = {
+      '1:order1': [
+        { port: 1, orderCode: 'order1', elapsedSeconds: 100, soc: 30, chargingEle: 1, money: 1, powerKw: 7, outVoltage: 430, outCurrent: 16, paused: false },
+        { port: 1, orderCode: 'order1', elapsedSeconds: 350, soc: 40, chargingEle: 2, money: 2, powerKw: 7, outVoltage: 440, outCurrent: 16, paused: true }
+      ],
+      '2:order2': [
+        { port: 2, orderCode: 'order2', elapsedSeconds: 120, soc: 20, chargingEle: 0.5, money: 0.5, powerKw: 7, outVoltage: 420, outCurrent: 15, paused: false }
+      ]
+    }
+    const windowed = filterTelemetryHistory(history, 60)
+    expect(windowed['1:order1']).toHaveLength(1)
+    expect(windowed['1:order1'][0].elapsedSeconds).toBe(350)
+    expect(windowed['2:order2']).toBeUndefined()
+    expect(Object.keys(filterTelemetryHistory(history, 'all'))).toHaveLength(2)
+    const csv = formatTelemetryCsv(history, 'all')
+    expect(csv).toContain('枪号,订单号,已充时长(s),SOC(%),电量(kWh),金额(元),功率(kW),电压(V),电流(A),暂停')
+    expect(csv).toContain('"1","order1","100","30","1","1","7","430","16","否"')
+    expect(csv).toContain('"1","order1","350","40","2","2","7","440","16","是"')
+  })
+
+  it('配置模板、复制配置与批量连接参数生成', () => {
+    expect(getSimulatorConfigTemplate('demo')).toEqual(expect.objectContaining({
+      simulatedPowerWatts: 7000, batteryCapacityKwh: 20, initialSoc: 30, targetSoc: 100
+    }))
+    expect(getSimulatorConfigTemplate('dc60').simulatedPowerWatts).toBe(60000)
+    expect(getSimulatorConfigTemplate('not-exist')).toBeNull()
+
+    const saved = extractSimulatorConfigFromStatus({
+      savedConfig: { simulatedPowerWatts: 30000, batteryCapacityKwh: 60, initialSoc: 15, targetSoc: 80, unitPrice: 1.3 }
+    })
+    expect(saved).toEqual({ simulatedPowerWatts: 30000, batteryCapacityKwh: 60, initialSoc: 15, targetSoc: 80, unitPrice: 1.3 })
+    const session = extractSimulatorConfigFromStatus({
+      simulatedPowerWatts: 7000, batteryCapacityKwh: 20, initialSoc: 30, targetSoc: 30, configuredUnitPrice: 0.9
+    })
+    expect(session.targetSoc).toBe(31)
+    expect(session.unitPrice).toBe(0.9)
+    expect(extractSimulatorConfigFromStatus({})).toBeNull()
+
+    const payload = buildConnectPayloadFromStatus({
+      chargePointModel: '0',
+      chargePointServer: 'tcp://127.0.0.1:5003',
+      firmwareVersion: 'J1.9M107',
+      savedConfig: { simulatedPowerWatts: 11000, batteryCapacityKwh: 30, initialSoc: 25, targetSoc: 90, unitPrice: 1.5 }
+    }, '65000002070302')
+    expect(payload).toEqual(expect.objectContaining({
+      chargePointServer: '127.0.0.1:5003',
+      chargePointId: '65000002070302',
+      chargePointModel: '0',
+      chargePointVersion: 1.6,
+      firmwareVersion: 'J1.9M107',
+      simulatedPowerWatts: 11000,
+      batteryCapacityKwh: 30,
+      initialSoc: 25,
+      targetSoc: 90,
+      unitPrice: 1.5
+    }))
+  })
+
+  it('buildSimulatorDeviceRow 汇总连接/充电/故障/重连状态', () => {
+    const device = { id: 1, deviceCode: '65000002070302', deviceName: '测试桩', deviceTypeName: '双枪' }
+    const chargingRow = buildSimulatorDeviceRow(device, {
+      deviceCode: device.deviceCode,
+      connectStatus: true,
+      loggedIn: true,
+      guns: [
+        { gunNumber: 1, status: 1, faultHex: '0000' },
+        { gunNumber: 2, status: 3, faultHex: '0004' }
+      ],
+      chargingStates: [{ port: 1, soc: 60 }],
+      faultGunCount: 1
+    })
+    expect(chargingRow.connected).toBe(true)
+    expect(chargingRow.state).toBe('charging')
+    expect(chargingRow.chargingPorts).toEqual([1])
+    expect(chargingRow.faultCount).toBe(1)
+    expect(chargingRow.faultText).toContain('枪2:0004')
+    const faultOnly = buildSimulatorDeviceRow(device, {
+      connectStatus: true,
+      guns: [{ gunNumber: 1, status: 3, faultHex: '0000' }],
+      chargingStates: []
+    })
+    expect(faultOnly.state).toBe('fault')
+    const reconnect = buildSimulatorDeviceRow(device, {
+      connectStatus: false,
+      reconnecting: true,
+      reconnectAttempt: 2,
+      reconnectMaxAttempts: 3,
+      guns: []
+    })
+    expect(reconnect.state).toBe('reconnecting')
+    expect(reconnect.reconnectAttempt).toBe(2)
+    const offline = buildSimulatorDeviceRow(device, null)
+    expect(offline.state).toBe('offline')
+    expect(offline.connected).toBe(false)
+  })
+
+  it('resolveSimulatorBatchTargets 刷新后按最新行状态重新计算批量目标', () => {
+    const keys = ['a', 'b']
+    const rowsBefore = [
+      { deviceCode: 'a', connected: false, reconnecting: false, simulatorEnabled: true, session: null },
+      { deviceCode: 'b', connected: true, reconnecting: false, simulatorEnabled: true, session: { connectStatus: true }},
+      { deviceCode: 'c', connected: false, reconnecting: false, simulatorEnabled: true, session: null }
+    ]
+    const before = resolveSimulatorBatchTargets(rowsBefore, keys)
+    expect(before.selectedRows.map(r => r.deviceCode)).toEqual(['a', 'b'])
+    expect(before.connectTargets.map(r => r.deviceCode)).toEqual(['a'])
+    expect(before.disconnectTargets.map(r => r.deviceCode)).toEqual(['b'])
+
+    // 模拟轮询/批量连接后最新行状态变化：a 已连接，b 已断开；旧快照已被替换
+    const rowsAfter = [
+      { deviceCode: 'a', connected: true, reconnecting: false, simulatorEnabled: true, session: { connectStatus: true }},
+      { deviceCode: 'b', connected: false, reconnecting: false, simulatorEnabled: true, session: null }
+    ]
+    const after = resolveSimulatorBatchTargets(rowsAfter, keys)
+    expect(after.connectTargets.map(r => r.deviceCode)).toEqual(['b'])
+    expect(after.disconnectTargets.map(r => r.deviceCode)).toEqual(['a'])
+    // 残留 session（connectStatus=false 且非重连）只归入断开清理，不重复作为连接目标
+    const stale = resolveSimulatorBatchTargets([
+      { deviceCode: 'stale', connected: false, reconnecting: false, simulatorEnabled: true, session: { connectStatus: false }}
+    ], ['stale'])
+    expect(stale.connectTargets).toEqual([])
+    expect(stale.disconnectTargets.map(r => r.deviceCode)).toEqual(['stale'])
+    expect(resolveSimulatorSelectedRows(rowsAfter, [])).toEqual([])
   })
 })

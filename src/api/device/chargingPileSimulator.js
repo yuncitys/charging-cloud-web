@@ -32,6 +32,16 @@ export function disconnect(data) {
   })
 }
 
+export function listSimulatorSessions() {
+  return request({
+    url: '/api/message/chargePileSimulator/sessions',
+    method: 'get',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    }
+  })
+}
+
 export function connectStatus(chargePointId) {
   return request({
     url: '/api/message/chargePileSimulator/connectStatus/' + chargePointId,
