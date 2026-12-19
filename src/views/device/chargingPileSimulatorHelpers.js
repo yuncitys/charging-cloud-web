@@ -37,6 +37,29 @@ export const YKC_COMMAND_NAMES = Object.freeze({
   '94': '远程升级'
 })
 
+export const YKC_STOP_REASON_NAMES = Object.freeze({
+  '40': 'APP远程停止',
+  '41': 'SOC达到100%',
+  '42': '充电电量满足设定条件',
+  '43': '充电金额满足设定条件',
+  '44': '充电时间满足设定条件',
+  '45': '手动停止充电',
+  '6A': '系统闭锁',
+  '70': '直流保护动作',
+  '71': '充电模块故障',
+  '72': '急停开入',
+  '90': '未知原因停止'
+})
+
+export function describeStopCause(hex) {
+  const code = String(hex || '').trim().toUpperCase()
+  if (!code) {
+    return '-'
+  }
+  const name = YKC_STOP_REASON_NAMES[code]
+  return name ? ('0x' + code + ' ' + name) : ('0x' + code)
+}
+
 /**
  * 模拟器默认参数模板（前端预置，可一键填入或应用保存）
  */
@@ -603,10 +626,25 @@ function decodeTransactionData(data, lines) {
     return
   }
   lines.push('订单号=' + data.substr(0, 32) + ' 桩号=' + data.substr(32, 14) + ' 枪号=' + hexByte(data, 46))
-  lines.push('峰值电量=' + (hexLe(data, 116, 8) / 10000).toFixed(4) + 'kWh 平段电量=' + (hexLe(data, 148, 8) / 10000).toFixed(4) + 'kWh')
-  lines.push('总电量=' + (hexLe(data, 224, 8) / 10000).toFixed(4) + 'kWh 计损电量=' + (hexLe(data, 232, 8) / 10000).toFixed(4) + 'kWh 消费金额=' + (hexLe(data, 240, 8) / 10000).toFixed(4) + '元')
-  if (data.length >= 300) {
-    lines.push('停止原因=0x' + data.substr(298, 2).toUpperCase() + ' 物理卡号=' + data.substr(300, 16))
+  const periods = [['尖', 76], ['峰', 108], ['平', 140], ['谷', 172]]
+  periods.forEach(item => {
+    const name = item[0]
+    const offset = item[1]
+    const price = hexLe(data, offset, 8) / 100000
+    const ele = hexLe(data, offset + 8, 8) / 10000
+    const lossEle = hexLe(data, offset + 16, 8) / 10000
+    const money = hexLe(data, offset + 24, 8) / 10000
+    lines.push(name + '段：单价=' + price.toFixed(4) + '元/kWh 电量=' + ele.toFixed(4) +
+      'kWh 计损电量=' + lossEle.toFixed(4) + 'kWh 金额=' + money.toFixed(4) + '元')
+  })
+  lines.push('总电量=' + (hexLe(data, 224, 8) / 10000).toFixed(4) +
+    'kWh 计损总电量=' + (hexLe(data, 232, 8) / 10000).toFixed(4) +
+    'kWh 消费金额=' + (hexLe(data, 240, 8) / 10000).toFixed(4) + '元')
+  lines.push('电表起值=' + (hexLe(data, 204, 10) / 10000).toFixed(4) +
+    'kWh 电表止值=' + (hexLe(data, 214, 10) / 10000).toFixed(4) + 'kWh')
+  if (data.length >= 316) {
+    lines.push('VIN=' + hexAscii(data.substr(248, 34)) + ' 交易标识=' + hexByte(data, 282) +
+      ' 停止原因=' + describeStopCause(data.substr(298, 2)) + ' 物理卡号=' + data.substr(300, 16))
   }
 }
 

@@ -361,6 +361,156 @@
               </el-form>
             </el-card>
           </el-tab-pane>
+
+          <!-- 计费模型与异常场景 -->
+          <el-tab-pane label="计费与异常" name="billing">
+            <el-card shadow="never">
+              <div class="simulator-section-title">计费模型（0x0A）</div>
+              <template v-if="billModel">
+                <div class="simulator-billing-summary">
+                  <span>模型编号：{{ billModel.billCode }}</span>
+                  <span>计损比例：{{ billModel.lossRatio == null ? 0 : billModel.lossRatio }}%</span>
+                  <span>
+                    当前时段：
+                    <el-tag size="mini" type="warning">{{ billModel.currentPeriodName }}</el-tag>
+                  </span>
+                  <span>当前单价：<b>{{ formatNumber(billModel.currentUnitPrice, 4) }}</b> 元/kWh</span>
+                </div>
+                <el-table :data="billModel.periods || []" size="mini" border style="width: 100%">
+                  <el-table-column label="时段" width="92" align="center">
+                    <template slot-scope="scope">
+                      <el-tag v-if="scope.row.current" size="mini" type="warning">{{ scope.row.name }}</el-tag>
+                      <span v-else>{{ scope.row.name }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="电费(元/kWh)" align="right">
+                    <template slot-scope="scope">{{ formatNumber(scope.row.elecPrice, 4) }}</template>
+                  </el-table-column>
+                  <el-table-column label="服务费(元/kWh)" align="right">
+                    <template slot-scope="scope">{{ formatNumber(scope.row.servicePrice, 4) }}</template>
+                  </el-table-column>
+                  <el-table-column label="合计(元/kWh)" align="right">
+                    <template slot-scope="scope">
+                      <b>{{ formatNumber(scope.row.totalPrice, 4) }}</b>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="收费时间段" min-width="130">
+                    <template slot-scope="scope">
+                      <span v-if="scope.row.timeRangesText">{{ scope.row.timeRangesText }}</span>
+                      <span v-else-if="scope.row.beginTime || scope.row.endTime">
+                        {{ scope.row.beginTime || '-' }} ~ {{ scope.row.endTime || '-' }}
+                      </span>
+                      <span v-else class="simulator-page__hint">按当前时段</span>
+                    </template>
+                  </el-table-column>
+                </el-table>
+                <div v-if="billModel.feePeriods && billModel.feePeriods.length" class="simulator-billing-periods">
+                  <el-tag
+                    v-for="(period, idx) in billModel.feePeriods"
+                    :key="idx"
+                    size="mini"
+                    :type="period.current ? 'warning' : 'info'"
+                  >
+                    {{ period.beginTime }}-{{ period.endTime }} {{ period.name }}
+                  </el-tag>
+                </div>
+              </template>
+              <el-alert v-else type="info" :closable="false" show-icon title="尚未获取计费模型 0x0A，暂按配置单价计费" />
+
+              <div class="simulator-section-title">最近交易记录（0x3B / 0x40）</div>
+              <el-table :data="transactionStatuses" size="mini" border style="width: 100%" empty-text="暂无交易记录，完成一次模拟充电后展示">
+                <el-table-column prop="orderCode" label="订单号" min-width="190" show-overflow-tooltip />
+                <el-table-column label="状态" width="88" align="center">
+                  <template slot-scope="scope">
+                    <el-tag size="mini" :type="txStatusTagType(scope.row.status)">{{ txStatusLabel(scope.row.status) }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="重试" width="76" align="center">
+                  <template slot-scope="scope">{{ scope.row.retryCount || 0 }}/{{ scope.row.maxRetries || 0 }}</template>
+                </el-table-column>
+                <el-table-column label="归集时段" width="80" align="center">
+                  <template slot-scope="scope">{{ scope.row.periodName || '-' }}</template>
+                </el-table-column>
+                <el-table-column label="电量(kWh)" align="right" width="110">
+                  <template slot-scope="scope">{{ formatNumber(scope.row.periodEle || scope.row.totalEle, 4) }}</template>
+                </el-table-column>
+                <el-table-column label="金额(元)" align="right" width="100">
+                  <template slot-scope="scope">{{ formatNumber(scope.row.periodMoney || scope.row.money, 4) }}</template>
+                </el-table-column>
+                <el-table-column label="停止原因" min-width="150" show-overflow-tooltip>
+                  <template slot-scope="scope">{{ stopCauseText(scope.row.causeHex) }}</template>
+                </el-table-column>
+                <el-table-column label="更新时间" width="86" align="center">
+                  <template slot-scope="scope">{{ formatTxTime(scope.row.updatedAt) }}</template>
+                </el-table-column>
+              </el-table>
+
+              <div class="simulator-section-title">异常场景模拟</div>
+              <div class="simulator-scenario-toolbar">
+                <span>目标枪：</span>
+                <el-select v-model="scenarioPort" size="mini" style="width: 110px">
+                  <el-option
+                    v-for="gun in guns"
+                    :key="'scenario-' + gun.gunNumber"
+                    :label="'枪' + gun.gunNumber"
+                    :value="gun.gunNumber"
+                  />
+                </el-select>
+                <span class="simulator-page__hint">先连接模拟桩后触发；测试卡需已执行 e2e 种子 SQL（仅本地/测试库）</span>
+              </div>
+              <div class="simulator-scenario-group">
+                <span class="simulator-scenario-group__label">启动失败原因码（刷卡 0x31→0x32）</span>
+                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00099')">
+                  不存在卡（原因1）
+                </el-button>
+                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00002')">
+                  冻结卡（原因2）
+                </el-button>
+                <el-button size="mini" :loading="scenarioLoading" @click="scenarioCardStart('00000000E2E00003')">
+                  余额不足卡（原因3）
+                </el-button>
+                <el-button size="mini" :loading="savingDevice" @click="toggleScenarioDeviceStop">
+                  {{ Number(chargePointStatus) === 1 ? '恢复设备可用（原因5）' : '设为桩停用（原因5）' }}
+                </el-button>
+              </div>
+              <div class="simulator-scenario-group">
+                <span class="simulator-scenario-group__label">充电与结算异常</span>
+                <el-button size="mini" type="warning" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('reportError')">
+                  上报 0x1B 错误
+                </el-button>
+                <el-button size="mini" type="warning" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('simulateTxReject')">
+                  模拟 0x40 拒绝并重试
+                </el-button>
+                <el-button size="mini" type="danger" plain :loading="scenarioLoading" :disabled="!connected" @click="runScenarioControl('simulateDisconnect')">
+                  模拟断链并自动重连
+                </el-button>
+              </div>
+              <div class="simulator-scenario-group">
+                <span class="simulator-scenario-group__label">远程启机 0x33 失败原因</span>
+                <el-select v-model="scenarioRemoteFailCause" size="mini" style="width: 150px">
+                  <el-option label="01 设备编号不匹配" value="01" />
+                  <el-option label="02 枪已在充电" value="02" />
+                  <el-option label="03 设备故障" value="03" />
+                  <el-option label="04 设备离线/不可用" value="04" />
+                  <el-option label="05 未插枪" value="05" />
+                </el-select>
+                <el-button
+                  size="mini"
+                  type="primary"
+                  plain
+                  :loading="scenarioLoading"
+                  :disabled="!connected"
+                  @click="runScenarioControl('setNextRemoteStartFailCause', { cause: scenarioRemoteFailCause })"
+                >
+                  设置下一次远程启机失败
+                </el-button>
+                <span class="simulator-page__hint">设置后下一次平台远程启机（startPort）返回 0x33 失败原因，只生效一次</span>
+              </div>
+              <div class="simulator-page__hint">
+                说明：0x40 拒绝针对最近一笔交易记录重发 0x3B（按重试策略多次重试）；断链会关闭当前 TCP 连接并触发自动重连；桩停用通过设备状态更新实现，验证后请恢复。
+              </div>
+            </el-card>
+          </el-tab-pane>
         </el-tabs>
       </el-col>
 
@@ -399,7 +549,8 @@ import {
   extractOrderCode,
   extractSimulatorConfigFromStatus,
   getSimulatorConfigTemplate,
-  SIMULATOR_CONFIG_TEMPLATES
+  SIMULATOR_CONFIG_TEMPLATES,
+  describeStopCause
 } from './chargingPileSimulatorHelpers'
 import SimulatorLogPanel from './components/SimulatorLogPanel.vue'
 import SimulatorTelemetryPanel from './components/SimulatorTelemetryPanel.vue'
@@ -439,6 +590,11 @@ export default {
       savedOnce: false,
       simParamsDirty: false,
       chargingStates: [],
+      billModel: null,
+      transactionStatuses: [],
+      scenarioPort: 1,
+      scenarioRemoteFailCause: '04',
+      scenarioLoading: false,
       configTemplates: SIMULATOR_CONFIG_TEMPLATES,
       selectedConfigTemplate: 'demo',
       copySourceCode: '',
@@ -860,11 +1016,13 @@ export default {
       const merged = mergeGunList(list, this.guns)
       if (merged) {
         this.guns = merged
-        return
-      }
-      // 未保存的新设备默认展示 2 把枪，保存后由后端按设备类型枪数返回
-      if (!this.guns.length) {
+      } else if (!this.guns.length) {
+        // 未保存的新设备默认展示 2 把枪，保存后由后端按设备类型枪数返回
         this.guns = buildGunsByCount(2, [], false)
+      }
+      const exists = this.guns.some(gun => Number(gun.gunNumber) === Number(this.scenarioPort))
+      if (!exists && this.guns.length) {
+        this.scenarioPort = this.guns[0].gunNumber
       }
     },
     applySimParamsFromStatus(data) {
@@ -1014,6 +1172,8 @@ export default {
         this.nextReconnectTime = null
         this.statusError = ''
         this.updateChargingStates([])
+        this.billModel = null
+        this.transactionStatuses = []
         this.applyGuns([])
         return
       }
@@ -1029,6 +1189,8 @@ export default {
       this.reconnectMaxAttempts = data.reconnectMaxAttempts || 0
       this.nextReconnectTime = data.nextReconnectTime || null
       this.updateChargingStates(Array.isArray(data.chargingStates) ? data.chargingStates : [])
+      this.billModel = data.billModel || null
+      this.transactionStatuses = Array.isArray(data.transactionStatuses) ? data.transactionStatuses : []
       if (!this.simParamsDirty) {
         this.applySimParamsFromStatus(data)
       }
@@ -1254,19 +1416,33 @@ export default {
       })
     },
     cardStart(gun) {
+      this.doCardStart(gun, this.cardNo, false)
+    },
+    doCardStart(gun, rawCardNo, scenarioMode) {
       if (!this.connected) {
         this.$message.error('请先建立连接')
         return
       }
-      if (gun.cardLoading) {
+      if (!gun) {
+        this.$message.error('请选择充电枪')
         return
       }
-      const cardNo = (this.cardNo || '').trim().toUpperCase()
+      if (scenarioMode && this.scenarioLoading) {
+        return
+      }
+      if (!scenarioMode && gun.cardLoading) {
+        return
+      }
+      const cardNo = String(rawCardNo || '').trim().toUpperCase()
       if (!/^[0-9A-F]{16}$/.test(cardNo)) {
         this.$message.error('卡号必须为 16 位十六进制字符')
         return
       }
-      gun.cardLoading = true
+      if (scenarioMode) {
+        this.scenarioLoading = true
+      } else {
+        gun.cardLoading = true
+      }
       cardStartSimulator({
         chargePointId: this.deviceCode(),
         connector: gun.gunNumber,
@@ -1284,8 +1460,113 @@ export default {
           this.$message.error(err.message)
         }
       }).finally(() => {
-        gun.cardLoading = false
+        if (scenarioMode) {
+          this.scenarioLoading = false
+        } else {
+          gun.cardLoading = false
+        }
       })
+    },
+    scenarioGun() {
+      if (!Array.isArray(this.guns) || !this.guns.length) {
+        return null
+      }
+      return this.guns.find(gun => Number(gun.gunNumber) === Number(this.scenarioPort)) || this.guns[0]
+    },
+    scenarioCardStart(cardNo) {
+      this.doCardStart(this.scenarioGun(), cardNo, true)
+    },
+    runScenarioControl(action, extra) {
+      if (!this.connected) {
+        this.$message.error('请先建立连接')
+        return
+      }
+      if (this.scenarioLoading) {
+        return
+      }
+      this.scenarioLoading = true
+      controlSimulator({
+        chargePointId: this.deviceCode(),
+        connector: this.scenarioPort,
+        action,
+        ...(extra || {})
+      }).then(res => {
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '场景触发失败')
+          return
+        }
+        this.$message.success(res.msg || '场景已触发')
+        this.getConnectStatus()
+      }).catch(err => {
+        if (err && err.message) {
+          this.$message.error(err.message)
+        }
+      }).finally(() => {
+        this.scenarioLoading = false
+      })
+    },
+    toggleScenarioDeviceStop() {
+      if (!DEVICE_CODE_REGEX.test(this.deviceCode())) {
+        this.$message.error('设备号必须为 14 位数字')
+        return
+      }
+      if (this.savingDevice) {
+        return
+      }
+      const nextState = Number(this.chargePointStatus) === 1 ? 0 : 1
+      this.savingDevice = true
+      saveOrUpdate({
+        ruleId: 2,
+        deviceCode: this.deviceCode(),
+        deviceTypeId: this.form.chargingPointTypeId,
+        deviceVersion: this.form.firmwareVersion,
+        operationState: nextState,
+        devicePurpose: 'VIRTUAL_CONNECTION'
+      }).then(res => {
+        if (res.code !== 200) {
+          this.$message.error(res.msg || '更新设备状态失败')
+          return
+        }
+        this.chargePointStatus = nextState
+        this.deviceDirty = false
+        this.$message.success(nextState === 1
+          ? '设备已设为停用状态，刷卡启动将返回“桩停用”；验证后请恢复可用'
+          : '设备已恢复可用状态')
+      }).catch(() => {}).finally(() => {
+        this.savingDevice = false
+      })
+    },
+    txStatusLabel(status) {
+      const map = {
+        pending: '待确认',
+        retrying: '重试中',
+        confirmed: '已确认',
+        failed: '最终失败'
+      }
+      return map[status] || status || '-'
+    },
+    txStatusTagType(status) {
+      const map = {
+        pending: 'info',
+        retrying: 'warning',
+        confirmed: 'success',
+        failed: 'danger'
+      }
+      return map[status] || 'info'
+    },
+    formatTxTime(epoch) {
+      if (!epoch) {
+        return '-'
+      }
+      const date = new Date(Number(epoch))
+      if (isNaN(date.getTime())) {
+        return '-'
+      }
+      const pad = num => String(num).padStart(2, '0')
+      return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
+    },
+    stopCauseText(causeHex) {
+      return describeStopCause(causeHex)
     },
     statusNotification(gun) {
       if (!this.connected) {
@@ -1503,6 +1784,55 @@ export default {
     align-items: center;
     gap: 6px;
     margin-top: 8px;
+  }
+}
+.simulator-section-title {
+  margin: 14px 0 8px;
+  padding-left: 8px;
+  border-left: 3px solid #409eff;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  &:first-child {
+    margin-top: 0;
+  }
+}
+.simulator-billing-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #606266;
+  b {
+    color: #e6a23c;
+  }
+}
+.simulator-billing-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.simulator-scenario-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #606266;
+}
+.simulator-scenario-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  &__label {
+    min-width: 190px;
+    font-size: 12px;
+    color: #606266;
   }
 }
 @media (max-width: 768px) {

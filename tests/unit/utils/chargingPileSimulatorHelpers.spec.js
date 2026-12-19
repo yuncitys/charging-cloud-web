@@ -18,7 +18,8 @@ import {
   buildConnectPayloadFromStatus,
   buildSimulatorDeviceRow,
   resolveSimulatorSelectedRows,
-  resolveSimulatorBatchTargets
+  resolveSimulatorBatchTargets,
+  describeStopCause
 } from '@/views/device/chargingPileSimulatorHelpers'
 
 describe('chargingPileSimulatorHelpers', () => {
@@ -382,5 +383,36 @@ describe('chargingPileSimulatorHelpers', () => {
     expect(stale.connectTargets).toEqual([])
     expect(stale.disconnectTargets.map(r => r.deviceCode)).toEqual(['stale'])
     expect(resolveSimulatorSelectedRows(rowsAfter, [])).toEqual([])
+  })
+
+  it('describeStopCause 与 0x3B 交易记录四时段电量/金额解码', () => {
+    expect(describeStopCause('72')).toBe('0x72 急停开入')
+    expect(describeStopCause('45')).toBe('0x45 手动停止充电')
+    expect(describeStopCause('ff')).toBe('0xFF')
+    expect(describeStopCause('')).toBe('-')
+
+    const le = (value, digits) => {
+      const hex = Number(value).toString(16).toUpperCase().padStart(digits, '0')
+      let out = ''
+      for (let i = 0; i < digits; i += 2) {
+        out = hex.substr(i, 2) + out
+      }
+      return out
+    }
+    const zeroBlock = '0'.repeat(32)
+    const pingBlock = le(100000, 8) + le(5000, 8) + le(5000, 8) + le(5000, 8)
+    const data = [
+      '1'.repeat(32), '65000002070302', '01', '0'.repeat(28),
+      zeroBlock, zeroBlock, pingBlock, zeroBlock,
+      le(10000, 10), le(15000, 10), le(5000, 8), le(5000, 8), le(5000, 8),
+      '0'.repeat(34), '02', '0'.repeat(14), '45', '0'.repeat(16)
+    ].join('')
+    const lines = decodeYkcMessage({ type: 0, commandContent: JSON.stringify({ command: '3B', data }) })
+    const text = lines.join('\n')
+    expect(text).toContain('平段：单价=1.0000元/kWh 电量=0.5000kWh 计损电量=0.5000kWh 金额=0.5000元')
+    expect(text).toContain('尖段：单价=0.0000元/kWh 电量=0.0000kWh')
+    expect(text).toContain('总电量=0.5000kWh 计损总电量=0.5000kWh 消费金额=0.5000元')
+    expect(text).toContain('电表起值=1.0000kWh 电表止值=1.5000kWh')
+    expect(text).toContain('停止原因=0x45 手动停止充电')
   })
 })
