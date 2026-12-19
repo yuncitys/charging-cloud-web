@@ -169,39 +169,7 @@
                   </el-select>
                 </el-form-item>
                 <el-form-item v-if="chargingStates.length" label="模拟充电">
-                  <div class="telemetry-list">
-                    <el-card v-for="item in chargingStates" :key="item.port" shadow="never" class="telemetry-card">
-                      <div class="telemetry-card__header">
-                        <span>枪{{ item.port }} · 订单 {{ item.orderCode }}</span>
-                        <div>
-                          <el-tag v-if="item.paused" type="warning" size="mini">已暂停</el-tag>
-                          <el-tag v-else type="success" size="mini">充电中</el-tag>
-                          <el-tag type="info" size="mini" style="margin-left: 4px;">目标 {{ item.targetSoc || 100 }}%</el-tag>
-                        </div>
-                      </div>
-                      <el-progress :percentage="Math.min(100, item.soc || 0)" :stroke-width="10" />
-                      <div class="telemetry-grid">
-                        <div><span>功率</span><b>{{ formatPowerKw(item.powerWatts) }} kW</b></div>
-                        <div><span>SOC</span><b>{{ item.soc || 0 }}%</b></div>
-                        <div><span>电压</span><b>{{ formatNumber(item.outVoltage, 1) }} V</b></div>
-                        <div><span>电流</span><b>{{ formatNumber(item.outCurrent, 1) }} A</b></div>
-                        <div><span>电量</span><b>{{ formatNumber(item.chargingEle, 4) }} kWh</b></div>
-                        <div><span>金额</span><b>{{ formatNumber(item.money, 2) }} 元</b></div>
-                        <div><span>已充时长</span><b>{{ item.chargingDuration || 0 }} 分钟</b></div>
-                        <div><span>剩余时间</span><b>{{ item.remainDuration || 0 }} 分钟</b></div>
-                        <div><span>当前单价</span><b>{{ formatNumber(item.unitPrice, 4) }} 元/kWh</b></div>
-                      </div>
-                    </el-card>
-                  </div>
-                  <div class="telemetry-chart">
-                    <div class="telemetry-chart__toolbar">
-                      <span>遥测趋势</span>
-                      <el-select v-model="telemetryMetric" size="mini" style="width: 140px" @change="renderTelemetryChart">
-                        <el-option v-for="opt in telemetryMetricOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-                      </el-select>
-                    </div>
-                    <div ref="telemetryChart" class="telemetry-chart__canvas" />
-                  </div>
+                  <simulator-telemetry-panel ref="telemetryPanel" :charging-states="chargingStates" />
                 </el-form-item>
                 <el-form-item>
                   <el-button
@@ -243,8 +211,27 @@
                     />
                   </el-select>
                 </el-form-item>
+                <el-form-item label="故障位">
+                  <el-select
+                    v-model="gun.faultHex"
+                    style="width: 100%"
+                    :disabled="!connected"
+                    @change="setGunFault(gun)"
+                  >
+                    <el-option
+                      v-for="item in faultOptions"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                    />
+                  </el-select>
+                  <div class="simulator-page__hint">通过 0x13 硬件故障 Bit 位上报，可触发平台设备告警链路</div>
+                </el-form-item>
                 <el-form-item v-if="chargingForPort(gun.gunNumber)" label="充电遥测">
                   <div class="telemetry-grid telemetry-grid--compact">
+                    <div><span>功率</span><b>{{ formatNumber((chargingForPort(gun.gunNumber).powerWatts || 0) / 1000, 2) }} kW</b></div>
+                    <div><span>电压</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).outVoltage, 1) }} V</b></div>
+                    <div><span>电流</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).outCurrent, 1) }} A</b></div>
                     <div><span>SOC</span><b>{{ chargingForPort(gun.gunNumber).soc || 0 }}%</b></div>
                     <div><span>电量</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).chargingEle, 4) }} kWh</b></div>
                     <div><span>金额</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).money, 2) }} 元</b></div>
@@ -322,73 +309,7 @@
 
       <!-- 交互日志 -->
       <el-col :xs="24" :lg="10">
-        <el-card class="simulator-log" shadow="never">
-          <div slot="header" class="simulator-log__header">
-            <span>交互日志（设备号：{{ form.chargePointId || '-' }}，{{ filteredLogs.length }}/{{ logs.length }}）</span>
-            <div>
-              <el-button size="mini" :disabled="!filteredLogs.length" @click="clearLogs">清空</el-button>
-              <el-button size="mini" :disabled="!filteredLogs.length" @click="exportLogs">导出</el-button>
-            </div>
-          </div>
-          <div class="simulator-log__filters">
-            <el-select v-model="logFilterDirection" size="mini" style="width: 96px">
-              <el-option label="全部方向" value="all" />
-              <el-option label="服务器端" value="server" />
-              <el-option label="设备端" value="device" />
-            </el-select>
-            <el-select v-model="logFilterCommand" size="mini" clearable placeholder="全部指令" style="width: 150px">
-              <el-option
-                v-for="opt in logCommandOptions"
-                :key="opt.code"
-                :label="opt.name"
-                :value="opt.code"
-              />
-            </el-select>
-            <el-input v-model="logKeyword" size="mini" clearable placeholder="搜索内容/说明" style="width: 130px" />
-            <el-checkbox v-model="logAutoScroll" class="simulator-log__autoscroll">自动滚动</el-checkbox>
-          </div>
-          <div ref="logBox" class="simulator-log__box">
-            <div v-for="(item, index) in filteredLogs" :key="index" class="simulator-log__item">
-              <div v-if="item.type === 1" class="simulator-log__server">
-                <div class="simulator-log__meta">
-                  服务器端 {{ item.createTime }}
-                  <el-tag v-if="item.commandCode" size="mini" type="info" class="simulator-log__cmd">{{ item.commandName }}</el-tag>
-                </div>
-                <div class="simulator-log__content">{{ item.commandContent }}</div>
-                <div class="simulator-log__remarks">
-                  <template v-if="item.remarksName">
-                    <div>{{ item.remarksName }}</div>
-                    <pre class="simulator-log__json">{{ item.remarksText }}</pre>
-                  </template>
-                  <template v-else>{{ item.remarksText }}</template>
-                </div>
-                <details v-if="item.decodedLines && item.decodedLines.length" class="simulator-log__decoded">
-                  <summary>字段解码（{{ item.decodedLines.length }}）</summary>
-                  <div v-for="(line, lineIndex) in item.decodedLines" :key="lineIndex">{{ line }}</div>
-                </details>
-              </div>
-              <div v-else class="simulator-log__device">
-                <div class="simulator-log__meta">
-                  设备端 {{ item.createTime }}
-                  <el-tag v-if="item.commandCode" size="mini" type="info" class="simulator-log__cmd">{{ item.commandName }}</el-tag>
-                </div>
-                <div class="simulator-log__content">{{ item.commandContent }}</div>
-                <div class="simulator-log__remarks">
-                  <template v-if="item.remarksName">
-                    <div>{{ item.remarksName }}</div>
-                    <pre class="simulator-log__json">{{ item.remarksText }}</pre>
-                  </template>
-                  <template v-else>{{ item.remarksText }}</template>
-                </div>
-                <details v-if="item.decodedLines && item.decodedLines.length" class="simulator-log__decoded">
-                  <summary>字段解码（{{ item.decodedLines.length }}）</summary>
-                  <div v-for="(line, lineIndex) in item.decodedLines" :key="lineIndex">{{ line }}</div>
-                </details>
-              </div>
-            </div>
-            <div v-if="!filteredLogs.length" class="simulator-log__empty">暂无交互日志</div>
-          </div>
-        </el-card>
+        <simulator-log-panel :logs="logs" :device-code="form.chargePointId" @clear="clearLogs" />
       </el-col>
     </el-row>
   </div>
@@ -417,10 +338,10 @@ import {
   mergeGunList,
   parseYkcCommand,
   parseRemarksText,
-  filterLogs,
-  formatLogLine,
   decodeYkcMessage
 } from './chargingPileSimulatorHelpers'
+import SimulatorLogPanel from './components/SimulatorLogPanel.vue'
+import SimulatorTelemetryPanel from './components/SimulatorTelemetryPanel.vue'
 import Stomp from 'stompjs'
 import SockJS from 'sockjs-client'
 
@@ -429,6 +350,10 @@ const DEFAULT_SERVER = process.env.VUE_APP_SIMULATOR_SERVER || '127.0.0.1:5003'
 
 export default {
   name: 'ChargingPileSimulator',
+  components: {
+    SimulatorLogPanel,
+    SimulatorTelemetryPanel
+  },
   data() {
     return {
       activeTab: 'connection',
@@ -449,21 +374,23 @@ export default {
       savedOnce: false,
       simParamsDirty: false,
       chargingStates: [],
-      logFilterDirection: 'all',
-      logFilterCommand: '',
-      logKeyword: '',
-      logAutoScroll: true,
-      telemetryMetric: 'soc',
-      telemetryMetricOptions: [
-        { label: 'SOC (%)', value: 'soc' },
-        { label: '电量 (kWh)', value: 'chargingEle' },
-        { label: '金额 (元)', value: 'money' },
-        { label: '功率 (kW)', value: 'powerKw' },
-        { label: '电压 (V)', value: 'outVoltage' },
-        { label: '电流 (A)', value: 'outCurrent' }
-      ],
-      telemetryHistory: {},
       cardNo: '00000000E2E00001',
+      faultOptions: [
+        { label: '无故障', value: '0000' },
+        { label: '急停按钮动作故障', value: '0001' },
+        { label: '无可用整流模块', value: '0002' },
+        { label: '出风口温度过高', value: '0004' },
+        { label: '交流防雷故障', value: '0008' },
+        { label: 'DC20通信中断', value: '0010' },
+        { label: 'FC08通信中断', value: '0020' },
+        { label: '电度表通信中断', value: '0040' },
+        { label: '读卡器通信中断', value: '0080' },
+        { label: 'RC10通信中断', value: '0100' },
+        { label: '风扇调速板故障', value: '0200' },
+        { label: '直流熔断器故障', value: '0400' },
+        { label: '高压接触器故障', value: '0800' },
+        { label: '门打开', value: '1000' }
+      ],
       simParams: {
         simulatedPowerKw: 7,
         batteryCapacityKwh: 20,
@@ -503,13 +430,6 @@ export default {
     }
   },
   computed: {
-    filteredLogs() {
-      return filterLogs(this.logs, {
-        direction: this.logFilterDirection,
-        command: this.logFilterCommand,
-        keyword: this.logKeyword
-      })
-    },
     reconnectMessage() {
       const total = this.reconnectMaxAttempts || 0
       let message = '连接已断开，正在自动重连'
@@ -537,7 +457,12 @@ export default {
   watch: {
     activeTab(val) {
       if (val === 'chargingPile') {
-        this.$nextTick(() => this.renderTelemetryChart())
+        this.$nextTick(() => {
+          const panel = this.$refs.telemetryPanel
+          if (panel && typeof panel.resizeChart === 'function') {
+            panel.resizeChart()
+          }
+        })
       }
     }
   },
@@ -550,13 +475,6 @@ export default {
     this._stompClient = null
     this._subscription = null
     this._subscribedDeviceCode = ''
-    this._telemetryChart = null
-    this._handleWindowResize = () => {
-      if (this._telemetryChart) {
-        this._telemetryChart.resize()
-      }
-    }
-    window.addEventListener('resize', this._handleWindowResize)
 
     this.deviceIdFromRoute = this.$route.query.id ? String(this.$route.query.id) : ''
     const routeDeviceCode = this.$route.query.deviceCode ? String(this.$route.query.deviceCode).trim() : ''
@@ -579,11 +497,6 @@ export default {
     if (this._wsReconnectTimer) {
       clearTimeout(this._wsReconnectTimer)
       this._wsReconnectTimer = null
-    }
-    window.removeEventListener('resize', this._handleWindowResize)
-    if (this._telemetryChart) {
-      this._telemetryChart.dispose()
-      this._telemetryChart = null
     }
     this.stompDisconnect()
   },
@@ -885,66 +798,73 @@ export default {
           this.statusError = res.msg || '获取连接状态失败'
           return
         }
-        const data = res.data
-        if (!data) {
-          this.connected = false
-          this.reconnecting = false
-          this.reconnectAttempt = 0
-          this.reconnectMaxAttempts = 0
-          this.nextReconnectTime = null
-          this.statusError = ''
-          this.updateChargingStates([])
-          this.applyGuns([])
-          return
-        }
-        this.deviceExists = true
-        this.connected = !!data.connectStatus
-        this.statusError = data.lastError || ''
-        this.reconnecting = !!data.reconnecting
-        this.reconnectAttempt = data.reconnectAttempt || 0
-        this.reconnectMaxAttempts = data.reconnectMaxAttempts || 0
-        this.nextReconnectTime = data.nextReconnectTime || null
-        this.updateChargingStates(Array.isArray(data.chargingStates) ? data.chargingStates : [])
-        if (!this.simParamsDirty) {
-          this.applySimParamsFromStatus(data)
-        }
-        if (this.connected || !this.deviceDirty) {
-          if (data.chargePointServer) {
-            this.form.chargePointServer = data.chargePointServer
-          }
-          if (data.chargePointModel !== undefined && data.chargePointModel !== null && data.chargePointModel !== '') {
-            const model = parseInt(data.chargePointModel, 10)
-            if (!isNaN(model)) {
-              this.form.chargePointModel = model
-            }
-          }
-          if (data.firmwareVersion) {
-            this.form.firmwareVersion = data.firmwareVersion
-          }
-          if (data.chargePointVersion) {
-            this.form.chargePointVersion = data.chargePointVersion
-          }
-          if (data.deviceTypeId !== undefined && data.deviceTypeId !== null) {
-            this.form.chargingPointTypeId = String(data.deviceTypeId)
-          }
-          if (data.chargePointStatus !== undefined && data.chargePointStatus !== null) {
-            this.chargePointStatus = data.chargePointStatus
-          }
-        }
-        this.applyGuns(data.guns)
+        this.applyStatusData(res.data)
       }).catch(() => {
-        // 轮询失败保持静默（transport 重启中），避免重复 toast
+        // HTTP 兜底轮询失败保持静默（优先依赖 WebSocket 状态推送）
       })
+    },
+    applyStatusData(data) {
+      const code = this.deviceCode()
+      if (data && data.deviceCode && data.deviceCode !== code) {
+        return
+      }
+      if (!data) {
+        this.connected = false
+        this.reconnecting = false
+        this.reconnectAttempt = 0
+        this.reconnectMaxAttempts = 0
+        this.nextReconnectTime = null
+        this.statusError = ''
+        this.updateChargingStates([])
+        this.applyGuns([])
+        return
+      }
+      this.deviceExists = true
+      this.connected = !!data.connectStatus
+      this.statusError = data.lastError || ''
+      this.reconnecting = !!data.reconnecting
+      this.reconnectAttempt = data.reconnectAttempt || 0
+      this.reconnectMaxAttempts = data.reconnectMaxAttempts || 0
+      this.nextReconnectTime = data.nextReconnectTime || null
+      this.updateChargingStates(Array.isArray(data.chargingStates) ? data.chargingStates : [])
+      if (!this.simParamsDirty) {
+        this.applySimParamsFromStatus(data)
+      }
+      if (this.connected || !this.deviceDirty) {
+        if (data.chargePointServer) {
+          this.form.chargePointServer = data.chargePointServer
+        }
+        if (data.chargePointModel !== undefined && data.chargePointModel !== null && data.chargePointModel !== '') {
+          const model = parseInt(data.chargePointModel, 10)
+          if (!isNaN(model)) {
+            this.form.chargePointModel = model
+          }
+        }
+        if (data.firmwareVersion) {
+          this.form.firmwareVersion = data.firmwareVersion
+        }
+        if (data.chargePointVersion) {
+          this.form.chargePointVersion = data.chargePointVersion
+        }
+        if (data.deviceTypeId !== undefined && data.deviceTypeId !== null) {
+          this.form.chargingPointTypeId = String(data.deviceTypeId)
+        }
+        if (data.chargePointStatus !== undefined && data.chargePointStatus !== null) {
+          this.chargePointStatus = data.chargePointStatus
+        }
+      }
+      this.applyGuns(data.guns)
     },
     initStatusPolling() {
       if (this._statusTimer) {
         clearInterval(this._statusTimer)
       }
+      // WebSocket 已推送实时状态，HTTP 轮询仅作断线兜底
       this._statusTimer = setInterval(() => {
         if (!this._pageDestroyed) {
           this.getConnectStatus()
         }
-      }, 5000)
+      }, 30000)
     },
     onSaveDevice() {
       if (this.savingDevice) {
@@ -1080,96 +1000,22 @@ export default {
       }).catch(() => {})
     },
     updateChargingStates(list) {
-      const states = Array.isArray(list) ? list : []
-      this.chargingStates = states
-      this.recordTelemetry(states)
-      if (!states.length) {
-        this.telemetryHistory = {}
-        if (this._telemetryChart) {
-          this._telemetryChart.dispose()
-          this._telemetryChart = null
-        }
-        return
-      }
-      this.$nextTick(() => this.renderTelemetryChart())
-    },
-    recordTelemetry(states) {
-      const nextHistory = {}
-      states.forEach(item => {
-        if (!item || item.port === undefined || item.port === null) {
-          return
-        }
-        const key = String(item.port)
-        const history = (this.telemetryHistory[key] || []).slice()
-        const point = {
-          elapsedSeconds: Number(item.elapsedSeconds || 0),
-          soc: Number(item.soc || 0),
-          chargingEle: Number(item.chargingEle || 0),
-          money: Number(item.money || 0),
-          powerKw: Number(item.powerWatts || 0) / 1000,
-          outVoltage: Number(item.outVoltage || 0),
-          outCurrent: Number(item.outCurrent || 0),
-          paused: !!item.paused
-        }
-        const last = history[history.length - 1]
-        if (!last || last.elapsedSeconds !== point.elapsedSeconds || last.paused !== point.paused) {
-          history.push(point)
-        } else {
-          history[history.length - 1] = point
-        }
-        nextHistory[key] = history.length > 120 ? history.slice(history.length - 120) : history
-      })
-      this.telemetryHistory = nextHistory
-    },
-    renderTelemetryChart() {
-      if (!this.chargingStates.length || !this.$refs.telemetryChart) {
-        return
-      }
-      const optionDef = this.telemetryMetricOptions.find(opt => opt.value === this.telemetryMetric) ||
-        { value: 'soc', label: 'SOC (%)' }
-      if (this._telemetryChart && this._telemetryChart.getDom() !== this.$refs.telemetryChart) {
-        this._telemetryChart.dispose()
-        this._telemetryChart = null
-      }
-      if (!this._telemetryChart) {
-        this._telemetryChart = this.$echarts.init(this.$refs.telemetryChart)
-      }
-      const series = Object.keys(this.telemetryHistory).sort().map(port => ({
-        name: '枪' + port,
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: (this.telemetryHistory[port] || []).map(point => [
-          point.elapsedSeconds,
-          Number(point[this.telemetryMetric] || 0)
-        ])
-      }))
-      this._telemetryChart.setOption({
-        tooltip: {
-          trigger: 'axis',
-          formatter: params => {
-            if (!params || !params.length) {
-              return ''
-            }
-            const item = params[0]
-            return item.seriesName + ' · ' + item.value[0] + 's<br/>' + optionDef.label + ': ' + Number(item.value[1]).toFixed(4)
-          }
-        },
-        legend: { show: series.length > 1, top: 0 },
-        grid: { left: 45, right: 15, top: 30, bottom: 25 },
-        xAxis: { type: 'value', name: '秒', min: 0 },
-        yAxis: { type: 'value', name: optionDef.label },
-        series
-      }, true)
-      this._telemetryChart.resize()
+      this.chargingStates = Array.isArray(list) ? list : []
     },
     togglePlug(gun) {
       const action = gun.inserted === false ? 'plug' : 'unplug'
       this.controlGun(gun, action)
     },
-    controlGun(gun, action) {
+    setGunFault(gun) {
+      const faultHex = gun.faultHex || '0000'
+      this.controlGun(gun, 'setFault', { faultHex }, () => this.getConnectStatus())
+    },
+    controlGun(gun, action, extra, onError) {
       if (!this.connected) {
         this.$message.error('请先建立连接')
+        if (onError) {
+          onError()
+        }
         return
       }
       if (!gun || gun.controlLoading) {
@@ -1179,15 +1025,23 @@ export default {
       controlSimulator({
         chargePointId: this.deviceCode(),
         connector: gun.gunNumber,
-        action
+        action,
+        ...(extra || {})
       }).then(res => {
         if (res.code !== 200) {
           this.$message.error(res.msg || '控制失败')
+          if (onError) {
+            onError()
+          }
           return
         }
         this.$message.success(res.msg || '操作成功')
         this.getConnectStatus()
-      }).catch(() => {}).finally(() => {
+      }).catch(() => {
+        if (onError) {
+          onError()
+        }
+      }).finally(() => {
         gun.controlLoading = false
       })
     },
@@ -1321,6 +1175,7 @@ export default {
       this._subscription = this._stompClient.subscribe(`/up/${code}`, msg => {
         this.handleWsMessage(msg)
       }, {})
+      this.getConnectStatus()
     },
     handleWsMessage(msg) {
       let jsonData
@@ -1329,7 +1184,15 @@ export default {
       } catch (e) {
         return
       }
-      if (!jsonData || parseInt(jsonData.messageType, 10) !== 1 || !jsonData.messageData) {
+      if (!jsonData || !jsonData.messageData) {
+        return
+      }
+      const messageType = parseInt(jsonData.messageType, 10)
+      if (messageType === 3 && jsonData.biz === 'SIMULATOR_STATUS') {
+        this.applyStatusData(jsonData.messageData)
+        return
+      }
+      if (messageType !== 1) {
         return
       }
       const data = jsonData.messageData
@@ -1347,9 +1210,6 @@ export default {
       item.decodedLines = decodeYkcMessage(item)
       const next = this.logs.concat([item])
       this.logs = next.length > this.maxLogs ? next.slice(next.length - this.maxLogs) : next
-      if (this.logAutoScroll) {
-        this.$nextTick(() => this.scrollToBottom())
-      }
     },
     formatLogTime(value) {
       if (!value) {
@@ -1365,29 +1225,8 @@ export default {
       }
       return String(value)
     },
-    scrollToBottom() {
-      if (!this.$refs.logBox) {
-        return
-      }
-      this.$refs.logBox.scrollTop = this.$refs.logBox.scrollHeight
-    },
     clearLogs() {
       this.logs = []
-    },
-    exportLogs() {
-      if (!this.filteredLogs.length) {
-        return
-      }
-      const lines = this.filteredLogs.map(item => formatLogLine(item))
-      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `simulator-log-${this.deviceCode() || 'device'}.txt`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
     },
     stompDisconnect() {
       if (this._wsReconnectTimer) {
@@ -1431,24 +1270,6 @@ export default {
   }
 }
 
-.telemetry-list {
-  width: 100%;
-}
-.telemetry-card {
-  margin-bottom: 10px;
-  border-color: #e4e7ed;
-  ::v-deep .el-card__body {
-    padding: 12px;
-  }
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: #303133;
-  }
-}
 .telemetry-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1473,110 +1294,6 @@ export default {
   &--compact {
     margin-top: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.telemetry-chart {
-  margin-top: 12px;
-  padding: 10px;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-  &__toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-    font-size: 13px;
-    color: #606266;
-  }
-  &__canvas {
-    width: 100%;
-    height: 240px;
-  }
-}
-
-.simulator-log {
-  ::v-deep .el-card__body {
-    padding: 12px;
-  }
-  &__filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  &__autoscroll {
-    margin-left: auto;
-  }
-  &__cmd {
-    margin-left: 6px;
-  }
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  &__box {
-    height: 540px;
-    overflow-y: auto;
-    padding: 10px;
-    background-color: #f5f5f5;
-    border: 1px solid #dcdfe6;
-    border-radius: 5px;
-  }
-  &__item {
-    margin-bottom: 12px;
-    font-size: 13px;
-  }
-  &__server {
-    text-align: right;
-    padding-right: 10px;
-  }
-  &__device {
-    text-align: left;
-    padding-left: 10px;
-  }
-  &__meta {
-    color: #666;
-    margin-bottom: 4px;
-  }
-  &__content {
-    color: #303133;
-    word-break: break-all;
-    line-height: 1.5;
-  }
-  &__remarks {
-    color: #909399;
-    margin-top: 4px;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  &__json {
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: #606266;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  &__empty {
-    color: #909399;
-    text-align: center;
-    padding-top: 30px;
-  }
-  &__decoded {
-    margin-top: 6px;
-    padding: 6px 8px;
-    background: #eef5ff;
-    border-radius: 3px;
-    color: #606266;
-    font-size: 12px;
-    line-height: 1.6;
-    summary {
-      cursor: pointer;
-      color: #409eff;
-    }
   }
 }
 </style>

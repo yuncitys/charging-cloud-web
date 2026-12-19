@@ -61,6 +61,7 @@ export function buildGunsByCount(count, existingGuns, markNewDirty = true) {
       gunName: (old && old.gunName) || '',
       status: old ? old.status : 0,
       inserted: old ? old.inserted !== false : true,
+      faultHex: (old && old.faultHex) || '0000',
       loading: false,
       controlLoading: false,
       cardLoading: false,
@@ -103,6 +104,8 @@ export function mergeGunList(incomingList, existingGuns) {
       status: old && old.dirty ? old.status : (item.status === undefined || item.status === null ? 0 : item.status),
       inserted: item.inserted === undefined || item.inserted === null
         ? (old ? old.inserted !== false : true) : !!item.inserted,
+      faultHex: item.faultHex !== undefined && item.faultHex !== null
+        ? item.faultHex : ((old && old.faultHex) || '0000'),
       loading: old && old.loading ? old.loading : false,
       controlLoading: old && old.controlLoading ? old.controlLoading : false,
       cardLoading: old && old.cardLoading ? old.cardLoading : false,
@@ -180,6 +183,8 @@ export function filterLogs(logs, filters = {}) {
   const direction = filters.direction || 'all'
   const command = filters.command ? String(filters.command).toUpperCase() : ''
   const keyword = filters.keyword ? String(filters.keyword).trim().toLowerCase() : ''
+  const timeStart = Array.isArray(filters.timeRange) && filters.timeRange[0] ? String(filters.timeRange[0]) : ''
+  const timeEnd = Array.isArray(filters.timeRange) && filters.timeRange[1] ? String(filters.timeRange[1]) : ''
   return list.filter(item => {
     if (!item) {
       return false
@@ -192,6 +197,15 @@ export function filterLogs(logs, filters = {}) {
     }
     if (command && String(item.commandCode || '').toUpperCase() !== command) {
       return false
+    }
+    if (timeStart && timeEnd) {
+      const time = String(item.createTime || '')
+      const matched = timeStart <= timeEnd
+        ? time >= timeStart && time <= timeEnd
+        : time >= timeStart || time <= timeEnd
+      if (!matched) {
+        return false
+      }
     }
     if (keyword) {
       const haystack = [
@@ -534,4 +548,34 @@ export function decodeYkcMessage(item) {
     // 解码失败保留帧头信息
   }
   return lines
+}
+
+export function formatLogExport(logs, format = 'txt') {
+  const list = Array.isArray(logs) ? logs : []
+  if (format === 'json') {
+    return JSON.stringify(list, null, 2)
+  }
+  if (format === 'csv') {
+    const escape = value => {
+      const text = value === null || value === undefined ? '' : String(value)
+      return '"' + text.replace(/"/g, '""') + '"'
+    }
+    const header = ['时间', '方向', '指令码', '指令名称', '原始内容', '备注'].join(',')
+    const rows = list.map(item => {
+      const side = Number(item.type) === 1 ? '服务器端' : '设备端'
+      const remarks = item.remarksName
+        ? (item.remarksName + ': ' + (item.remarksText || ''))
+        : (item.remarksText || '')
+      return [
+        escape(item.createTime || ''),
+        escape(side),
+        escape(item.commandCode || ''),
+        escape(item.commandName || ''),
+        escape(item.commandContent || ''),
+        escape(remarks)
+      ].join(',')
+    })
+    return [header].concat(rows).join('\n')
+  }
+  return list.map(item => formatLogLine(item)).join('\n')
 }

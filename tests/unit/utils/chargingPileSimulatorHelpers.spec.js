@@ -6,6 +6,7 @@ import {
   parseRemarksText,
   filterLogs,
   formatLogLine,
+  formatLogExport,
   decodeYkcMessage
 } from '@/views/device/chargingPileSimulatorHelpers'
 
@@ -170,5 +171,38 @@ describe('chargingPileSimulatorHelpers', () => {
     expect(l32.join('\n')).toContain('余额=50.25元')
     expect(l32.join('\n')).toContain('结果=成功')
     expect(l32.join('\n')).toContain('原因=0')
+  })
+
+  it('filterLogs 支持时间段过滤与跨午夜区间', () => {
+    const logs = [
+      { type: 1, createTime: '08:00:00', commandContent: 'a' },
+      { type: 1, createTime: '12:00:00', commandContent: 'b' },
+      { type: 1, createTime: '23:30:00', commandContent: 'c' }
+    ]
+    expect(filterLogs(logs, { timeRange: ['09:00:00', '13:00:00'] })).toHaveLength(1)
+    expect(filterLogs(logs, { timeRange: ['23:00:00', '09:00:00'] })).toHaveLength(2)
+  })
+
+  it('formatLogExport 输出 JSON 与 CSV 转义', () => {
+    const logs = [
+      { type: 1, createTime: '12:00:00', commandCode: '13', commandName: '实时监测数据', commandContent: 'a,"b"', remarksName: '', remarksText: 'ok' },
+      { type: 0, createTime: '12:01:00', commandCode: '01', commandName: '登录认证', commandContent: 'login', remarksName: '备注', remarksText: 'line' }
+    ]
+    const json = JSON.parse(formatLogExport(logs, 'json'))
+    expect(json).toHaveLength(2)
+    const csv = formatLogExport(logs, 'csv')
+    expect(csv).toContain('时间,方向,指令码,指令名称,原始内容,备注')
+    expect(csv).toContain('"a,""b"""')
+    expect(csv).toContain('"备注: line"')
+    expect(formatLogExport(logs, 'txt')).toContain('服务器端')
+  })
+
+  it('mergeGunList 保留故障位与卡 loading 状态', () => {
+    const merged = mergeGunList(
+      [{ gunNumber: 1, status: 0, faultHex: '0004' }],
+      [{ gunNumber: 1, faultHex: '0001', cardLoading: true }]
+    )
+    expect(merged[0].faultHex).toBe('0004')
+    expect(merged[0].cardLoading).toBe(true)
   })
 })
