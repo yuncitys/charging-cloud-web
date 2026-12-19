@@ -45,119 +45,169 @@
         <el-tabs v-model="activeTab" type="card" class="simulator-tabs">
           <!-- 连接设置 -->
           <el-tab-pane label="连接设置" name="connection">
-            <el-card shadow="never">
-              <el-form ref="form" :model="form" label-width="110px" size="medium">
-                <el-form-item label="连接地址">
-                  <el-input
-                    v-model="form.chargePointServer"
-                    placeholder="例如 127.0.0.1:5003"
-                    :disabled="connected || connecting"
-                    @input="deviceDirty = true"
-                  >
-                    <template slot="prepend">tcp://</template>
-                  </el-input>
-                  <div class="simulator-page__hint">仅允许后端 transport.simulator.allowed-endpoints 白名单内的地址</div>
-                </el-form-item>
-                <el-form-item label="设备编号">
-                  <el-input
-                    v-model="form.chargePointId"
-                    placeholder="请输入 14 位数字设备号"
-                    maxlength="14"
-                    :disabled="connected || connecting"
-                    @input="deviceDirty = true"
-                  />
-                </el-form-item>
-                <el-form-item label="设备型号">
-                  <el-select
-                    v-model="form.chargePointModel"
-                    placeholder="请选择型号"
-                    style="width: 100%"
-                    :disabled="connected || connecting"
-                    @change="changeType"
-                  >
-                    <el-option
-                      v-for="item in chargePointModelOptions"
-                      :key="item.value"
-                      :label="item.label"
-                      :value="item.value"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="设备类型">
-                  <el-select
-                    v-model="form.chargingPointTypeId"
-                    placeholder="请选择类型"
-                    style="width: 100%"
-                    :disabled="connected || connecting"
-                    @change="onDeviceTypeChange"
-                  >
-                    <el-option
-                      v-for="item in chargingPointModels"
-                      :key="item.deviceTypeId"
-                      :label="item.deviceTypeName"
-                      :value="item.deviceTypeId + ''"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="通信协议版本">
-                  <el-input v-model.number="form.chargePointVersion" disabled>
-                    <template slot="prepend">YKC V</template>
-                  </el-input>
-                </el-form-item>
-                <el-form-item label="固件版本">
-                  <el-input
-                    v-model="form.firmwareVersion"
-                    placeholder="最多 8 个 ASCII 字符"
-                    maxlength="8"
-                    :disabled="connected || connecting"
-                    @input="deviceDirty = true"
-                  />
-                </el-form-item>
-                <el-form-item label="模拟参数">
-                  <el-row :gutter="10">
-                    <el-col :span="12">
-                      <el-input v-model.number="simParams.simulatedPowerKw" :disabled="connected || connecting" @input="simParamsDirty = true">
-                        <template slot="prepend">功率</template>
-                        <template slot="append">kW</template>
-                      </el-input>
+            <el-card shadow="never" class="config-card">
+              <div class="config-section">
+                <div class="config-section__title">
+                  <i class="el-icon-link" /> 基础连接
+                </div>
+                <el-form ref="form" :model="form" label-position="top" size="small">
+                  <el-row :gutter="14">
+                    <el-col :xs="24" :sm="12">
+                      <el-form-item label="连接地址">
+                        <el-input
+                          v-model="form.chargePointServer"
+                          placeholder="例如 127.0.0.1:5003"
+                          :disabled="connected || connecting"
+                          @input="deviceDirty = true"
+                        >
+                          <template slot="prepend">tcp://</template>
+                        </el-input>
+                      </el-form-item>
                     </el-col>
-                    <el-col :span="12">
-                      <el-input v-model.number="simParams.batteryCapacityKwh" :disabled="connected || connecting" @input="simParamsDirty = true">
-                        <template slot="prepend">电池</template>
-                        <template slot="append">kWh</template>
-                      </el-input>
+                    <el-col :xs="24" :sm="12">
+                      <el-form-item label="设备编号">
+                        <el-input
+                          v-model="form.chargePointId"
+                          placeholder="14 位数字设备号"
+                          maxlength="14"
+                          :disabled="connected || connecting"
+                          @input="deviceDirty = true"
+                        />
+                      </el-form-item>
                     </el-col>
-                    <el-col :span="12" style="margin-top: 8px;">
-                      <el-input v-model.number="simParams.initialSoc" :disabled="connected || connecting" @input="simParamsDirty = true">
-                        <template slot="prepend">初始SOC</template>
-                        <template slot="append">%</template>
-                      </el-input>
+                    <el-col :xs="24" :sm="12">
+                      <el-form-item label="设备型号">
+                        <el-select
+                          v-model="form.chargePointModel"
+                          placeholder="请选择型号"
+                          style="width: 100%"
+                          :disabled="connected || connecting"
+                          @change="changeType"
+                        >
+                          <el-option
+                            v-for="item in chargePointModelOptions"
+                            :key="item.value"
+                            :label="item.label"
+                            :value="item.value"
+                          />
+                        </el-select>
+                      </el-form-item>
                     </el-col>
-                    <el-col :span="12" style="margin-top: 8px;">
-                      <el-input v-model.number="simParams.targetSoc" :disabled="connected || connecting" @input="simParamsDirty = true">
-                        <template slot="prepend">目标SOC</template>
-                        <template slot="append">%</template>
-                      </el-input>
+                    <el-col :xs="24" :sm="12">
+                      <el-form-item label="设备类型">
+                        <el-select
+                          v-model="form.chargingPointTypeId"
+                          placeholder="请选择类型"
+                          style="width: 100%"
+                          :disabled="connected || connecting"
+                          @change="onDeviceTypeChange"
+                        >
+                          <el-option
+                            v-for="item in chargingPointModels"
+                            :key="item.deviceTypeId"
+                            :label="item.deviceTypeName"
+                            :value="item.deviceTypeId + ''"
+                          />
+                        </el-select>
+                      </el-form-item>
                     </el-col>
-                    <el-col :span="12" style="margin-top: 8px;">
-                      <el-input v-model.number="simParams.unitPrice" :disabled="connected || connecting" @input="simParamsDirty = true">
-                        <template slot="prepend">单价</template>
-                        <template slot="append">元/kWh</template>
-                      </el-input>
+                    <el-col :xs="24" :sm="12">
+                      <el-form-item label="设备状态">
+                        <el-select
+                          v-model="chargePointStatus"
+                          placeholder="请选择设备状态"
+                          style="width: 100%"
+                          :disabled="connected || connecting"
+                          @change="onChargePointStatusChange"
+                        >
+                          <el-option
+                            v-for="item in chargePointStatusOptions"
+                            :key="item.value"
+                            :label="item.label"
+                            :value="item.value"
+                          />
+                        </el-select>
+                      </el-form-item>
                     </el-col>
                   </el-row>
-                  <div class="simulator-page__hint">按设备持久化为默认模拟配置（连接成功自动保存）；获取到计费模型 0x0A 后优先按当前时段真实费率计费</div>
-                  <div class="simulator-page__sim-actions">
-                    <el-button size="mini" type="primary" plain :loading="savingConfig" :disabled="connected || connecting || reconnecting" @click="onSaveDefaultConfig">保存为默认配置</el-button>
-                    <el-button size="mini" :loading="resettingConfig" :disabled="connected || connecting || reconnecting" @click="onResetDefaultConfig">恢复默认配置</el-button>
-                  </div>
-                  <div class="simulator-page__template-row">
+                </el-form>
+                <div class="simulator-page__hint">连接地址仅允许后端 transport.simulator.allowed-endpoints 白名单内的地址</div>
+                <el-collapse v-model="connectionCollapse" class="config-collapse">
+                  <el-collapse-item name="version">
+                    <template slot="title">
+                      <span class="config-section__title config-section__title--inline">协议与版本</span>
+                      <span class="config-section__summary">YKC V{{ form.chargePointVersion }} · 固件 {{ form.firmwareVersion }}</span>
+                    </template>
+                    <el-form label-position="top" size="small">
+                      <el-row :gutter="14">
+                        <el-col :xs="24" :sm="12">
+                          <el-form-item label="通信协议版本">
+                            <el-input v-model.number="form.chargePointVersion" disabled>
+                              <template slot="prepend">YKC V</template>
+                            </el-input>
+                          </el-form-item>
+                        </el-col>
+                        <el-col :xs="24" :sm="12">
+                          <el-form-item label="固件版本">
+                            <el-input
+                              v-model="form.firmwareVersion"
+                              placeholder="最多 8 个 ASCII 字符"
+                              maxlength="8"
+                              :disabled="connected || connecting"
+                              @input="deviceDirty = true"
+                            />
+                          </el-form-item>
+                        </el-col>
+                      </el-row>
+                    </el-form>
+                  </el-collapse-item>
+                </el-collapse>
+              </div>
+
+              <div class="config-section config-section--last">
+                <div class="config-section__title">
+                  <i class="el-icon-setting" /> 默认模拟参数
+                  <span class="config-section__summary">按设备持久化，连接成功自动保存</span>
+                </div>
+                <el-form label-position="top" size="small">
+                  <el-row :gutter="12">
+                    <el-col :xs="12" :sm="8">
+                      <el-form-item label="功率 (kW)">
+                        <el-input v-model.number="simParams.simulatedPowerKw" :disabled="connected || connecting" @input="simParamsDirty = true" />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :xs="12" :sm="8">
+                      <el-form-item label="电池 (kWh)">
+                        <el-input v-model.number="simParams.batteryCapacityKwh" :disabled="connected || connecting" @input="simParamsDirty = true" />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :xs="12" :sm="8">
+                      <el-form-item label="初始SOC (%)">
+                        <el-input v-model.number="simParams.initialSoc" :disabled="connected || connecting" @input="simParamsDirty = true" />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :xs="12" :sm="8">
+                      <el-form-item label="目标SOC (%)">
+                        <el-input v-model.number="simParams.targetSoc" :disabled="connected || connecting" @input="simParamsDirty = true" />
+                      </el-form-item>
+                    </el-col>
+                    <el-col :xs="12" :sm="8">
+                      <el-form-item label="单价 (元/kWh)">
+                        <el-input v-model.number="simParams.unitPrice" :disabled="connected || connecting" @input="simParamsDirty = true" />
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+                </el-form>
+                <div class="simulator-page__hint">获取到计费模型 0x0A 后优先按当前时段真实费率计费；未获取时使用上方单价</div>
+
+                <div class="config-template-box">
+                  <div class="config-template-row">
+                    <span class="config-template-row__label">配置模板</span>
                     <el-select
                       v-model="selectedConfigTemplate"
                       size="mini"
                       placeholder="选择配置模板"
                       :disabled="connected || connecting"
-                      style="width: 158px"
                     >
                       <el-option
                         v-for="tpl in configTemplates"
@@ -174,16 +224,18 @@
                       :disabled="connected || connecting || reconnecting || !selectedConfigTemplate"
                       @click="onApplyConfigTemplate(true)"
                     >
-                      应用并保存模板
+                      应用并保存
                     </el-button>
+                  </div>
+                  <div class="config-template-row">
+                    <span class="config-template-row__label">复制配置</span>
                     <el-input
                       v-model="copySourceCode"
                       size="mini"
                       maxlength="14"
                       clearable
-                      placeholder="源设备号（复制配置）"
+                      placeholder="源设备号（14 位）"
                       :disabled="connected || connecting"
-                      style="width: 136px"
                     />
                     <el-button
                       size="mini"
@@ -191,204 +243,322 @@
                       :disabled="connected || connecting || !copySourceCode"
                       @click="onCopyConfigFromDevice"
                     >
-                      复制配置
+                      复制
                     </el-button>
                   </div>
-                  <div class="simulator-page__hint">模板：{{ currentTemplateDescription }}</div>
-                </el-form-item>
-                <el-form-item>
+                  <div class="simulator-page__hint">{{ currentTemplateDescription }}</div>
+                </div>
+
+                <div class="config-actions">
                   <el-button
+                    size="small"
                     type="primary"
-                    :loading="savingDevice"
-                    :disabled="connected || connecting"
-                    @click="onSaveDevice"
+                    :loading="savingConfig"
+                    :disabled="connected || connecting || reconnecting"
+                    @click="onSaveDefaultConfig"
                   >
-                    保存设备信息
+                    保存为默认配置
                   </el-button>
-                </el-form-item>
-              </el-form>
+                  <el-button
+                    size="small"
+                    :loading="resettingConfig"
+                    :disabled="connected || connecting || reconnecting"
+                    @click="onResetDefaultConfig"
+                  >
+                    恢复默认配置
+                  </el-button>
+                </div>
+              </div>
+
+              <div class="config-footer">
+                <el-button
+                  size="small"
+                  type="primary"
+                  icon="el-icon-check"
+                  :loading="savingDevice"
+                  :disabled="connected || connecting"
+                  @click="onSaveDevice"
+                >
+                  保存设备信息
+                </el-button>
+                <el-button
+                  size="small"
+                  :type="connected ? 'danger' : 'primary'"
+                  :icon="connected ? 'el-icon-switch-button' : 'el-icon-connection'"
+                  :loading="connecting"
+                  :disabled="!connected && !simulatorEnabled"
+                  @click="toggleConnection"
+                >
+                  {{ connected ? '断开连接' : '保存并连接' }}
+                </el-button>
+              </div>
             </el-card>
           </el-tab-pane>
 
           <!-- 充电桩 -->
           <el-tab-pane label="充电桩" name="chargingPile">
-            <el-card shadow="never">
-              <el-form label-width="110px" size="medium">
-                <el-form-item label="连接状态">
-                  <el-tag :type="connected ? 'success' : (reconnecting ? 'warning' : 'info')" size="small">
-                    {{ connected ? '已连接' : (reconnecting ? '自动重连中' : '未连接') }}
-                  </el-tag>
-                  <el-tag v-if="connected" type="success" size="small" style="margin-left: 8px;">登录认证成功</el-tag>
-                  <el-tag v-if="reconnecting" type="warning" size="small" style="margin-left: 8px;">
-                    第 {{ reconnectAttempt }}/{{ reconnectMaxAttempts }} 次
-                  </el-tag>
-                </el-form-item>
-                <el-form-item v-if="reconnecting" label="自动重连">
-                  <el-alert type="warning" :closable="false" show-icon :title="reconnectMessage" />
-                </el-form-item>
-                <el-form-item v-if="statusError" label="最近错误">
-                  <el-alert type="error" :closable="false" :title="statusError" show-icon />
-                </el-form-item>
-                <el-form-item label="设备状态">
-                  <el-select
-                    v-model="chargePointStatus"
-                    placeholder="请选择设备状态"
-                    style="width: 100%"
-                    :disabled="connected || connecting"
-                    @change="onChargePointStatusChange"
-                  >
-                    <el-option
-                      v-for="item in chargePointStatusOptions"
-                      :key="item.value"
-                      :label="item.label"
-                      :value="item.value"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="模拟充电">
-                  <simulator-telemetry-panel
-                    v-if="chargingStates.length"
-                    ref="telemetryPanel"
-                    :device-code="form.chargePointId"
-                    :charging-states="chargingStates"
-                  />
-                  <div v-else class="simulator-empty-hint">
-                    <i class="el-icon-lightning" /> 当前没有进行中的模拟充电，可在平台发起远程/刷卡启充
+            <el-alert
+              v-if="reconnecting"
+              class="simulator-page__tip"
+              type="warning"
+              :closable="false"
+              show-icon
+              :title="reconnectMessage"
+            />
+            <el-alert
+              v-if="statusError"
+              class="simulator-page__tip"
+              type="error"
+              :closable="false"
+              show-icon
+              :title="statusError"
+            />
+
+            <div class="pile-stage">
+              <div class="pile-cabinet" :class="{ 'is-connected': connected, 'is-reconnecting': reconnecting }">
+                <div class="pile-cabinet__head">
+                  <div class="pile-cabinet__brand">
+                    <span class="pile-cabinet__logo"><i class="el-icon-lightning" /></span>
+                    <span>YKC 智能充电桩</span>
                   </div>
-                </el-form-item>
-                <el-form-item>
+                  <span class="pile-cabinet__led" />
+                </div>
+                <div class="pile-cabinet__screen">
+                  <div class="pile-screen__device">{{ deviceCode() || '未填写设备号' }}</div>
+                  <div class="pile-screen__status">
+                    {{ connected ? '已联网 · 可用' : (reconnecting ? '网络重连中' : '未连接') }}
+                  </div>
+                  <div class="pile-screen__grid">
+                    <div>
+                      <span>类型</span>
+                      <b>{{ Number(form.chargePointModel) === 0 ? '交流' : '直流' }}</b>
+                    </div>
+                    <div>
+                      <span>枪数</span>
+                      <b>{{ guns.length }}</b>
+                    </div>
+                    <div>
+                      <span>当前电价</span>
+                      <b>{{ billModel && billModel.currentUnitPrice != null ? formatNumber(billModel.currentUnitPrice, 2) + ' 元' : '-' }}</b>
+                    </div>
+                    <div>
+                      <span>当前时段</span>
+                      <b>{{ billModel && billModel.currentPeriodName ? billModel.currentPeriodName : '-' }}</b>
+                    </div>
+                  </div>
+                  <div v-if="chargingStates.length" class="pile-screen__charging">
+                    <i class="el-icon-lightning" /> 正在为 {{ chargingStates.length }} 把枪充电
+                  </div>
+                  <div v-else class="pile-screen__idle">待机中，等待充电指令</div>
+                </div>
+                <div class="pile-cabinet__vents">
+                  <span v-for="n in 6" :key="n" />
+                </div>
+                <div class="pile-cabinet__actions">
                   <el-button
                     :type="connected ? 'danger' : 'primary'"
+                    size="small"
                     :loading="connecting"
                     :disabled="!connected && !simulatorEnabled"
                     @click="toggleConnection"
                   >
-                    {{ connected ? '断开' : '连接' }}
+                    {{ connected ? '断开连接' : '连接设备' }}
                   </el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-          </el-tab-pane>
+                </div>
+                <div class="pile-cabinet__base" />
+              </div>
 
-          <!-- 动态充电枪 -->
-          <el-tab-pane
-            v-for="gun in guns"
-            :key="'gun-' + gun.gunNumber"
-            :label="gunLabel(gun)"
-            :name="'gun-' + gun.gunNumber"
-          >
-            <el-card shadow="never">
-              <el-form label-width="110px" size="medium">
-                <el-form-item label="枪号">
-                  <span>{{ gun.gunNumber }}{{ gun.gunName ? '（' + gun.gunName + '）' : '' }}</span>
-                </el-form-item>
-                <el-form-item label="枪状态">
-                  <el-select
-                    v-model="gun.status"
-                    placeholder="请选择枪状态"
-                    style="width: 100%"
-                    @change="onGunStatusChange(gun)"
+              <div class="pile-guns">
+                <div class="pile-guns__head">
+                  <span class="pile-guns__title">枪口状态（{{ guns.length }}）</span>
+                  <span class="simulator-page__hint">点击枪口卡片切换下方控制面板</span>
+                </div>
+                <div v-if="guns.length" class="pile-guns__grid">
+                  <div
+                    v-for="gun in guns"
+                    :key="'pile-gun-' + gun.gunNumber"
+                    class="gun-card"
+                    :class="[
+                      { 'is-active': Number(selectedGunNumber) === Number(gun.gunNumber) },
+                      gunCardClass(gun)
+                    ]"
+                    role="button"
+                    tabindex="0"
+                    @click="selectGun(gun)"
+                    @keyup.enter="selectGun(gun)"
+                    @keydown.space.prevent="selectGun(gun)"
                   >
-                    <el-option
-                      v-for="item in gunStatusOptions"
-                      :key="item.value"
-                      :label="item.label"
-                      :value="item.value"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="故障位">
-                  <el-select
-                    v-model="gun.faultHex"
-                    style="width: 100%"
-                    :disabled="!connected"
-                    @change="setGunFault(gun)"
-                  >
-                    <el-option
-                      v-for="item in faultOptions"
-                      :key="item.value"
-                      :label="item.label"
-                      :value="item.value"
-                    />
-                  </el-select>
-                  <div class="simulator-page__hint">通过 0x13 硬件故障 Bit 位上报，可触发平台设备告警链路</div>
-                </el-form-item>
-                <el-form-item v-if="chargingForPort(gun.gunNumber)" label="充电遥测">
-                  <div class="telemetry-grid telemetry-grid--compact">
-                    <div><span>功率</span><b>{{ formatNumber((chargingForPort(gun.gunNumber).powerWatts || 0) / 1000, 2) }} kW</b></div>
-                    <div><span>电压</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).outVoltage, 1) }} V</b></div>
-                    <div><span>电流</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).outCurrent, 1) }} A</b></div>
-                    <div><span>SOC</span><b>{{ chargingForPort(gun.gunNumber).soc || 0 }}%</b></div>
-                    <div><span>电量</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).chargingEle, 4) }} kWh</b></div>
-                    <div><span>金额</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).money, 2) }} 元</b></div>
-                    <div><span>时长</span><b>{{ chargingForPort(gun.gunNumber).chargingDuration || 0 }} 分钟</b></div>
+                    <div class="gun-card__head">
+                      <div class="gun-card__title">
+                        <span class="gun-card__plug"><i class="el-icon-odometer" /></span>
+                        <span>{{ gunLabel(gun) }}</span>
+                      </div>
+                      <el-tag :type="gunStatusTagType(gun)" size="mini" effect="plain">
+                        {{ gunStatusLabel(gun) }}
+                      </el-tag>
+                    </div>
+                    <div class="gun-card__sub">
+                      <span>
+                        <i :class="gun.inserted === false ? 'el-icon-close' : 'el-icon-check'" />
+                        {{ gun.inserted === false ? '未插枪' : '已插枪' }}
+                      </span>
+                      <el-tag v-if="gunFaultText(gun)" type="danger" size="mini">故障 {{ gunFaultText(gun) }}</el-tag>
+                      <span v-else class="is-muted">无故障</span>
+                      <span v-if="gun.dirty" class="is-dirty">待同步</span>
+                    </div>
+                    <template v-if="chargingForPort(gun.gunNumber)">
+                      <div class="gun-card__charge">
+                        <div class="gun-card__soc">
+                          <span>SOC {{ chargingForPort(gun.gunNumber).soc || 0 }}%</span>
+                          <el-progress
+                            :percentage="Math.min(100, chargingForPort(gun.gunNumber).soc || 0)"
+                            :stroke-width="8"
+                            :show-text="false"
+                            :color="socColor(chargingForPort(gun.gunNumber).soc)"
+                          />
+                        </div>
+                        <div class="gun-card__metrics">
+                          <div><span>功率</span><b>{{ formatPowerKw(chargingForPort(gun.gunNumber).powerWatts) }} kW</b></div>
+                          <div><span>电量</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).chargingEle, 3) }} kWh</b></div>
+                          <div><span>金额</span><b>{{ formatNumber(chargingForPort(gun.gunNumber).money, 2) }} 元</b></div>
+                          <div><span>时长</span><b>{{ chargingForPort(gun.gunNumber).chargingDuration || 0 }} 分</b></div>
+                        </div>
+                        <el-tag v-if="chargingForPort(gun.gunNumber).paused" type="warning" size="mini">已暂停</el-tag>
+                      </div>
+                    </template>
+                    <div v-else class="gun-card__idle">
+                      {{ gunIdleText(gun) }}
+                    </div>
+                  </div>
+                </div>
+                <div v-else class="simulator-empty-hint">暂无枪口信息，请先完善连接设置</div>
+              </div>
+            </div>
+
+            <el-card v-if="selectedGun" shadow="never" class="gun-control-card">
+              <div class="gun-control-card__head">
+                <div class="gun-control-card__title">
+                  <span>{{ gunLabel(selectedGun) }} 控制</span>
+                  <el-tag :type="gunStatusTagType(selectedGun)" size="mini">{{ gunStatusLabel(selectedGun) }}</el-tag>
+                  <el-tag v-if="selectedGun.inserted === false" type="info" size="mini">未插枪</el-tag>
+                </div>
+                <span class="simulator-page__hint">枪号 {{ selectedGun.gunNumber }}</span>
+              </div>
+              <el-form label-width="86px" size="small">
+                <el-row :gutter="14">
+                  <el-col :xs="24" :sm="12">
+                    <el-form-item label="枪状态">
+                      <el-select
+                        v-model="selectedGun.status"
+                        placeholder="请选择枪状态"
+                        style="width: 100%"
+                        @change="onGunStatusChange(selectedGun)"
+                      >
+                        <el-option
+                          v-for="item in gunStatusOptions"
+                          :key="item.value"
+                          :label="item.label"
+                          :value="item.value"
+                        />
+                      </el-select>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :xs="24" :sm="12">
+                    <el-form-item label="故障注入">
+                      <el-select
+                        v-model="selectedGun.faultHex"
+                        style="width: 100%"
+                        :disabled="!connected"
+                        @change="setGunFault(selectedGun)"
+                      >
+                        <el-option
+                          v-for="item in faultOptions"
+                          :key="item.value"
+                          :label="item.label"
+                          :value="item.value"
+                        />
+                      </el-select>
+                    </el-form-item>
+                  </el-col>
+                </el-row>
+                <el-form-item label="枪口操作">
+                  <div class="gun-control-card__actions">
+                    <el-button
+                      type="primary"
+                      :loading="!!selectedGun.loading"
+                      :disabled="!connected"
+                      @click="statusNotification(selectedGun)"
+                    >
+                      状态通知
+                    </el-button>
+                    <el-button
+                      :loading="!!selectedGun.controlLoading"
+                      :disabled="!connected"
+                      @click="togglePlug(selectedGun)"
+                    >
+                      {{ selectedGun.inserted === false ? '插枪' : '拔枪' }}
+                    </el-button>
+                    <template v-if="chargingForPort(selectedGun.gunNumber)">
+                      <el-button
+                        type="warning"
+                        :loading="!!selectedGun.controlLoading"
+                        :disabled="!connected"
+                        @click="controlGun(selectedGun, chargingForPort(selectedGun.gunNumber).paused ? 'resume' : 'pause')"
+                      >
+                        {{ chargingForPort(selectedGun.gunNumber).paused ? '恢复充电' : '暂停充电' }}
+                      </el-button>
+                      <el-button
+                        type="danger"
+                        :loading="!!selectedGun.controlLoading"
+                        :disabled="!connected"
+                        @click="controlGun(selectedGun, 'stopCharging')"
+                      >
+                        停止充电
+                      </el-button>
+                    </template>
+                    <el-button
+                      :loading="!!selectedGun.controlLoading"
+                      :disabled="!connected"
+                      @click="controlGun(selectedGun, 'reportError')"
+                    >
+                      上报 0x1B
+                    </el-button>
                   </div>
                 </el-form-item>
-                <el-form-item>
-                  <el-button
-                    type="primary"
-                    :loading="!!gun.loading"
-                    :disabled="!connected"
-                    @click="statusNotification(gun)"
-                  >
-                    状态通知
-                  </el-button>
-                  <el-button
-                    :loading="!!gun.controlLoading"
-                    :disabled="!connected"
-                    @click="togglePlug(gun)"
-                  >
-                    {{ gun.inserted === false ? '插枪' : '拔枪' }}
-                  </el-button>
-                  <template v-if="chargingForPort(gun.gunNumber)">
-                    <el-button
-                      type="warning"
-                      :loading="!!gun.controlLoading"
-                      :disabled="!connected"
-                      @click="controlGun(gun, chargingForPort(gun.gunNumber).paused ? 'resume' : 'pause')"
-                    >
-                      {{ chargingForPort(gun.gunNumber).paused ? '恢复充电' : '暂停充电' }}
-                    </el-button>
-                    <el-button
-                      type="danger"
-                      :loading="!!gun.controlLoading"
-                      :disabled="!connected"
-                      @click="controlGun(gun, 'stopCharging')"
-                    >
-                      停止充电
-                    </el-button>
-                  </template>
-                  <el-button
-                    :loading="!!gun.controlLoading"
-                    :disabled="!connected"
-                    @click="controlGun(gun, 'reportError')"
-                  >
-                    上报错误
-                  </el-button>
-                </el-form-item>
                 <el-form-item label="主动启充">
-                  <el-input
-                    v-model="cardNo"
-                    placeholder="16位十六进制逻辑卡号"
-                    maxlength="16"
-                    style="width: 220px; margin-right: 8px;"
-                  />
-                  <el-button
-                    type="primary"
-                    plain
-                    :loading="!!gun.cardLoading"
-                    :disabled="!connected || gun.inserted === false || !!chargingForPort(gun.gunNumber)"
-                    @click="cardStart(gun)"
-                  >
-                    模拟刷卡启充
-                  </el-button>
-                  <span class="simulator-page__hint" style="margin-left: 10px;">设备上行 0x31 申请，平台 0x32 确认后开始充电</span>
+                  <div class="gun-control-card__start">
+                    <el-input
+                      v-model="cardNo"
+                      placeholder="16位十六进制逻辑卡号"
+                      maxlength="16"
+                      style="width: 220px"
+                    />
+                    <el-button
+                      type="primary"
+                      plain
+                      :loading="!!selectedGun.cardLoading"
+                      :disabled="!connected || selectedGun.inserted === false || !!chargingForPort(selectedGun.gunNumber)"
+                      @click="cardStart(selectedGun)"
+                    >
+                      模拟刷卡启充
+                    </el-button>
+                  </div>
+                  <div class="simulator-page__hint">设备上行 0x31 申请，平台 0x32 确认后开始充电；占位原因见「计费与异常」页签</div>
                 </el-form-item>
-                <div class="simulator-page__hint" style="margin-left: 110px; margin-bottom: 12px;">
-                  状态通知通过 0x13 报文上报；拔枪后平台远程启机会返回 0x05 未插枪
-                </div>
               </el-form>
+              <div class="simulator-page__hint">故障位通过 0x13 硬件故障 Bit 位上报；拔枪后平台远程启机会返回 0x05 未插枪</div>
             </el-card>
+
+            <div v-if="chargingStates.length" class="pile-telemetry">
+              <simulator-telemetry-panel
+                ref="telemetryPanel"
+                :device-code="form.chargePointId"
+                :charging-states="chargingStates"
+              />
+            </div>
+            <div v-else class="simulator-empty-hint">
+              <i class="el-icon-lightning" /> 当前没有进行中的模拟充电，可在平台发起远程/刷卡启充
+            </div>
           </el-tab-pane>
 
           <!-- 计费模型与异常场景 -->
@@ -601,7 +771,9 @@ export default {
   },
   data() {
     return {
-      activeTab: 'connection',
+      activeTab: 'chargingPile',
+      connectionCollapse: [],
+      selectedGunNumber: 1,
       connected: false,
       connecting: false,
       savingDevice: false,
@@ -687,6 +859,12 @@ export default {
     }
   },
   computed: {
+    selectedGun() {
+      if (!Array.isArray(this.guns) || !this.guns.length) {
+        return null
+      }
+      return this.guns.find(gun => Number(gun.gunNumber) === Number(this.selectedGunNumber)) || this.guns[0]
+    },
     faultGunCount() {
       if (!Array.isArray(this.guns)) {
         return 0
@@ -724,6 +902,17 @@ export default {
     }
   },
   watch: {
+    guns(list) {
+      if (!Array.isArray(list) || !list.length) {
+        return
+      }
+      if (!list.some(gun => Number(gun.gunNumber) === Number(this.selectedGunNumber))) {
+        this.selectedGunNumber = list[0].gunNumber
+      }
+      if (!list.some(gun => Number(gun.gunNumber) === Number(this.scenarioPort))) {
+        this.scenarioPort = list[0].gunNumber
+      }
+    },
     activeTab(val) {
       if (val === 'chargingPile') {
         this.$nextTick(() => {
@@ -790,6 +979,88 @@ export default {
   methods: {
     gunLabel(gun) {
       return gun.gunName ? `充电枪${gun.gunNumber}·${gun.gunName}` : `充电枪${gun.gunNumber}`
+    },
+    selectGun(gun) {
+      if (gun && gun.gunNumber !== undefined && gun.gunNumber !== null) {
+        this.selectedGunNumber = Number(gun.gunNumber)
+      }
+    },
+    gunStatusLabel(gun) {
+      if (!gun) {
+        return '-'
+      }
+      if (this.chargingForPort(gun.gunNumber) && !this.chargingForPort(gun.gunNumber).paused) {
+        return '充电中'
+      }
+      if (this.chargingForPort(gun.gunNumber) && this.chargingForPort(gun.gunNumber).paused) {
+        return '已暂停'
+      }
+      const map = { 0: '空闲', 1: '充电中', 2: '不可用', 3: '故障' }
+      return map[Number(gun.status)] || '未知'
+    },
+    gunStatusTagType(gun) {
+      if (!gun) {
+        return 'info'
+      }
+      const charging = this.chargingForPort(gun.gunNumber)
+      if (charging) {
+        return charging.paused ? 'warning' : 'success'
+      }
+      if (Number(gun.status) === 3) {
+        return 'danger'
+      }
+      if (Number(gun.status) === 2) {
+        return 'info'
+      }
+      return 'primary'
+    },
+    gunCardClass(gun) {
+      if (!gun) {
+        return ''
+      }
+      const charging = this.chargingForPort(gun.gunNumber)
+      if (charging) {
+        return charging.paused ? 'is-paused' : 'is-charging'
+      }
+      if (Number(gun.status) === 3) {
+        return 'is-fault'
+      }
+      if (Number(gun.status) === 2) {
+        return 'is-offline'
+      }
+      return 'is-idle'
+    },
+    gunFaultText(gun) {
+      if (!gun) {
+        return ''
+      }
+      const hex = String(gun.faultHex || '')
+      return hex && hex !== '0000' ? hex : (Number(gun.status) === 3 ? 'LOCK' : '')
+    },
+    gunIdleText(gun) {
+      if (!gun) {
+        return ''
+      }
+      if (Number(gun.status) === 3) {
+        return '枪口故障停用'
+      }
+      if (Number(gun.status) === 2) {
+        return '枪口不可用'
+      }
+      if (gun.inserted === false) {
+        return '未插枪待机'
+      }
+      return '空闲待机，可远程/刷卡启充'
+    },
+    socColor(soc) {
+      const value = Number(soc || 0)
+      if (value >= 80) {
+        return '#67c23a'
+      }
+      if (value >= 40) {
+        return '#409eff'
+      }
+      return '#e6a23c'
     },
     setupStickyStatusBar() {
       this.$nextTick(() => {
@@ -1120,9 +1391,13 @@ export default {
         // 未保存的新设备默认展示 2 把枪，保存后由后端按设备类型枪数返回
         this.guns = buildGunsByCount(2, [], false)
       }
-      const exists = this.guns.some(gun => Number(gun.gunNumber) === Number(this.scenarioPort))
-      if (!exists && this.guns.length) {
+      const scenarioExists = this.guns.some(gun => Number(gun.gunNumber) === Number(this.scenarioPort))
+      if (!scenarioExists && this.guns.length) {
         this.scenarioPort = this.guns[0].gunNumber
+      }
+      const selectedExists = this.guns.some(gun => Number(gun.gunNumber) === Number(this.selectedGunNumber))
+      if (!selectedExists && this.guns.length) {
+        this.selectedGunNumber = this.guns[0].gunNumber
       }
     },
     applySimParamsFromStatus(data) {
@@ -2041,6 +2316,478 @@ export default {
     margin-left: 0;
   }
 }
+.config-card {
+  ::v-deep .el-card__body {
+    padding: 16px;
+  }
+}
+.config-section {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed #ebeef5;
+  &--last {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #303133;
+    i {
+      color: #409eff;
+    }
+    &--inline {
+      display: inline-flex;
+      margin-bottom: 0;
+      margin-right: 10px;
+    }
+  }
+  &__summary {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #909399;
+  }
+  ::v-deep .el-form-item {
+    margin-bottom: 12px;
+  }
+  ::v-deep .el-form-item__label {
+    padding-bottom: 4px;
+    font-size: 12px;
+    color: #606266;
+    line-height: 20px;
+  }
+}
+.config-collapse {
+  margin: 10px 0;
+  border-top: none;
+  border-bottom: none;
+  ::v-deep .el-collapse-item__header {
+    height: 38px;
+    line-height: 38px;
+    border-bottom: none;
+    background: #f8f9fb;
+    border-radius: 6px;
+    padding: 0 10px;
+  }
+  ::v-deep .el-collapse-item__wrap {
+    border-bottom: none;
+  }
+  ::v-deep .el-collapse-item__content {
+    padding: 12px 10px 4px;
+  }
+}
+.config-template-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #f8f9fb;
+  border: 1px solid #f0f2f5;
+  border-radius: 6px;
+}
+.config-template-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  &:last-of-type {
+    margin-bottom: 4px;
+  }
+  &__label {
+    width: 60px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #606266;
+  }
+  ::v-deep .el-select,
+  ::v-deep .el-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.config-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  ::v-deep .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+.config-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f2f5;
+  ::v-deep .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.pile-stage {
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.pile-cabinet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 372px;
+  padding: 14px 12px 18px;
+  color: #dbeafe;
+  background: linear-gradient(160deg, #334155 0%, #1e293b 55%, #0f172a 100%);
+  border: 1px solid #475569;
+  border-radius: 16px 16px 10px 10px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: visible;
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: #e2e8f0;
+  }
+  &__logo {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #fff;
+    background: #67c23a;
+    box-shadow: 0 0 8px rgba(103, 194, 58, 0.7);
+  }
+  &__led {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #64748b;
+    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.4);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  &.is-connected &__led {
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+  }
+  &.is-reconnecting &__led {
+    background: #fbbf24;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
+  }
+  &__screen {
+    flex: 1;
+    padding: 10px;
+    background: #0b1a14;
+    border: 1px solid #1f4d3a;
+    border-radius: 8px;
+    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+    color: #9ae6b4;
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    overflow: hidden;
+  }
+  &__vents {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 10px 4px 8px;
+    span {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(148, 163, 184, 0.35);
+    }
+  }
+  &__actions {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 6px;
+    ::v-deep .el-button {
+      width: 100%;
+    }
+  }
+  &__base {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -7px;
+    height: 8px;
+    border-radius: 0 0 8px 8px;
+    background: #0f172a;
+  }
+}
+.pile-screen {
+  &__device {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: #d1fae5;
+    word-break: break-all;
+  }
+  &__status {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #6ee7b7;
+  }
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+    div {
+      padding: 5px 6px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.16);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    span {
+      font-size: 10px;
+      color: #6b9e8a;
+    }
+    b {
+      font-size: 12px;
+      color: #a7f3d0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  &__charging {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #fbbf24;
+  }
+  &__idle {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #6b9e8a;
+  }
+}
+.pile-guns {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #303133;
+  }
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px;
+  }
+}
+.gun-card {
+  position: relative;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  outline: none;
+  &:hover {
+    border-color: #a0cfff;
+    box-shadow: 0 3px 12px rgba(64, 158, 255, 0.12);
+  }
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.35);
+  }
+  &.is-active {
+    border-color: #409eff;
+    box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.14);
+  }
+  &.is-charging {
+    background: linear-gradient(180deg, #f4fbf4 0%, #ffffff 46%);
+    border-color: #b3e19d;
+  }
+  &.is-paused {
+    background: linear-gradient(180deg, #fdf6ec 0%, #ffffff 46%);
+    border-color: #f3d19e;
+  }
+  &.is-fault {
+    background: linear-gradient(180deg, #fef0f0 0%, #ffffff 46%);
+    border-color: #fab6b6;
+  }
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #303133;
+    min-width: 0;
+    line-height: 1.4;
+    word-break: break-all;
+  }
+  &__plug {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: #ecf5ff;
+    color: #409eff;
+    font-size: 16px;
+  }
+  &.is-charging &__plug {
+    background: #f0f9eb;
+    color: #67c23a;
+  }
+  &.is-fault &__plug {
+    background: #fef0f0;
+    color: #f56c6c;
+  }
+  &.is-paused &__plug {
+    background: #fdf6ec;
+    color: #e6a23c;
+  }
+  &__sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #606266;
+    i {
+      margin-right: 2px;
+    }
+    .is-muted {
+      color: #c0c4cc;
+    }
+    .is-dirty {
+      color: #e6a23c;
+      font-size: 11px;
+    }
+  }
+  &__charge {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #ebeef5;
+  }
+  &__soc {
+    font-size: 12px;
+    color: #606266;
+    span {
+      display: block;
+      margin-bottom: 3px;
+    }
+  }
+  &__metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    div {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 3px 5px;
+      background: #f8f9fb;
+      border-radius: 3px;
+      min-width: 0;
+    }
+    span {
+      color: #909399;
+      flex-shrink: 0;
+    }
+    b {
+      color: #303133;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  &__idle {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #ebeef5;
+    font-size: 12px;
+    color: #909399;
+  }
+}
+.gun-control-card {
+  margin-top: 12px;
+  border-radius: 8px;
+  ::v-deep .el-card__body {
+    padding: 14px 16px;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  &__title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #303133;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    ::v-deep .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+  &__start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
+.pile-telemetry {
+  margin-top: 12px;
+}
+
 @media (max-width: 768px) {
   .simulator-statusbar {
     position: static;
@@ -2092,6 +2839,56 @@ export default {
   }
   .telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 992px) {
+  .pile-stage {
+    grid-template-columns: 1fr;
+  }
+  .pile-cabinet {
+    width: 210px;
+    margin: 0 auto;
+  }
+}
+@media (max-width: 768px) {
+  .config-template-row {
+    flex-wrap: wrap;
+    &__label {
+      width: 100%;
+    }
+  }
+  .config-footer,
+  .config-actions {
+    flex-direction: column;
+    ::v-deep .el-button {
+      width: 100%;
+    }
+  }
+  .pile-cabinet {
+    width: 100%;
+    min-height: 330px;
+  }
+  .pile-guns__grid {
+    grid-template-columns: 1fr;
+  }
+  .gun-control-card ::v-deep .el-form-item__label {
+    float: none;
+    display: block;
+    width: auto !important;
+    text-align: left;
+    padding: 0 0 4px;
+  }
+  .gun-control-card ::v-deep .el-form-item__content {
+    margin-left: 0 !important;
+  }
+  .gun-control-card__start {
+    ::v-deep .el-input {
+      width: 100% !important;
+    }
+    ::v-deep .el-button {
+      width: 100%;
+    }
   }
 }
 
