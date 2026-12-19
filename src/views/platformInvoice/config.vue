@@ -6,7 +6,7 @@
       :closable="false"
       show-icon
       title="无权限访问"
-      description="本页需要平台财务权限（:platformInvoice:config:save），且不对商户/站点角色开放。"
+      description="本页仅平台角色可访问，需要平台财务权限（:platformInvoice:config:save）。"
     />
     <invoice-config-panel v-else />
   </div>
@@ -28,7 +28,8 @@ export default {
   computed: {
     allowed() {
       const user = this.$store.getters.adminUser || {}
-      const platformRole = user.roleType !== 3 && user.roleType !== 4
+      // 平台开票主体仅平台角色（roleType=1）可维护；租户/商户/站点一律无权限
+      const platformRole = Number(user.roleType) === 1
       return platformRole && this.btnAuthen.permsVerifAuthention(':platformInvoice:config:save')
     }
   }
