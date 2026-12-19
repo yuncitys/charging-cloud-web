@@ -161,7 +161,6 @@
             <el-button
               size="mini"
               type="primary"
-              plain
               @click="goSimulator(scope.row)"
             >
               进入模拟器

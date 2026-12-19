@@ -219,7 +219,6 @@
                     <el-button
                       size="mini"
                       type="primary"
-                      plain
                       :loading="savingConfig"
                       :disabled="connected || connecting || reconnecting || !selectedConfigTemplate"
                       @click="onApplyConfigTemplate(true)"
@@ -324,32 +323,75 @@
                   <span class="pile-cabinet__led" />
                 </div>
                 <div class="pile-cabinet__screen">
-                  <div class="pile-screen__device">{{ deviceCode() || '未填写设备号' }}</div>
-                  <div class="pile-screen__status">
-                    {{ connected ? '已联网 · 可用' : (reconnecting ? '网络重连中' : '未连接') }}
+                  <div class="pile-screen__top">
+                    <span class="pile-screen__clock"><i class="el-icon-time" /> {{ screenClock || '--:--:--' }}</span>
+                    <span class="pile-screen__signal" :class="{ 'is-on': connected }">
+                      <i class="el-icon-connection" />
+                      {{ connected ? '已联网' : (reconnecting ? '重连中' : '离线') }}
+                    </span>
                   </div>
-                  <div class="pile-screen__grid">
-                    <div>
-                      <span>类型</span>
-                      <b>{{ Number(form.chargePointModel) === 0 ? '交流' : '直流' }}</b>
-                    </div>
-                    <div>
-                      <span>枪数</span>
-                      <b>{{ guns.length }}</b>
-                    </div>
-                    <div>
+                  <div class="pile-screen__hero">
+                    <template v-if="chargingStates.length">
+                      <div class="pile-screen__hero-title">
+                        <i class="el-icon-lightning" /> 正在充电 · {{ chargingStates.length }} 枪
+                      </div>
+                      <div class="pile-screen__charging-list">
+                        <div
+                          v-for="item in chargingStates.slice(0, 2)"
+                          :key="'screen-gun-' + item.port"
+                          class="screen-gun"
+                          :class="{ 'is-paused': item.paused }"
+                        >
+                          <div class="screen-gun__line">
+                            <b>枪{{ item.port }}</b>
+                            <span>{{ item.soc || 0 }}%</span>
+                          </div>
+                          <el-progress
+                            :percentage="Math.min(100, item.soc || 0)"
+                            :stroke-width="5"
+                            :show-text="false"
+                            :color="socColor(item.soc)"
+                          />
+                          <div class="screen-gun__meta">
+                            <span>{{ formatPowerKw(item.powerWatts) }} kW</span>
+                            <span>{{ formatNumber(item.money, 2) }} 元</span>
+                            <span v-if="item.paused">已暂停</span>
+                          </div>
+                        </div>
+                        <div v-if="chargingStates.length > 2" class="pile-screen__more">
+                          另有 {{ chargingStates.length - 2 }} 枪充电中
+                        </div>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="pile-screen__hero-title">
+                        {{ connected ? '空闲待机' : (reconnecting ? '网络重连中' : '未联网') }}
+                      </div>
+                      <div class="pile-screen__welcome">
+                        {{ connected ? '请插枪 · 刷卡/扫码启充' : '请先连接模拟设备' }}
+                      </div>
+                      <div class="pile-screen__welcome-sub">
+                        {{ Number(form.chargePointModel) === 0 ? '交流慢充' : '直流快充' }} · {{ guns.length }} 枪
+                      </div>
+                    </template>
+                  </div>
+                  <div class="pile-screen__price-row">
+                    <div class="pile-screen__price">
                       <span>当前电价</span>
-                      <b>{{ billModel && billModel.currentUnitPrice != null ? formatNumber(billModel.currentUnitPrice, 2) + ' 元' : '-' }}</b>
+                      <div>
+                        <b>{{ formatNumber(currentDisplayPrice, 2) }}</b>
+                        <small>元/kWh</small>
+                      </div>
                     </div>
-                    <div>
-                      <span>当前时段</span>
-                      <b>{{ billModel && billModel.currentPeriodName ? billModel.currentPeriodName : '-' }}</b>
+                    <div class="pile-screen__period">
+                      <span>时段</span>
+                      <b>{{ currentPeriodLabel }}</b>
                     </div>
                   </div>
-                  <div v-if="chargingStates.length" class="pile-screen__charging">
-                    <i class="el-icon-lightning" /> 正在为 {{ chargingStates.length }} 把枪充电
+                  <div class="pile-screen__foot">
+                    <span class="pile-screen__device" :title="deviceCode()">{{ deviceCode() || '未填写设备号' }}</span>
+                    <span>{{ Number(form.chargePointModel) === 0 ? '交流' : '直流' }} · {{ guns.length }}枪</span>
                   </div>
-                  <div v-else class="pile-screen__idle">待机中，等待充电指令</div>
                 </div>
                 <div class="pile-cabinet__vents">
                   <span v-for="n in 6" :key="n" />
@@ -485,14 +527,14 @@
                   <div class="gun-control-card__actions">
                     <el-button
                       type="primary"
-                      :loading="!!selectedGun.loading"
+                      :loading="gunLoading(selectedGun, 'status')"
                       :disabled="!connected"
                       @click="statusNotification(selectedGun)"
                     >
                       状态通知
                     </el-button>
                     <el-button
-                      :loading="!!selectedGun.controlLoading"
+                      :loading="gunLoading(selectedGun, 'control')"
                       :disabled="!connected"
                       @click="togglePlug(selectedGun)"
                     >
@@ -501,7 +543,7 @@
                     <template v-if="chargingForPort(selectedGun.gunNumber)">
                       <el-button
                         type="warning"
-                        :loading="!!selectedGun.controlLoading"
+                        :loading="gunLoading(selectedGun, 'control')"
                         :disabled="!connected"
                         @click="controlGun(selectedGun, chargingForPort(selectedGun.gunNumber).paused ? 'resume' : 'pause')"
                       >
@@ -509,7 +551,7 @@
                       </el-button>
                       <el-button
                         type="danger"
-                        :loading="!!selectedGun.controlLoading"
+                        :loading="gunLoading(selectedGun, 'control')"
                         :disabled="!connected"
                         @click="controlGun(selectedGun, 'stopCharging')"
                       >
@@ -517,7 +559,7 @@
                       </el-button>
                     </template>
                     <el-button
-                      :loading="!!selectedGun.controlLoading"
+                      :loading="gunLoading(selectedGun, 'control')"
                       :disabled="!connected"
                       @click="controlGun(selectedGun, 'reportError')"
                     >
@@ -535,8 +577,7 @@
                     />
                     <el-button
                       type="primary"
-                      plain
-                      :loading="!!selectedGun.cardLoading"
+                      :loading="gunLoading(selectedGun, 'card')"
                       :disabled="!connected || selectedGun.inserted === false || !!chargingForPort(selectedGun.gunNumber)"
                       @click="cardStart(selectedGun)"
                     >
@@ -555,9 +596,6 @@
                 :device-code="form.chargePointId"
                 :charging-states="chargingStates"
               />
-            </div>
-            <div v-else class="simulator-empty-hint">
-              <i class="el-icon-lightning" /> 当前没有进行中的模拟充电，可在平台发起远程/刷卡启充
             </div>
           </el-tab-pane>
 
@@ -837,7 +875,6 @@
                       <el-button
                         size="mini"
                         type="primary"
-                        plain
                         :loading="scenarioLoading"
                         :disabled="!connected"
                         @click="runScenarioControl('setNextRemoteStartFailCause', { cause: scenarioRemoteFailCause })"
@@ -942,6 +979,10 @@ export default {
       scenarioPort: 1,
       scenarioRemoteFailCause: '04',
       scenarioLoading: false,
+      gunStatusLoadingMap: {},
+      gunControlLoadingMap: {},
+      gunCardLoadingMap: {},
+      screenClock: '',
       stickyTop: 0,
       configTemplates: SIMULATOR_CONFIG_TEMPLATES,
       selectedConfigTemplate: 'demo',
@@ -1003,6 +1044,18 @@ export default {
     }
   },
   computed: {
+    currentDisplayPrice() {
+      if (this.billModel && this.billModel.currentUnitPrice !== undefined && this.billModel.currentUnitPrice !== null) {
+        return Number(this.billModel.currentUnitPrice)
+      }
+      return Number(this.simParams.unitPrice || 0)
+    },
+    currentPeriodLabel() {
+      if (this.billModel && this.billModel.currentPeriodName) {
+        return this.billModel.currentPeriodName + '时段'
+      }
+      return '未加载模型'
+    },
     selectedGun() {
       if (!Array.isArray(this.guns) || !this.guns.length) {
         return null
@@ -1092,18 +1145,22 @@ export default {
     this.getConnectStatus()
     this.initStatusPolling()
     this.stompConnection()
+    this.startScreenClock()
   },
   mounted() {
     this.setupStickyStatusBar()
   },
   activated() {
     this.setupStickyStatusBar()
+    this.startScreenClock()
   },
   deactivated() {
     this.teardownStickyStatusBar()
+    this.stopScreenClock()
   },
   beforeDestroy() {
     this.teardownStickyStatusBar()
+    this.stopScreenClock()
     this._pageDestroyed = true
     if (this._statusTimer) {
       clearInterval(this._statusTimer)
@@ -1121,6 +1178,43 @@ export default {
     this.stompDisconnect()
   },
   methods: {
+    startScreenClock() {
+      this.stopScreenClock()
+      this.updateScreenClock()
+      this._screenClockTimer = setInterval(() => this.updateScreenClock(), 1000)
+    },
+    stopScreenClock() {
+      if (this._screenClockTimer) {
+        clearInterval(this._screenClockTimer)
+        this._screenClockTimer = null
+      }
+    },
+    updateScreenClock() {
+      this.screenClock = this.formatClock(Date.now()) || ''
+    },
+    gunLoading(gun, type) {
+      if (!gun || gun.gunNumber === undefined || gun.gunNumber === null) {
+        return false
+      }
+      const map = type === 'status'
+        ? this.gunStatusLoadingMap
+        : (type === 'card' ? this.gunCardLoadingMap : this.gunControlLoadingMap)
+      return !!map[Number(gun.gunNumber)]
+    },
+    setGunLoading(gun, type, loading) {
+      if (!gun || gun.gunNumber === undefined || gun.gunNumber === null) {
+        return
+      }
+      const map = type === 'status'
+        ? this.gunStatusLoadingMap
+        : (type === 'card' ? this.gunCardLoadingMap : this.gunControlLoadingMap)
+      const key = Number(gun.gunNumber)
+      if (loading) {
+        this.$set(map, key, true)
+      } else {
+        this.$delete(map, key)
+      }
+    },
     gunLabel(gun) {
       return gun.gunName ? `充电枪${gun.gunNumber}·${gun.gunName}` : `充电枪${gun.gunNumber}`
     },
@@ -1907,10 +2001,10 @@ export default {
         }
         return
       }
-      if (!gun || gun.controlLoading) {
+      if (!gun || this.gunLoading(gun, 'control')) {
         return
       }
-      gun.controlLoading = true
+      this.setGunLoading(gun, 'control', true)
       controlSimulator({
         chargePointId: this.deviceCode(),
         connector: gun.gunNumber,
@@ -1931,7 +2025,7 @@ export default {
           onError()
         }
       }).finally(() => {
-        gun.controlLoading = false
+        this.setGunLoading(gun, 'control', false)
       })
     },
     cardStart(gun) {
@@ -1949,7 +2043,7 @@ export default {
       if (scenarioMode && this.scenarioLoading) {
         return
       }
-      if (!scenarioMode && gun.cardLoading) {
+      if (!scenarioMode && this.gunLoading(gun, 'card')) {
         return
       }
       const cardNo = String(rawCardNo || '').trim().toUpperCase()
@@ -1960,7 +2054,7 @@ export default {
       if (scenarioMode) {
         this.scenarioLoading = true
       } else {
-        gun.cardLoading = true
+        this.setGunLoading(gun, 'card', true)
       }
       cardStartSimulator({
         chargePointId: this.deviceCode(),
@@ -1982,7 +2076,7 @@ export default {
         if (scenarioMode) {
           this.scenarioLoading = false
         } else {
-          gun.cardLoading = false
+          this.setGunLoading(gun, 'card', false)
         }
       })
     },
@@ -2121,10 +2215,10 @@ export default {
         this.$message.error('请先建立连接')
         return
       }
-      if (gun.loading) {
+      if (this.gunLoading(gun, 'status')) {
         return
       }
-      gun.loading = true
+      this.setGunLoading(gun, 'status', true)
       const code = this.deviceCode()
       trigger({
         chargePointId: code,
@@ -2148,7 +2242,7 @@ export default {
           this.$message.success('状态通知成功')
         })
       }).catch(() => {}).finally(() => {
-        gun.loading = false
+        this.setGunLoading(gun, 'status', false)
       })
     },
     // ---------------- WebSocket 日志 ----------------
@@ -2529,7 +2623,7 @@ export default {
 
 .pile-stage {
   display: grid;
-  grid-template-columns: 206px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   gap: 14px;
   align-items: stretch;
 }
@@ -2537,20 +2631,25 @@ export default {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 372px;
-  padding: 14px 12px 18px;
+  min-height: 392px;
+  padding: 14px 12px 20px;
   color: #dbeafe;
-  background: linear-gradient(160deg, #334155 0%, #1e293b 55%, #0f172a 100%);
-  border: 1px solid #475569;
-  border-radius: 16px 16px 10px 10px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  overflow: visible;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, transparent 12%, transparent 88%, rgba(0, 0, 0, 0.16) 100%),
+    linear-gradient(165deg, #3b4a61 0%, #243247 48%, #111827 100%);
+  border: 1px solid #4b5b73;
+  border-radius: 18px 18px 10px 10px;
+  box-shadow:
+    0 12px 26px rgba(15, 23, 42, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.2);
   &__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
     margin-bottom: 10px;
+    padding: 0 2px;
   }
   &__brand {
     display: flex;
@@ -2562,39 +2661,48 @@ export default {
     color: #e2e8f0;
   }
   &__logo {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
     color: #fff;
-    background: #67c23a;
-    box-shadow: 0 0 8px rgba(103, 194, 58, 0.7);
+    background: linear-gradient(145deg, #7ddc56, #4eaa2c);
+    box-shadow: 0 0 10px rgba(103, 194, 58, 0.62), inset 0 1px 2px rgba(255, 255, 255, 0.35);
   }
   &__led {
-    width: 9px;
-    height: 9px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
     border-radius: 50%;
     background: #64748b;
     box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.4);
     transition: background 0.2s, box-shadow 0.2s;
+    box-sizing: content-box;
   }
   &.is-connected &__led {
     background: #4ade80;
-    box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.95);
   }
   &.is-reconnecting &__led {
     background: #fbbf24;
-    box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.95);
   }
   &__screen {
     flex: 1;
-    padding: 10px;
-    background: #0b1a14;
-    border: 1px solid #1f4d3a;
-    border-radius: 8px;
-    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 3px),
+      radial-gradient(circle at 50% 0%, #123b2c 0%, #0a2018 55%, #06130e 100%);
+    border: 2px solid #1e3a2f;
+    border-radius: 9px;
+    box-shadow:
+      inset 0 0 18px rgba(0, 0, 0, 0.62),
+      0 1px 0 rgba(255, 255, 255, 0.12);
     color: #9ae6b4;
     font-family: SFMono-Regular, Menlo, Consolas, monospace;
     overflow: hidden;
@@ -2603,80 +2711,194 @@ export default {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    margin: 10px 4px 8px;
+    margin: 11px 10px 9px;
     span {
       height: 3px;
       border-radius: 2px;
-      background: rgba(148, 163, 184, 0.35);
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.48), rgba(148, 163, 184, 0.2));
     }
   }
   &__actions {
     display: flex;
     justify-content: center;
     margin-bottom: 6px;
+    padding: 0 4px;
     ::v-deep .el-button {
       width: 100%;
+      font-weight: 500;
     }
   }
   &__base {
     position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: -7px;
-    height: 8px;
-    border-radius: 0 0 8px 8px;
-    background: #0f172a;
+    left: 12px;
+    right: 12px;
+    bottom: -8px;
+    height: 9px;
+    border-radius: 0 0 9px 9px;
+    background: linear-gradient(180deg, #111827, #020617);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
   }
 }
 .pile-screen {
-  &__device {
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(110, 231, 183, 0.16);
+    font-size: 9px;
+    color: #6b9e8a;
+    white-space: nowrap;
+  }
+  &__clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    letter-spacing: 0.2px;
+  }
+  &__signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: #6b7280;
+    &.is-on {
+      color: #6ee7b7;
+    }
+  }
+  &__hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 106px;
+    padding: 4px 0;
+  }
+  &__hero-title {
+    display: flex;
+    align-items: center;
+    gap: 3px;
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.4px;
     color: #d1fae5;
-    word-break: break-all;
+    letter-spacing: 0.2px;
   }
-  &__status {
-    margin-top: 4px;
+  &__welcome {
+    margin-top: 7px;
     font-size: 11px;
-    color: #6ee7b7;
+    color: #fde68a;
+    line-height: 1.5;
   }
-  &__grid {
+  &__welcome-sub {
+    margin-top: 4px;
+    font-size: 10px;
+    color: #6b9e8a;
+  }
+  &__charging-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  &__more {
+    font-size: 9px;
+    color: #6b9e8a;
+  }
+  &__price-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 10px;
-    div {
-      padding: 5px 6px;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(52, 211, 153, 0.16);
-      border-radius: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-    span {
-      font-size: 10px;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 5px;
+  }
+  &__price,
+  &__period {
+    padding: 5px 6px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.16);
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    > span {
+      font-size: 9px;
       color: #6b9e8a;
     }
-    b {
-      font-size: 12px;
+    > b {
+      font-size: 11px;
       color: #a7f3d0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
   }
-  &__charging {
-    margin-top: 8px;
-    font-size: 11px;
-    color: #fbbf24;
+  &__price div {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    b {
+      font-size: 15px;
+      line-height: 1.1;
+      color: #86efac;
+      font-weight: 600;
+    }
+    small {
+      font-size: 8px;
+      color: #6b9e8a;
+    }
   }
-  &__idle {
-    margin-top: 8px;
-    font-size: 11px;
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(110, 231, 183, 0.16);
+    font-size: 9px;
     color: #6b9e8a;
+  }
+  &__device {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.screen-gun {
+  padding: 4px 5px;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(52, 211, 153, 0.14);
+  border-radius: 5px;
+  &.is-paused {
+    border-color: rgba(251, 191, 36, 0.32);
+  }
+  &__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    font-size: 10px;
+    b {
+      color: #d1fae5;
+      font-weight: 600;
+    }
+    span {
+      color: #86efac;
+      font-weight: 600;
+    }
+  }
+  &__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    margin-top: 3px;
+    font-size: 9px;
+    color: #6ee7b7;
+    span:last-child {
+      color: #fbbf24;
+    }
+  }
+  ::v-deep .el-progress-bar__outer {
+    background-color: rgba(255, 255, 255, 0.1);
   }
 }
 .pile-guns {
