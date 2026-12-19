@@ -13,7 +13,11 @@
             </el-tag>
           </div>
         </div>
-        <el-progress :percentage="Math.min(100, item.soc || 0)" :stroke-width="10" />
+        <el-progress
+          :percentage="Math.min(100, item.soc || 0)"
+          :stroke-width="10"
+          :color="socProgressColor(item.soc)"
+        />
         <div class="telemetry-grid">
           <div><span>功率</span><b>{{ formatNumber((item.powerWatts || 0) / 1000, 2) }} kW</b></div>
           <div><span>SOC</span><b>{{ item.soc || 0 }}%</b></div>
@@ -179,6 +183,22 @@ export default {
       const num = Number(value || 0)
       return isNaN(num) ? '0' : num.toFixed(digits)
     },
+    socProgressColor(soc) {
+      const value = Number(soc || 0)
+      if (value >= 80) {
+        return '#67c23a'
+      }
+      if (value >= 40) {
+        return '#409eff'
+      }
+      return '#e6a23c'
+    },
+    formatElapsed(seconds) {
+      const total = Math.max(0, Math.round(Number(seconds || 0)))
+      const min = Math.floor(total / 60)
+      const sec = total % 60
+      return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0')
+    },
     recordHistory(list) {
       const states = Array.isArray(list) ? list : []
       const nextHistory = {}
@@ -237,6 +257,7 @@ export default {
           type: 'line',
           smooth: true,
           showSymbol: false,
+          lineStyle: { width: 2 },
           data: points.map(point => [
             point.elapsedSeconds,
             Number(point[this.metric] || 0)
@@ -249,22 +270,49 @@ export default {
       }
       const xMin = this.timeWindow !== 'all' ? Math.max(0, maxElapsed - Number(this.timeWindow)) : 0
       this._chart.setOption({
+        color: ['#409eff', '#67c23a', '#e6a23c', '#f56c6c'],
+        animationDuration: 300,
         tooltip: {
           trigger: 'axis',
+          confine: true,
+          backgroundColor: 'rgba(48, 49, 51, 0.92)',
+          borderWidth: 0,
+          textStyle: { color: '#fff', fontSize: 12 },
           formatter: params => {
             if (!params || !params.length) {
               return ''
             }
-            const header = params[0].value[0] + 's'
+            const header = '已充时长 ' + this.formatElapsed(params[0].value[0])
             const lines = params.map(item =>
               item.marker + item.seriesName + ' ' + optionDef.label + ': ' + Number(item.value[1]).toFixed(4))
             return [header].concat(lines).join('<br/>')
           }
         },
-        legend: { show: series.length > 1, top: 0 },
-        grid: { left: 50, right: 15, top: 30, bottom: 25 },
-        xAxis: { type: 'value', name: '秒', min: xMin },
-        yAxis: { type: 'value', name: optionDef.label },
+        legend: {
+          show: series.length > 1,
+          top: 0,
+          icon: 'roundRect',
+          itemWidth: 12,
+          itemHeight: 8,
+          textStyle: { color: '#606266', fontSize: 12 }
+        },
+        grid: { left: 55, right: 18, top: 34, bottom: 30 },
+        xAxis: {
+          type: 'value',
+          name: '时间',
+          min: xMin,
+          axisLabel: { formatter: value => this.formatElapsed(value) },
+          axisLine: { lineStyle: { color: '#dcdfe6' }},
+          splitLine: { show: false }
+        },
+        yAxis: {
+          type: 'value',
+          name: optionDef.label,
+          nameTextStyle: { color: '#909399', fontSize: 11 },
+          axisLabel: { color: '#909399' },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: '#ebeef5', type: 'dashed' }}
+        },
         series
       }, true)
       this._chart.resize()
@@ -279,20 +327,34 @@ export default {
 }
 .telemetry-list {
   width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
 }
 .telemetry-card {
-  margin-bottom: 10px;
+  margin-bottom: 0;
   border-color: #e4e7ed;
+  border-radius: 8px;
+  transition: box-shadow 0.15s;
+  &:hover {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  }
   ::v-deep .el-card__body {
-    padding: 12px;
+    padding: 12px 14px;
   }
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
     font-size: 13px;
+    font-weight: 500;
     color: #303133;
+  }
+  ::v-deep .el-progress-bar__outer {
+    background-color: #f0f2f5;
   }
 }
 .telemetry-grid {
@@ -319,9 +381,10 @@ export default {
 }
 .telemetry-chart {
   margin-top: 12px;
-  padding: 10px;
+  padding: 12px;
+  background: #fff;
   border: 1px solid #ebeef5;
-  border-radius: 4px;
+  border-radius: 8px;
   &__toolbar {
     display: flex;
     align-items: center;
@@ -335,6 +398,8 @@ export default {
   &__title {
     display: flex;
     align-items: center;
+    font-weight: 600;
+    color: #303133;
   }
   &__controls {
     display: flex;
@@ -344,10 +409,13 @@ export default {
   }
   &__canvas {
     width: 100%;
-    height: 240px;
+    height: 260px;
   }
 }
 @media (max-width: 768px) {
+  .telemetry-list {
+    grid-template-columns: 1fr;
+  }
   .telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

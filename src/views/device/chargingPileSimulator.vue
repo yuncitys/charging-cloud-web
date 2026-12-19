@@ -1,11 +1,36 @@
 <template>
   <div class="app-container simulator-page">
+    <div class="simulator-statusbar" :style="{ top: stickyTop + 'px' }">
+      <div class="simulator-statusbar__main">
+        <span class="simulator-statusbar__label">模拟设备</span>
+        <span class="simulator-statusbar__code">{{ deviceCode() || '未填写设备号' }}</span>
+        <el-tag :type="connected ? 'success' : (reconnecting ? 'warning' : 'info')" size="small" effect="dark">
+          {{ connected ? '已连接' : (reconnecting ? '自动重连中' : '未连接') }}
+        </el-tag>
+        <el-tag v-if="connected" type="success" size="small" effect="plain">
+          <i class="el-icon-circle-check" /> 登录认证成功
+        </el-tag>
+        <el-tag v-if="reconnecting" type="warning" size="small" effect="plain">
+          第 {{ reconnectAttempt }}/{{ reconnectMaxAttempts }} 次
+        </el-tag>
+        <el-tag v-if="chargingStates.length" type="warning" size="small" effect="plain">
+          充电中 {{ chargingStates.length }} 枪
+        </el-tag>
+        <el-tag v-if="faultGunCount" type="danger" size="small" effect="plain">
+          故障枪 {{ faultGunCount }}
+        </el-tag>
+        <span v-if="statusError" class="simulator-statusbar__error" :title="statusError">{{ statusError }}</span>
+      </div>
+      <div class="simulator-statusbar__actions">
+        <el-button size="mini" icon="el-icon-s-grid" @click="goSimulatorList">模拟设备总览</el-button>
+      </div>
+    </div>
     <el-alert
       class="simulator-page__tip"
       type="info"
       :closable="false"
       show-icon
-      title="虚拟桩模拟器基于云快充（YKC）汽车桩 TCP 协议；离开页面不会断开模拟设备连接，可在「虚拟设备」列表中手动断开。"
+      title="基于云快充（YKC）汽车桩 TCP 协议模拟；离开页面不会断开后台连接，可在「模拟设备总览」中批量管理。"
     />
     <el-alert
       v-if="!simulatorEnabled"
@@ -15,13 +40,9 @@
       show-icon
       :title="'模拟器当前不可用：' + (simulatorDisabledReason || '服务端未启用模拟桩（transport.simulator.enabled=false）')"
     />
-    <div class="simulator-page__topbar">
-      <el-button size="mini" icon="el-icon-s-grid" @click="goSimulatorList">模拟设备总览</el-button>
-      <span class="simulator-page__hint">可批量连接/断开多台模拟设备、查看故障与充电汇总，并复制配置模板</span>
-    </div>
     <el-row :gutter="20">
       <el-col :xs="24" :lg="14">
-        <el-tabs v-model="activeTab" type="card">
+        <el-tabs v-model="activeTab" type="card" class="simulator-tabs">
           <!-- 连接设置 -->
           <el-tab-pane label="连接设置" name="connection">
             <el-card shadow="never">
@@ -136,7 +157,7 @@
                       size="mini"
                       placeholder="选择配置模板"
                       :disabled="connected || connecting"
-                      style="width: 190px"
+                      style="width: 158px"
                     >
                       <el-option
                         v-for="tpl in configTemplates"
@@ -162,7 +183,7 @@
                       clearable
                       placeholder="源设备号（复制配置）"
                       :disabled="connected || connecting"
-                      style="width: 170px"
+                      style="width: 136px"
                     />
                     <el-button
                       size="mini"
@@ -224,8 +245,16 @@
                     />
                   </el-select>
                 </el-form-item>
-                <el-form-item v-if="chargingStates.length" label="模拟充电">
-                  <simulator-telemetry-panel ref="telemetryPanel" :device-code="form.chargePointId" :charging-states="chargingStates" />
+                <el-form-item label="模拟充电">
+                  <simulator-telemetry-panel
+                    v-if="chargingStates.length"
+                    ref="telemetryPanel"
+                    :device-code="form.chargePointId"
+                    :charging-states="chargingStates"
+                  />
+                  <div v-else class="simulator-empty-hint">
+                    <i class="el-icon-lightning" /> 当前没有进行中的模拟充电，可在平台发起远程/刷卡启充
+                  </div>
                 </el-form-item>
                 <el-form-item>
                   <el-button
@@ -419,29 +448,31 @@
 
               <div class="simulator-section-title">最近交易记录（0x3B / 0x40）</div>
               <el-table :data="transactionStatuses" size="mini" border style="width: 100%" empty-text="暂无交易记录，完成一次模拟充电后展示">
-                <el-table-column prop="orderCode" label="订单号" min-width="190" show-overflow-tooltip />
-                <el-table-column label="状态" width="88" align="center">
+                <el-table-column label="订单号 / 时间" min-width="170">
+                  <template slot-scope="scope">
+                    <div class="simulator-tx-order" :title="scope.row.orderCode">{{ scope.row.orderCode }}</div>
+                    <div class="simulator-tx-time">{{ formatTxTime(scope.row.updatedAt) }}</div>
+                  </template>
+                </el-table-column>
+                <el-table-column label="状态" width="80" align="center">
                   <template slot-scope="scope">
                     <el-tag size="mini" :type="txStatusTagType(scope.row.status)">{{ txStatusLabel(scope.row.status) }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column label="重试" width="76" align="center">
+                <el-table-column label="重试" width="64" align="center">
                   <template slot-scope="scope">{{ scope.row.retryCount || 0 }}/{{ scope.row.maxRetries || 0 }}</template>
                 </el-table-column>
-                <el-table-column label="归集时段" width="80" align="center">
+                <el-table-column label="归集" width="64" align="center">
                   <template slot-scope="scope">{{ scope.row.periodName || '-' }}</template>
                 </el-table-column>
-                <el-table-column label="电量(kWh)" align="right" width="110">
-                  <template slot-scope="scope">{{ formatNumber(scope.row.periodEle || scope.row.totalEle, 4) }}</template>
+                <el-table-column label="电量 / 金额" min-width="116" align="right">
+                  <template slot-scope="scope">
+                    <div>{{ formatNumber(scope.row.periodEle || scope.row.totalEle, 4) }} kWh</div>
+                    <div class="simulator-tx-money">{{ formatNumber(scope.row.periodMoney || scope.row.money, 4) }} 元</div>
+                  </template>
                 </el-table-column>
-                <el-table-column label="金额(元)" align="right" width="100">
-                  <template slot-scope="scope">{{ formatNumber(scope.row.periodMoney || scope.row.money, 4) }}</template>
-                </el-table-column>
-                <el-table-column label="停止原因" min-width="150" show-overflow-tooltip>
+                <el-table-column label="停止原因" min-width="118" show-overflow-tooltip>
                   <template slot-scope="scope">{{ stopCauseText(scope.row.causeHex) }}</template>
-                </el-table-column>
-                <el-table-column label="更新时间" width="86" align="center">
-                  <template slot-scope="scope">{{ formatTxTime(scope.row.updatedAt) }}</template>
                 </el-table-column>
               </el-table>
 
@@ -595,6 +626,7 @@ export default {
       scenarioPort: 1,
       scenarioRemoteFailCause: '04',
       scenarioLoading: false,
+      stickyTop: 0,
       configTemplates: SIMULATOR_CONFIG_TEMPLATES,
       selectedConfigTemplate: 'demo',
       copySourceCode: '',
@@ -655,6 +687,14 @@ export default {
     }
   },
   computed: {
+    faultGunCount() {
+      if (!Array.isArray(this.guns)) {
+        return 0
+      }
+      return this.guns.filter(gun => gun && (
+        (gun.faultHex && String(gun.faultHex) !== '0000') || Number(gun.status) === 3
+      )).length
+    },
     currentTemplateDescription() {
       const tpl = this.configTemplates.find(item => item.value === this.selectedConfigTemplate)
       return tpl ? tpl.description : '选择模板后可一键填入并保存模拟参数'
@@ -720,7 +760,17 @@ export default {
     this.initStatusPolling()
     this.stompConnection()
   },
+  mounted() {
+    this.setupStickyStatusBar()
+  },
+  activated() {
+    this.setupStickyStatusBar()
+  },
+  deactivated() {
+    this.teardownStickyStatusBar()
+  },
   beforeDestroy() {
+    this.teardownStickyStatusBar()
     this._pageDestroyed = true
     if (this._statusTimer) {
       clearInterval(this._statusTimer)
@@ -740,6 +790,56 @@ export default {
   methods: {
     gunLabel(gun) {
       return gun.gunName ? `充电枪${gun.gunNumber}·${gun.gunName}` : `充电枪${gun.gunNumber}`
+    },
+    setupStickyStatusBar() {
+      this.$nextTick(() => {
+        const page = this.$el
+        if (!page || !page.closest) {
+          return
+        }
+        const appMain = page.closest('.app-main')
+        if (appMain && !this._stickyAppMain) {
+          this._stickyAppMain = appMain
+          this._stickyOriginalOverflow = appMain.style.overflow
+          // AppMain 默认 overflow:hidden 会让 position:sticky 失效，进入本页时临时放开
+          appMain.style.overflow = 'visible'
+        }
+        this.updateStickyTop()
+        if (!this._stickyResizeHandler) {
+          this._stickyResizeHandler = () => this.updateStickyTop()
+          window.addEventListener('resize', this._stickyResizeHandler)
+        }
+        if (!this._unwatchFixedHeader && this.$store && this.$store.watch) {
+          this._unwatchFixedHeader = this.$store.watch(
+            state => state.settings && state.settings.fixedHeader,
+            () => {
+              this.$nextTick(() => {
+                this.updateStickyTop()
+              })
+            }
+          )
+        }
+      })
+    },
+    updateStickyTop() {
+      const header = document.querySelector('.fixed-header')
+      const height = header ? Math.ceil(header.getBoundingClientRect().height) : 0
+      this.stickyTop = height > 0 ? height : 0
+    },
+    teardownStickyStatusBar() {
+      if (this._stickyAppMain) {
+        this._stickyAppMain.style.overflow = this._stickyOriginalOverflow || ''
+        this._stickyAppMain = null
+        this._stickyOriginalOverflow = ''
+      }
+      if (this._stickyResizeHandler) {
+        window.removeEventListener('resize', this._stickyResizeHandler)
+        this._stickyResizeHandler = null
+      }
+      if (this._unwatchFixedHeader) {
+        this._unwatchFixedHeader()
+        this._unwatchFixedHeader = null
+      }
     },
     deviceCode() {
       return (this.form.chargePointId || '').trim()
@@ -1760,15 +1860,9 @@ export default {
 
 <style lang="scss" scoped>
 .simulator-page {
+  position: relative;
   &__tip {
-    margin-bottom: 15px;
-  }
-  &__topbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   &__hint {
     color: #909399;
@@ -1776,7 +1870,10 @@ export default {
     line-height: 1.6;
   }
   &__sim-actions {
-    margin-top: 6px;
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   &__template-row {
     display: flex;
@@ -1785,14 +1882,98 @@ export default {
     gap: 6px;
     margin-top: 8px;
   }
+  ::v-deep .el-card {
+    border-radius: 8px;
+    border-color: #ebeef5;
+  }
+  ::v-deep .el-form-item {
+    margin-bottom: 16px;
+  }
+  ::v-deep .el-tabs__item {
+    font-weight: 500;
+  }
+}
+.simulator-statusbar {
+  position: sticky;
+  top: 84px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  &__main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__label {
+    font-size: 12px;
+    color: #909399;
+  }
+  &__code {
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: #303133;
+    letter-spacing: 0.5px;
+  }
+  &__error {
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #f56c6c;
+    font-size: 12px;
+  }
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+.simulator-empty-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  color: #909399;
+  font-size: 13px;
+  background: #f8f9fb;
+  border: 1px dashed #dcdfe6;
+  border-radius: 6px;
+}
+.simulator-tabs {
+  ::v-deep .el-tabs__header {
+    margin-bottom: 12px;
+  }
+  ::v-deep .el-tabs__item {
+    height: 36px;
+    line-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  ::v-deep .el-tabs__item.is-active {
+    color: #409eff;
+    font-weight: 600;
+  }
 }
 .simulator-section-title {
-  margin: 14px 0 8px;
+  margin: 18px 0 10px;
   padding-left: 8px;
   border-left: 3px solid #409eff;
   font-size: 14px;
   font-weight: 600;
   color: #303133;
+  line-height: 1.4;
   &:first-child {
     margin-top: 0;
   }
@@ -1814,6 +1995,23 @@ export default {
   gap: 6px;
   margin-top: 8px;
 }
+.simulator-tx-order {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #303133;
+}
+.simulator-tx-time {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #909399;
+}
+.simulator-tx-money {
+  font-size: 11px;
+  color: #909399;
+}
 .simulator-scenario-toolbar {
   display: flex;
   align-items: center;
@@ -1828,14 +2026,33 @@ export default {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: #fafbfc;
+  border: 1px solid #f0f2f5;
+  border-radius: 6px;
   &__label {
     min-width: 190px;
     font-size: 12px;
     color: #606266;
+    font-weight: 500;
+  }
+  ::v-deep .el-button + .el-button {
+    margin-left: 0;
   }
 }
 @media (max-width: 768px) {
+  .simulator-statusbar {
+    position: static;
+    padding: 10px;
+    &__actions {
+      display: flex;
+      width: 100%;
+    }
+    &__actions ::v-deep .el-button {
+      flex: 1;
+    }
+  }
   .simulator-page {
     &__template-row > * {
       flex: 1 1 160px;
@@ -1844,6 +2061,34 @@ export default {
     &__template-row ::v-deep .el-select {
       width: 100% !important;
     }
+    ::v-deep .el-form-item__label {
+      float: none;
+      display: block;
+      width: auto !important;
+      padding: 0 0 4px;
+      text-align: left;
+      line-height: 20px;
+    }
+    ::v-deep .el-form-item__content {
+      margin-left: 0 !important;
+    }
+    ::v-deep .simulator-scenario-group__label,
+    ::v-deep .simulator-scenario-toolbar .el-select {
+      width: 100% !important;
+      min-width: 0;
+    }
+    ::v-deep .el-row .el-col-12 {
+      width: 100%;
+      max-width: 100%;
+      flex: 0 0 100%;
+      margin-top: 8px !important;
+      &:first-child {
+        margin-top: 0 !important;
+      }
+    }
+  }
+  .simulator-scenario-group__label {
+    min-width: 0;
   }
   .telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

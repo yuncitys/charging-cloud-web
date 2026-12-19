@@ -33,25 +33,17 @@
     </el-alert>
 
     <div class="simulator-overview__summary">
-      <div class="summary-card">
-        <span>虚拟设备总数</span>
-        <b>{{ total }}</b>
-      </div>
-      <div class="summary-card summary-card--success">
-        <span>活跃连接</span>
-        <b>{{ summary.connected }}</b>
-      </div>
-      <div class="summary-card summary-card--warning">
-        <span>充电中枪数</span>
-        <b>{{ summary.chargingGuns }}</b>
-      </div>
-      <div class="summary-card summary-card--danger">
-        <span>故障枪数</span>
-        <b>{{ summary.faultGuns }}</b>
-      </div>
-      <div class="summary-card">
-        <span>自动重连中</span>
-        <b>{{ summary.reconnecting }}</b>
+      <div
+        v-for="card in summaryCards"
+        :key="card.key"
+        class="summary-card"
+        :class="'summary-card--' + card.type"
+      >
+        <div class="summary-card__icon"><i :class="card.icon" /></div>
+        <div class="summary-card__body">
+          <span>{{ card.label }}</span>
+          <b>{{ card.value }}</b>
+        </div>
       </div>
     </div>
 
@@ -95,6 +87,9 @@
           >
             批量断开（{{ disconnectTargets.length }}）
           </el-button>
+          <span v-if="selectedKeys.length" class="simulator-overview__selected">
+            已选 {{ selectedKeys.length }} 台
+          </span>
           <span v-if="batchProgress" class="simulator-overview__progress">{{ batchProgress }}</span>
         </div>
       </div>
@@ -106,6 +101,7 @@
         row-key="deviceCode"
         border
         size="small"
+        :row-class-name="rowClassName"
         style="width: 100%"
         @selection-change="onSelectionChange"
       >
@@ -292,6 +288,15 @@ export default {
     selectedRows() {
       return this.batchTargets.selectedRows
     },
+    summaryCards() {
+      return [
+        { key: 'total', label: '虚拟设备总数', value: this.total, icon: 'el-icon-monitor', type: 'primary' },
+        { key: 'connected', label: '活跃连接', value: this.summary.connected, icon: 'el-icon-connection', type: 'success' },
+        { key: 'charging', label: '充电中枪数', value: this.summary.chargingGuns, icon: 'el-icon-lightning', type: 'warning' },
+        { key: 'fault', label: '故障枪数', value: this.summary.faultGuns, icon: 'el-icon-warning-outline', type: 'danger' },
+        { key: 'reconnecting', label: '自动重连中', value: this.summary.reconnecting, icon: 'el-icon-refresh', type: 'info' }
+      ]
+    },
     connectTargets() {
       return this.batchTargets.connectTargets
     },
@@ -334,6 +339,21 @@ export default {
         default:
           return '未连接'
       }
+    },
+    rowClassName({ row }) {
+      if (!row) {
+        return ''
+      }
+      if (row.state === 'fault') {
+        return 'is-fault-row'
+      }
+      if (row.state === 'charging') {
+        return 'is-charging-row'
+      }
+      if (row.state === 'reconnecting') {
+        return 'is-reconnecting-row'
+      }
+      return ''
     },
     stateTagType(row) {
       switch (row.state) {
@@ -600,16 +620,18 @@ export default {
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
   &__title {
     margin: 0 0 4px;
-    font-size: 18px;
+    font-size: 20px;
+    font-weight: 600;
     color: #303133;
   }
   &__hint {
     font-size: 12px;
     color: #909399;
+    line-height: 1.6;
   }
   &__actions {
     display: flex;
@@ -622,7 +644,7 @@ export default {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
   &__toolbar {
     display: flex;
@@ -630,6 +652,10 @@ export default {
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 12px;
+    padding: 10px 12px;
+    background: #f8f9fb;
+    border: 1px solid #f0f2f5;
+    border-radius: 6px;
   }
   &__batch {
     display: flex;
@@ -638,13 +664,19 @@ export default {
     gap: 6px;
     margin-left: auto;
   }
+  &__selected {
+    padding: 0 6px;
+    color: #606266;
+    font-size: 12px;
+  }
   &__progress {
     color: #409eff;
     font-size: 12px;
   }
   &__device-code {
     color: #303133;
-    font-weight: 500;
+    font-weight: 600;
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
   }
   &__device-name {
     color: #909399;
@@ -670,18 +702,62 @@ export default {
     vertical-align: middle;
   }
   &__pagination {
-    margin-top: 12px;
+    margin-top: 14px;
     text-align: right;
+  }
+  ::v-deep .el-card {
+    border-radius: 8px;
+    border-color: #ebeef5;
+  }
+  ::v-deep .el-table th {
+    background: #f8f9fb !important;
+    color: #606266;
+    font-weight: 600;
+  }
+  ::v-deep .el-table__row.is-fault-row td {
+    background: #fef4f4 !important;
+  }
+  ::v-deep .el-table__row.is-charging-row td {
+    background: #fdf8ec !important;
+  }
+  ::v-deep .el-table__row.is-reconnecting-row td {
+    background: #fdf6ec !important;
+  }
+  ::v-deep .el-table__row:hover td {
+    background: #ecf5ff !important;
   }
 }
 .summary-card {
   background: #fff;
   border: 1px solid #ebeef5;
-  border-radius: 4px;
-  padding: 12px 14px;
+  border-radius: 8px;
+  padding: 14px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 12px;
+  transition: box-shadow 0.15s, transform 0.15s;
+  &:hover {
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    transform: translateY(-1px);
+  }
+  &__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+    background: #ecf5ff;
+    color: #409eff;
+  }
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
   span {
     color: #909399;
     font-size: 12px;
@@ -690,15 +766,38 @@ export default {
     font-size: 22px;
     color: #303133;
     font-weight: 600;
+    line-height: 1.2;
   }
-  &--success b {
-    color: #67c23a;
+  &--success {
+    b {
+      color: #67c23a;
+    }
+    .summary-card__icon {
+      background: #f0f9eb;
+      color: #67c23a;
+    }
   }
-  &--warning b {
-    color: #e6a23c;
+  &--warning {
+    b {
+      color: #e6a23c;
+    }
+    .summary-card__icon {
+      background: #fdf6ec;
+      color: #e6a23c;
+    }
   }
-  &--danger b {
-    color: #f56c6c;
+  &--danger {
+    b {
+      color: #f56c6c;
+    }
+    .summary-card__icon {
+      background: #fef0f0;
+      color: #f56c6c;
+    }
+  }
+  &--info .summary-card__icon {
+    background: #f4f4f5;
+    color: #909399;
   }
 }
 @media (max-width: 992px) {
@@ -712,6 +811,19 @@ export default {
 @media (max-width: 768px) {
   .simulator-overview__summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .simulator-overview__toolbar {
+    > .el-input,
+    > .el-select {
+      width: 100% !important;
+    }
+  }
+  .simulator-overview__batch {
+    margin-left: 0;
+    width: 100%;
+    > .el-button {
+      flex: 1;
+    }
   }
 }
 </style>

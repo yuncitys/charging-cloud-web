@@ -59,6 +59,16 @@
         <el-checkbox v-model="autoScroll" class="simulator-log__option">自动滚动</el-checkbox>
         <el-button size="mini" icon="el-icon-bottom" title="回到底部" @click="scrollToBottom" />
       </div>
+      <div v-if="replaying" class="simulator-log__replay-bar">
+        <span>回放进度 {{ replayIndex }}/{{ replaySnapshot.length }}</span>
+        <el-progress
+          :percentage="replayPercentage"
+          :stroke-width="6"
+          :show-text="false"
+          class="simulator-log__replay-progress"
+        />
+        <el-button size="mini" type="text" @click="stopReplay">退出回放</el-button>
+      </div>
       <div ref="logBox" class="simulator-log__box" @scroll="onLogScroll">
         <div v-if="!filteredLogs.length" class="simulator-log__empty">
           {{ logs.length ? '无匹配日志' : '暂无交互日志' }}
@@ -228,6 +238,12 @@ export default {
         item,
         index: start + offset
       }))
+    },
+    replayPercentage() {
+      if (!this.replaySnapshot.length) {
+        return 0
+      }
+      return Math.min(100, Math.round((this.replayIndex / this.replaySnapshot.length) * 100))
     },
     topSpacer() {
       return this.startIndex * this.rowHeight
@@ -399,7 +415,7 @@ export default {
       const step = Math.max(1, Math.ceil(total / 120))
       this.replayTimer = setInterval(() => {
         if (this.replayIndex >= this.replaySnapshot.length) {
-          this.stopReplayTimer()
+          this.stopReplay()
           return
         }
         this.replayIndex = Math.min(this.replaySnapshot.length, this.replayIndex + step)
@@ -426,10 +442,19 @@ export default {
       })
     },
     clearLogs() {
-      if (this.replaying) {
-        this.stopReplay()
+      if (!this.logs.length) {
+        return
       }
-      this.$emit('clear')
+      this.$confirm('确认清空当前设备的所有交互日志吗？清空后本机缓存的最近日志也会一并清除。', '提示', {
+        confirmButtonText: '确定清空',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        if (this.replaying) {
+          this.stopReplay()
+        }
+        this.$emit('clear')
+      }).catch(() => {})
     },
     exportLogs() {
       if (!this.baseLogs.length) {
@@ -454,19 +479,19 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.simulator-log-wrap {
+  ::v-deep .el-card {
+    border-radius: 8px;
+    border-color: #ebeef5;
+  }
+}
 .simulator-log {
+  ::v-deep .el-card__header {
+    padding: 12px 14px;
+    border-bottom-color: #f0f2f5;
+  }
   ::v-deep .el-card__body {
-    padding: 12px;
-  }
-  &__filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  &__option {
-    margin-right: 0;
+    padding: 12px 14px;
   }
   &__header {
     display: flex;
@@ -474,16 +499,67 @@ export default {
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 500;
+    color: #303133;
+    > div {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: #f8f9fb;
+    border: 1px solid #f0f2f5;
+    border-radius: 6px;
+  }
+  &__option {
+    margin-right: 0;
+  }
+  &__replay-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    background: #fdf6ec;
+    border: 1px solid #faecd8;
+    border-radius: 5px;
+    color: #e6a23c;
+    font-size: 12px;
+  }
+  &__replay-progress {
+    flex: 1;
+    ::v-deep .el-progress-bar__outer {
+      background-color: #f5e0c2;
+    }
+    ::v-deep .el-progress-bar__inner {
+      background-color: #e6a23c;
+    }
   }
   &__box {
     height: 540px;
     overflow-y: auto;
     padding: 6px 8px;
-    background-color: #f5f5f5;
-    border: 1px solid #dcdfe6;
-    border-radius: 5px;
+    background-color: #f6f7f9;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
     position: relative;
     box-sizing: border-box;
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: #c0c4cc;
+      border-radius: 3px;
+    }
   }
   &__item {
     box-sizing: border-box;
@@ -492,16 +568,17 @@ export default {
     border-bottom: 1px solid #ebeef5;
     cursor: pointer;
     overflow: hidden;
-    transition: background-color 0.15s;
+    transition: background-color 0.15s, box-shadow 0.15s;
     &:hover {
-      background-color: #ecf5ff;
+      background-color: #ecf5ff !important;
+      box-shadow: inset 0 0 0 1px #c6e2ff;
     }
     &.is-server {
       background-color: #ffffff;
       border-left: 3px solid #409eff;
     }
     &.is-device {
-      background-color: #fafcff;
+      background-color: #f7fcf8;
       border-left: 3px solid #67c23a;
     }
   }
@@ -517,8 +594,15 @@ export default {
     white-space: nowrap;
   }
   &__side {
-    color: #606266;
+    padding: 1px 6px;
+    border-radius: 3px;
     font-weight: 500;
+    background: #eef5ff;
+    color: #409eff;
+  }
+  .is-device &__side {
+    background: #f0f9eb;
+    color: #67c23a;
   }
   &__decoded-count {
     color: #409eff;
@@ -530,6 +614,7 @@ export default {
   &__content {
     margin-top: 2px;
     color: #303133;
+    font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     font-size: 12px;
     line-height: 20px;
     height: 20px;
@@ -547,15 +632,21 @@ export default {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  &__meta ::v-deep .el-tag {
+    height: 18px;
+    line-height: 16px;
+    padding: 0 5px;
+  }
   &__empty {
     color: #909399;
     text-align: center;
     padding-top: 30px;
   }
   &__footer-hint {
-    margin-top: 6px;
+    margin-top: 8px;
     color: #c0c4cc;
     font-size: 12px;
+    line-height: 1.5;
   }
   &__detail-meta {
     display: flex;
@@ -602,6 +693,27 @@ export default {
   color: #c45656;
   padding: 0 1px;
   border-radius: 2px;
+}
+::v-deep .simulator-log__dialog {
+  border-radius: 8px;
+  .el-dialog__header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .el-dialog__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #303133;
+  }
+  .el-dialog__body {
+    padding: 16px 20px;
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+  .el-dialog__footer {
+    padding: 12px 20px;
+    border-top: 1px solid #f0f2f5;
+  }
 }
 @media (max-width: 992px) {
   .simulator-log {
