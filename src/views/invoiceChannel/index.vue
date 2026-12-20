@@ -11,9 +11,9 @@
 
     <div class="filter-container">
       <div class="filter-row">
-        <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
         <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
-        <el-button icon="el-icon-refresh" @click="handleReencrypt">批量升级凭据</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" icon="el-icon-refresh" @click="handleReencrypt">批量升级凭据</el-button>
       </div>
     </div>
 
@@ -63,9 +63,10 @@
       </el-table-column>
       <el-table-column label="操作" width="250" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button size="mini" @click="handleCheck(scope.row)">自检</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:view')" size="mini" @click="handleCheck(scope.row)">自检</el-button>
           <el-button
+            v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:toggle')"
             :type="scope.row.status === 0 ? 'danger' : 'success'"
             size="mini"
             plain
@@ -146,7 +147,7 @@
         </el-form>
         <div style="text-align: right;margin-top: 20px;">
           <el-button @click="drawerVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSave">保存</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" @click="handleSave">保存</el-button>
         </div>
       </div>
     </el-drawer>

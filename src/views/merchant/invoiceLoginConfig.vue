@@ -20,9 +20,13 @@
           @clear="handleFilter"
         />
         <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
-        <el-button icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
-        <el-button icon="el-icon-camera" @click="handleFace">人脸验证</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:refresh')" icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
+        <el-button
+          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionResult')"
+          icon="el-icon-camera"
+          @click="handleFace"
+        >人脸验证</el-button>
       </div>
     </div>
 
@@ -107,9 +111,13 @@
       </el-table-column>
       <el-table-column label="操作" width="260" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button size="mini" @click="handleLogin(scope.row)">短信登录</el-button>
-          <el-button type="danger" size="mini" plain @click="handleDelete(scope.row)">删除</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:update')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:getVerificationCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"
+            size="mini"
+            @click="handleLogin(scope.row)"
+          >短信登录</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:delete')" type="danger" size="mini" plain @click="handleDelete(scope.row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -186,7 +194,11 @@
         </el-form>
         <div style="text-align: right; margin-top: 20px;">
           <el-button @click="drawerVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSave">保存</el-button>
+          <el-button
+            v-if="form.id ? btnAuthen.permsVerifAuthention(':invoiceLoginConfig:update') : btnAuthen.permsVerifAuthention(':invoiceLoginConfig:save')"
+            type="primary"
+            @click="handleSave"
+          >保存</el-button>
         </div>
       </div>
     </el-drawer>

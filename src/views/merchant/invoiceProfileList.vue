@@ -17,7 +17,7 @@
         </div>
         <div class="pending-bar__desc">商户提交后需审核通过才能给司机开票<template v-if="pendingStats.pendingConfirm > 0">；另有 {{ pendingStats.pendingConfirm }} 个档案等待商户确认</template></div>
       </div>
-      <el-button type="warning" size="mini" @click="showPending">去处理</el-button>
+      <el-button v-if="canAudit" type="warning" size="mini" @click="showPending">去处理</el-button>
     </div>
 
     <div class="filter-container">
@@ -34,12 +34,12 @@
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
-        <el-button :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
-        <el-button :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
+        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
+        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
+        <el-button v-if="canSubmit" :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
           批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
         </el-button>
-        <el-button icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
+        <el-button v-if="canView" icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
         <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
       </div>
     </div>
@@ -87,7 +87,7 @@
       </el-table-column>
       <el-table-column label="操作" width="260" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
+          <el-button v-if="canView" type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
           <el-button
             v-if="Number(scope.row.status) === 1 && canAudit"
             type="success"
@@ -149,6 +149,12 @@ export default {
     }
   },
   computed: {
+    canView() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:view')
+    },
+    canSubmit() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:submit')
+    },
     canAudit() {
       return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:audit')
     }

@@ -78,7 +78,8 @@
                       <i class="el-icon-warning-outline hint-icon" />
                     </el-tooltip>
                   </template>
-                  <el-select v-model="form.channelId" :disabled="readonly" style="width: 100%" placeholder="选择平台已配置的渠道">
+                  <span v-if="!canSave" style="color: #606266;">{{ form.channelId ? ('渠道 #' + form.channelId) : '-' }}</span>
+                  <el-select v-else v-model="form.channelId" style="width: 100%" placeholder="选择平台已配置的渠道">
                     <el-option
                       v-for="c in channels"
                       :key="'ch-' + c.id"
@@ -216,13 +217,13 @@
 
       <div style="margin-top: 20px; text-align: right;">
         <el-button @click="dialogVisible = false">关闭</el-button>
-        <el-button v-if="!readonly" type="primary" @click="handleSave">保存</el-button>
+        <el-button v-if="!readonly && canSave" type="primary" @click="handleSave">保存</el-button>
         <el-button v-if="form.status === 4" disabled>等待商户确认</el-button>
-        <el-button v-if="form.status === 0 && form.id" @click="handleSubmit">提交审核</el-button>
-        <el-button v-if="form.status === 1" type="success" @click="handleAudit(true)">审核通过</el-button>
-        <el-button v-if="form.status === 1" type="danger" plain @click="handleAudit(false)">驳回</el-button>
-        <el-button v-if="form.status === 2" type="danger" plain @click="handleToggle(false)">停用</el-button>
-        <el-button v-if="form.status === 3" type="primary" @click="handleToggle(true)">启用</el-button>
+        <el-button v-if="form.status === 0 && form.id && canSubmit" @click="handleSubmit">提交审核</el-button>
+        <el-button v-if="form.status === 1 && canAudit" type="success" @click="handleAudit(true)">审核通过</el-button>
+        <el-button v-if="form.status === 1 && canAudit" type="danger" plain @click="handleAudit(false)">驳回</el-button>
+        <el-button v-if="form.status === 2 && canToggle" type="danger" plain @click="handleToggle(false)">停用</el-button>
+        <el-button v-if="form.status === 3 && canToggle" type="primary" @click="handleToggle(true)">启用</el-button>
       </div>
     </div>
   </el-drawer>
@@ -273,6 +274,18 @@ export default {
     channels() {
       return this.invoiceChannels
     },
+    canSave() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:save')
+    },
+    canSubmit() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:submit')
+    },
+    canAudit() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:audit')
+    },
+    canToggle() {
+      return this.btnAuthen.permsVerifAuthention(':merchantInvoiceProfile:toggle')
+    },
     statusHint() {
       const map = {
         0: '档案待补全：补齐必填项后可提交审核，审核通过前该商户无法开票',
@@ -288,8 +301,15 @@ export default {
       this.merchant = row
       this.activeTab = 'form'
       this.logs = []
+      this.readonly = !this.canSave
       this.dialogVisible = true
-      this.loadInvoiceChannels().then(() => this.loadProfile())
+      if (this.canSave) {
+        this.loadInvoiceChannels().then(() => this.loadProfile())
+      } else {
+        // 仅查看/审核/启停权限：渠道下拉与税率字典接口要求 save 权限，跳过避免 403
+        this.invoiceChannels = []
+        this.loadProfile()
+      }
     },
     loadProfile() {
       return getByMerchant(this.merchant.id).then(res => {
@@ -314,7 +334,11 @@ export default {
         if (form[k] !== null && form[k] !== undefined && form[k] !== '') form[k] = Number(form[k])
       })
       this.form = form
-      this.loadInvoicePolicies()
+      if (this.canSave) {
+        this.loadInvoicePolicies()
+      } else {
+        this.invoicePolicies = []
+      }
       if (form.id) this.loadLogs(form.id)
     },
     loadLogs(profileId) {
