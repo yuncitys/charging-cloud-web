@@ -101,6 +101,16 @@ export default [
       }
     },
 {
+      path: '/device/simulatorDeviceList',
+      component: () => import('@/views/device/simulatorDeviceList'),
+      name: 'simulatorDeviceList',
+      hidden: true,
+      meta: {
+        title: '模拟设备总览',
+        icon: 'el-icon-s-grid',
+      }
+    },
+{
       path: '/device/virtualDeviceList',
       component: () => import('@/views/device/virtualDeviceList'),
       name: 'virtualDeviceList',
