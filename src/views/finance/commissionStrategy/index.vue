@@ -20,7 +20,7 @@
         </el-form-item>
         <el-form-item>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:batchSave'))"
             type="primary"
             icon="el-icon-setting"
             @click="onBatchSet"
@@ -68,7 +68,7 @@
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template v-slot="{row}">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
               size="mini"
               type="primary"
               icon="el-icon-edit"
@@ -143,7 +143,7 @@
         </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
               type="primary"
               @click="onEditSubmit"
             >
@@ -202,7 +202,7 @@
         </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:batchSave')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:batchSave'))"
               type="primary"
               @click="onBatchSubmit"
             >

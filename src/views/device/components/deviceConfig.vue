@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-flex; align-items: center;">
 		<el-button type="primary" size="medium" class="filter-item" @click='onShowConfig'
-			icon="el-icon-download" v-if="btnAuthen.permsVerifAuthention(':device:deviceList:generate')">
+			icon="el-icon-download" v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:generate'))">
       		生成设备
 		</el-button>
 		<el-dialog :visible.sync="showConfig" title="生成设备" @close="showConfig = false" :append-to-body="true">

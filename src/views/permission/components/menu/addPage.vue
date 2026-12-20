@@ -73,6 +73,68 @@
             <el-form-item v-if="isMenu" label="路由 Meta" prop="routeMeta">
               <el-input v-model="addData.routeMeta" placeholder="选填：JSON 对象，如 {&quot;ruleId&quot;:&quot;1&quot;}" clearable />
             </el-form-item>
+            <template v-if="isMenu">
+              <el-form-item label="小程序入口">
+                <div class="app-entry-list">
+                  <div
+                    v-for="(entry, idx) in addData.appEntries"
+                    :key="'addData-app-entry-' + idx"
+                    class="app-entry-card"
+                  >
+                    <div class="app-entry-card__head">
+                      <span class="app-entry-card__title">入口 {{ idx + 1 }}</span>
+                      <el-button type="text" size="mini" @click="removeAppEntry(idx)">删除</el-button>
+                    </div>
+                    <el-input
+                      v-model="entry.appPage"
+                      class="app-entry-field"
+                      placeholder="小程序页面，如 /admin/pages/adminFinanceOverview/adminFinanceOverview"
+                      clearable
+                    />
+                    <div class="app-entry-grid">
+                      <el-input
+                        v-model="entry.appTitle"
+                        class="app-entry-field"
+                        placeholder="菜单标题（可选，默认取菜单名称）"
+                        clearable
+                      />
+                      <el-input
+                        v-model="entry.appGroup"
+                        class="app-entry-field"
+                        placeholder="分组，如 财务 / 平台开票 / 用户开票"
+                        clearable
+                      />
+                      <el-input
+                        v-model="entry.appIcon"
+                        class="app-entry-field"
+                        placeholder="uview 图标名，如 rmb-circle"
+                        clearable
+                      />
+                      <el-input
+                        v-model="entry.appSort"
+                        class="app-entry-field"
+                        placeholder="排序数字，越小越靠前"
+                        type="number"
+                        clearable
+                      />
+                      <el-input
+                        v-model="entry.appDesc"
+                        class="app-entry-field app-entry-field--wide"
+                        placeholder="菜单说明 / 副标题"
+                        clearable
+                      />
+                      <el-input
+                        v-model="entry.appPerm"
+                        class="app-entry-field app-entry-field--wide"
+                        placeholder="额外按钮权限码（可选），如 :sys:withdrawCashRecord:gotoWithdrawCash"
+                        clearable
+                      />
+                    </div>
+                  </div>
+                  <el-button type="text" size="mini" icon="el-icon-plus" @click="addAppEntry">添加小程序入口</el-button>
+                </div>
+              </el-form-item>
+            </template>
             <el-form-item v-if="showIcon" label="图标" prop="icon">
               <menu-icon-picker v-model="addData.icon" />
             </el-form-item>
@@ -98,6 +160,8 @@ import {
   menuTypeLabel
 } from '@/views/permission/constants/menuType.js'
 import MenuIconPicker from './MenuIconPicker.vue'
+import { emptyAppMeta, emptyAppEntry, mergeAppMeta } from './appMeta.js'
+import { validateMenuPerms } from './menuPerms.js'
 
 export default {
   name: 'MenuAddDrawer',
@@ -135,7 +199,8 @@ export default {
         sorting: '',
         icon: '',
         routeComponent: '',
-        routeMeta: ''
+        routeMeta: '',
+        ...emptyAppMeta()
       }
     }
   },
@@ -186,12 +251,15 @@ export default {
         title: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
         sorting: [{ required: true, message: '请输入排序', trigger: 'blur' }]
       }
+      const permsFormatRule = { validator: validateMenuPerms, trigger: 'blur' }
       if (this.isMenu) {
         rules.href = [{ required: true, message: '页面菜单必须填写资源路径', trigger: 'blur' }]
-        rules.perms = [{ required: true, message: '页面菜单必须填写权限标识', trigger: 'blur' }]
+        rules.perms = [{ required: true, message: '页面菜单必须填写权限标识', trigger: 'blur' }, permsFormatRule]
         rules.routeMeta = [{ validator: this.validateRouteMeta, trigger: 'blur' }]
       } else if (this.isButton) {
-        rules.perms = [{ required: true, message: '按钮必须填写权限标识', trigger: 'blur' }]
+        rules.perms = [{ required: true, message: '按钮必须填写权限标识', trigger: 'blur' }, permsFormatRule]
+      } else if (this.isDirectory) {
+        rules.perms = [permsFormatRule]
       }
       return rules
     }
@@ -224,7 +292,8 @@ export default {
         sorting: '',
         icon: '',
         routeComponent: '',
-        routeMeta: ''
+        routeMeta: '',
+        ...emptyAppMeta()
       }
     },
     addPMeun() {
@@ -236,6 +305,12 @@ export default {
       this.resetAddData(this.id, menuType)
       this.showAdd = true
     },
+    addAppEntry() {
+      this.addData.appEntries.push(emptyAppEntry())
+    },
+    removeAppEntry(index) {
+      this.addData.appEntries.splice(index, 1)
+    },
     onMenuTypeChange() {
       if (this.isButton) {
         this.addData.icon = ''
@@ -246,6 +321,7 @@ export default {
       if (!this.isMenu) {
         this.addData.routeComponent = ''
         this.addData.routeMeta = ''
+        Object.assign(this.addData, emptyAppMeta())
       }
       this.$nextTick(() => {
         if (this.$refs.addData) {
@@ -274,6 +350,8 @@ export default {
           return false
         }
         const payload = Object.assign({}, this.addData)
+        payload.routeMeta = this.isMenu ? mergeAppMeta(payload.routeMeta, { appEntries: payload.appEntries }) : ''
+        delete payload.appEntries
         if (this.isDirectory) {
           payload.href = payload.href || ''
         }
@@ -339,4 +417,43 @@ export default {
   border-top: 1px solid #ebeef5;
   box-shadow: 0 -1px 6px rgba(0, 21, 41, 0.04);
 }
+.app-entry-list {
+  width: 100%;
+}
+
+.app-entry-card {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+  background: #fafbfc;
+}
+
+.app-entry-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.app-entry-card__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.app-entry-field {
+  margin-bottom: 8px;
+}
+
+.app-entry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app-entry-field--wide {
+  grid-column: 1 / -1;
+}
+
 </style>

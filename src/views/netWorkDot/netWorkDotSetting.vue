@@ -4,9 +4,9 @@
       <div slot="header" class="clearfix">
         <span>站点设置</span>
         <div style="float: right;">
-          <el-button v-if="activeTab === 'detail' && !isEditing && btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')" size="mini" type="primary" @click="startEdit" >编辑</el-button>
+          <el-button v-if="activeTab === 'detail' && !isEditing && btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))" size="mini" type="primary" @click="startEdit">编辑</el-button>
           <el-button v-if="activeTab === 'detail' && isEditing" size="mini" @click="cancelEdit">取消</el-button>
-          <el-button v-if="activeTab === 'detail' && isEditing && btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')" size="mini" type="primary" :loading="detailSaving" @click="saveStation">保存</el-button>
+          <el-button v-if="activeTab === 'detail' && isEditing && btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))" size="mini" type="primary" :loading="detailSaving" @click="saveStation">保存</el-button>
           <el-button size="mini" type="primary" @click="$router.back()">返回</el-button>
         </div>
       </div>
@@ -64,7 +64,7 @@
                   <div class="kv__label">电站图片</div>
                   <div class="kv__value">
                     <div class="station-picture-view-grid">
-                      <div class="station-picture-view-item" v-for="slot in stationPictureSlots" :key="slot.sort">
+                      <div v-for="slot in stationPictureSlots" :key="slot.sort" class="station-picture-view-item">
                         <el-image
                           v-if="slot.url"
                           :src="slot.url"
@@ -82,7 +82,7 @@
             </el-row>
           </div>
 
-          <div id="GDMapSetting" class="detail-map" v-show="activeTab === 'detail'"></div>
+          <div v-show="activeTab === 'detail'" id="GDMapSetting" class="detail-map" />
 
           <div class="detail-section">
             <div class="detail-section__title">监管信息</div>
@@ -244,7 +244,7 @@
             <el-col :span="24">
               <el-form-item label="电站图片">
                 <div class="picture-grid">
-                  <div class="picture-slot" v-for="slot in editStationPictureSlots" :key="slot.sort">
+                  <div v-for="slot in editStationPictureSlots" :key="slot.sort" class="picture-slot">
                     <el-upload
                       action=""
                       :show-file-list="false"
@@ -258,7 +258,7 @@
                           style="width: 100%; height: 100%;"
                           fit="contain"
                         />
-                        <i v-else class="el-icon-plus picture-plus"></i>
+                        <i v-else class="el-icon-plus picture-plus" />
                       </div>
                     </el-upload>
                     <div class="picture-label">{{ slot.label }}</div>
@@ -269,7 +269,7 @@
             </el-col>
           </el-row>
 
-          <div id="GDMapSetting" class="detail-map" v-show="activeTab === 'detail'"></div>
+          <div v-show="activeTab === 'detail'" id="GDMapSetting" class="detail-map" />
 
           <el-divider content-position="left">监管信息</el-divider>
           <el-row :gutter="20">
@@ -335,8 +335,8 @@
             <el-col :span="12">
               <el-form-item label="营业时间">
                 <el-time-picker
-                  is-range
                   v-model="editStation.businessHours"
+                  is-range
                   value-format="HH:mm:ss"
                   range-separator="至"
                   start-placeholder="开始时间"
@@ -385,7 +385,7 @@
             <div style="float: right;">
               <el-tag :type="commissionExists ? 'success' : 'info'" style="margin-right: 10px;">{{ commissionExists ? $dict.formatFeeCollectFlag(commission.collectFlag) : '未配置' }}</el-tag>
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
                 size="mini"
                 type="primary"
                 @click="openCommissionEdit"
@@ -439,7 +439,7 @@
                 {{ channelFeeExists ? $dict.formatFeeCollectFlag(channelFee.collectFlag) : '未配置' }}
               </el-tag>
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
                 size="mini"
                 type="primary"
                 @click="openChannelFeeEdit"
@@ -485,7 +485,7 @@
             <span>分账设置</span>
             <div style="float: right;">
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
                 size="mini"
                 type="primary"
                 :loading="splitSaving"
@@ -504,7 +504,7 @@
             </div>
           </el-alert>
 
-          <el-table :data="splitTableData" border style="width: 100%;" v-loading="splitLoading" element-loading-text="loading……">
+          <el-table v-loading="splitLoading" :data="splitTableData" border style="width: 100%;" element-loading-text="loading……">
             <el-table-column label="分账主体" align="center" min-width="280">
               <template slot-scope="scope">
                 <el-select v-model="scope.row.merchantNo" filterable clearable placeholder="请选择分账方" style="width: 100%;">
@@ -553,7 +553,7 @@
             <el-table-column label="操作" width="100" align="center">
               <template slot-scope="scope">
                 <el-button
-                  v-if="splitTableData.length > 1 && btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+                  v-if="splitTableData.length > 1 && btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
                   type="danger"
                   size="mini"
                   @click="removeSplitRow(scope.$index)"
@@ -564,7 +564,7 @@
 
           <div style="margin: 10px 0;">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
               type="primary"
               @click="addSplitRow"
             >+ 新增分账方</el-button>
@@ -574,7 +574,7 @@
       </div>
     </el-card>
 
-    <el-dialog :visible.sync="editCommissionVisible" :title="commissionExists ? '修改抽成规则' : '配置抽成规则'" @close="editCommissionVisible = false" :append-to-body="true" width="520px">
+    <el-dialog :visible.sync="editCommissionVisible" :title="commissionExists ? '修改抽成规则' : '配置抽成规则'" :append-to-body="true" width="520px" @close="editCommissionVisible = false">
       <el-form ref="commissionForm" :model="commissionForm" :rules="commissionRules" label-position="left" label-width="120px">
         <el-form-item label="是否收取抽成" prop="collectFlag">
           <el-radio-group v-model="commissionForm.collectFlag">
@@ -613,7 +613,7 @@
       <div slot="footer" class="dialog-footer">
         <el-button @click="editCommissionVisible = false">取消</el-button>
         <el-button
-          v-if="btnAuthen.permsVerifAuthention(':web:commissionStrategy:save')"
+          v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
           type="primary"
           :loading="commissionSaving"
           @click="saveCommissionRule"
@@ -621,7 +621,7 @@
       </div>
     </el-dialog>
 
-    <el-dialog :visible.sync="editChannelFeeVisible" :title="channelFeeExists ? '修改通道费规则' : '配置通道费规则'" @close="editChannelFeeVisible = false" :append-to-body="true" width="520px">
+    <el-dialog :visible.sync="editChannelFeeVisible" :title="channelFeeExists ? '修改通道费规则' : '配置通道费规则'" :append-to-body="true" width="520px" @close="editChannelFeeVisible = false">
       <el-form ref="channelFeeForm" :model="channelFeeForm" :rules="channelFeeRules" label-position="left" label-width="130px">
         <el-form-item label="是否收取通道费" prop="collectFlag">
           <el-radio-group v-model="channelFeeForm.collectFlag">
@@ -637,7 +637,7 @@
       <div slot="footer" class="dialog-footer">
         <el-button @click="editChannelFeeVisible = false">取消</el-button>
         <el-button
-          v-if="btnAuthen.permsVerifAuthention(':web:channelFeeRule:save')"
+          v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:channelFeeRule:save'))"
           type="primary"
           :loading="channelFeeSaving"
           @click="saveChannelFeeRule"
@@ -693,7 +693,11 @@ export default {
       station: {
         id: '',
         networkName: '',
-        ruleId: 1,
+        ruleId: [1, 2].includes(Number(this.$route && this.$route.query && this.$route.query.ruleId))
+          ? Number(this.$route.query.ruleId)
+          : [1, 2].includes(Number(this.$route && this.$route.meta && this.$route.meta.ruleId))
+            ? Number(this.$route.meta.ruleId)
+            : 1,
         networkAddress: '',
         networkLongitude: '',
         networkLatitude: '',

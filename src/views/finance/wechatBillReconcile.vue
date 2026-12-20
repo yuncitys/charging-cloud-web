@@ -49,7 +49,7 @@
         clearable
         @keyup.enter.native="handleFilter"
       />
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+      <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
 
       <el-table
         v-loading="listLoading"
@@ -82,7 +82,7 @@
         </el-table-column>
         <el-table-column label="操作" align="center" width="100" fixed="right">
           <template slot-scope="scope">
-            <el-button type="primary" size="mini" @click="handleDetail(scope.row)">明细</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" size="mini" @click="handleDetail(scope.row)">明细</el-button>
           </template>
         </el-table-column>
       </el-table>

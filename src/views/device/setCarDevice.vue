@@ -91,7 +91,7 @@
 													size="small"
 													icon="el-icon-video-play"
 													@click="onOpenDevice"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:openPort')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:openPort', 2))"
 												>启动充电</el-button>
 												<el-button
 													type="warning"
@@ -99,7 +99,7 @@
 													plain
 													icon="el-icon-video-pause"
 													@click="onCloseDevice"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:closePort')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:closePort', 2))"
 												>停止充电</el-button>
 											</div>
 										</div>
@@ -110,13 +110,13 @@
 													size="small"
 													icon="el-icon-search"
 													@click="onPortDetect"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:query')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
 												>端口检测</el-button>
 												<el-button
 													size="small"
 													icon="el-icon-refresh-right"
 													@click="onRestartDevice"
-													v-if="btnAuthen.permsVerifAuthention(':device:controller:restart')"
+													v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:restart', 2))"
 												>远程重启</el-button>
 											</div>
 										</div>
@@ -151,7 +151,7 @@
 									</el-form-item>
 									<el-form-item label=" ">
 										<el-button type="primary" @click='onSetDeviceChargeModel' size="mini"
-											v-if="btnAuthen.permsVerifAuthention(':device:controller:set')">设置计费方案
+											v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:set', 2))">设置计费方案
 										</el-button>
 									</el-form-item>
 								</el-form>

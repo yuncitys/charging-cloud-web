@@ -19,8 +19,8 @@
           <el-option :value="1" label="电费" />
           <el-option :value="2" label="服务费" />
         </el-select>
-        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button type="primary" icon="el-icon-plus" @click="openForm()">新增税率</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:view')" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增税率</el-button>
       </div>
     </div>
 
@@ -82,8 +82,9 @@
       </el-table-column>
       <el-table-column label="操作" width="170" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
           <el-button
+            v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')"
             :type="scope.row.status === 0 ? 'danger' : 'success'"
             size="mini"
             plain
@@ -148,7 +149,7 @@
         </el-form>
         <div style="text-align: right; margin-top: 20px;">
           <el-button @click="drawerVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSave">保存</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" @click="handleSave">保存</el-button>
         </div>
       </div>
     </el-drawer>

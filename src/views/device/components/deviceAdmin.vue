@@ -1,7 +1,7 @@
 <template>
 	<div style="display: inline-block;">
 		<el-button type="primary" @click="showSonDeviceInfo()" size='mini'
-			v-if="btnAuthen.permsVerifAuthention(':device:deviceList:agent')" >查看详情
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:agent'))" >查看详情
 		</el-button>
 		<div v-else>
 			该账号无权限

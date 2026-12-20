@@ -1,5 +1,5 @@
 <template>
-	<div v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneEdit')" style="display: inline-block;">
+	<div v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneEdit'))" style="display: inline-block;">
 		<el-button type="primary" @click="onShowDevice" size="mini">编辑档案
 		</el-button>
 		<el-dialog :visible.sync="showDevice" title="编辑档案" @close="showDevice = false" :append-to-body="true">

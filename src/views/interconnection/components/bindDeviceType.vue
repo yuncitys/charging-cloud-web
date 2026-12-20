@@ -1,5 +1,5 @@
 <template>
-	<div v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneEdit')" style="display: inline-block;">
+	<div v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneEdit'))" style="display: inline-block;">
 		<el-button type="warning" size="mini" @click="openDialog">
 			{{ actionLabel }}
 		</el-button>

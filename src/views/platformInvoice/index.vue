@@ -33,7 +33,7 @@
       </el-form>
     </div>
 
-    <el-row :gutter="12" class="pi-summary">
+    <el-row v-if="canBatch" :gutter="12" class="pi-summary">
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-label">本月平台收取费用</div>
@@ -69,7 +69,7 @@
     </el-row>
 
     <el-tabs v-model="activeTab" type="card">
-      <el-tab-pane label="账单与开票" name="batch">
+      <el-tab-pane v-if="canBatch" label="账单与开票" name="batch">
         <invoice-batch-panel
           ref="batchPanel"
           :month="month"
@@ -78,8 +78,9 @@
           @changed="loadSummary"
         />
       </el-tab-pane>
-      <el-tab-pane label="发票记录" name="record">
+      <el-tab-pane v-if="canRecord" label="发票记录" name="record">
         <invoice-record-panel
+          ref="recordPanel"
           :month="month"
           :merchant-id="merchantId"
           :merchants="merchantList"
@@ -113,9 +114,22 @@ export default {
       summary: {}
     }
   },
+  computed: {
+    canBatch() {
+      return !!this.btnAuthen && this.btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')
+    },
+    canRecord() {
+      return !!this.btnAuthen && this.btnAuthen.permsVerifAuthention(':platformInvoice:record:issue')
+    }
+  },
   created() {
     this.initMerchant()
-    this.loadSummary()
+    if (!this.canBatch && this.canRecord) {
+      this.activeTab = 'record'
+    }
+    if (this.canBatch) {
+      this.loadSummary()
+    }
   },
   methods: {
     money(v) {
@@ -131,7 +145,9 @@ export default {
       })
     },
     onMonthChange() {
-      this.loadSummary()
+      if (this.canBatch) {
+        this.loadSummary()
+      }
       // 等 month 传到子组件后再刷新，避免用旧月份请求
       this.$nextTick(() => {
         if (this.$refs.batchPanel) {
@@ -140,12 +156,18 @@ export default {
       })
     },
     reloadAll() {
-      this.loadSummary()
+      if (this.canBatch) {
+        this.loadSummary()
+      }
       if (this.$refs.batchPanel) {
         this.$refs.batchPanel.reload()
       }
+      if (this.$refs.recordPanel) {
+        this.$refs.recordPanel.reload()
+      }
     },
     loadSummary() {
+      if (!this.canBatch) return
       batchSummary(this.month).then(res => {
         if (res.code === 200) {
           this.summary = res.data || {}

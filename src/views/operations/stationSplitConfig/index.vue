@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-form class="form left" ref="form" :model="searchForm" :inline="true" label-width="auto">
+      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
         <el-form-item label="">
           <el-input v-model="searchForm.stationName" placeholder="电站名称" clearable @keyup.enter.native="search" />
         </el-form-item>
@@ -21,7 +21,7 @@
         </el-form-item>
         <el-form-item>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
             type="primary"
             icon="el-icon-setting"
             @click="onBatchSet"
@@ -36,15 +36,15 @@
       </el-tabs>
 
       <el-table
-        v-loading="listLoading"
+        id="tableBox"
         :key="tableKey"
+        v-loading="listLoading"
         :data="list"
         element-loading-text="拼命加载中......"
         fit
         highlight-current-row
         style="width: 100%;"
         align="center"
-        id="tableBox"
         @selection-change="onSelectionChange"
       >
         <el-table-column type="selection" width="100" align="center" />
@@ -73,9 +73,9 @@
           </template>
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
-          <template v-slot="{ row }">
+          <template #default="{ row }">
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
               size="mini"
               type="primary"
               icon="el-icon-edit"
@@ -125,7 +125,7 @@
               <div>5）汇付通道：分账方的商户编号须为运营商在汇付的商户号（huifu_id）。可在「进件管理」用默认渠道录入，商户编号填 huifu_id，平台审核通过后即可在此选择。</div>
             </div>
           </el-alert>
-          <el-table :data="splitTableData" border style="width: 100%;" v-loading="splitLoading" element-loading-text="loading……">
+          <el-table v-loading="splitLoading" :data="splitTableData" border style="width: 100%;" element-loading-text="loading……">
             <el-table-column label="分账主体" align="center" min-width="280">
               <template slot-scope="scope">
                 <el-select v-model="scope.row.merchantNo" filterable clearable placeholder="请选择分账方" style="width: 100%;">
@@ -187,7 +187,7 @@
         <div class="split-drawer-footer">
           <el-button @click="editDrawer.visible = false">取消</el-button>
           <el-button
-            v-if="btnAuthen.permsVerifAuthention(':web:splitAccount:save') || btnAuthen.permsVerifAuthention(':web:splitAccount:batchSave')"
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:splitAccount:batchSave'))"
             type="primary"
             :loading="splitSaving"
             @click="onDrawerSubmit"
@@ -209,6 +209,12 @@ import { getRuleIdTabs, getDefaultRuleIdTabName } from '@/utils/ruleIdTabs'
 
 export default {
   name: 'StationSplitConfig',
+  filters: {
+    formatDate(time) {
+      if (!time) return ''
+      return parseTime(time)
+    }
+  },
   data() {
     return {
       activeName: getDefaultRuleIdTabName(),
@@ -243,12 +249,6 @@ export default {
   computed: {
     ruleIdList() {
       return getRuleIdTabs()
-    }
-  },
-  filters: {
-    formatDate(time) {
-      if (!time) return ''
-      return parseTime(time)
     }
   },
   created() {

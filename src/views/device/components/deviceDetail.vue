@@ -211,7 +211,7 @@
 				return Array.isArray(this.gunList) ? this.gunList.length : 0
 			},
 			canEditGun() {
-				return this.btnAuthen.permsVerifAuthention(':device:deviceList:oneEdit')
+				return this.btnAuthen.permsVerifAuthention(this.rulePerm(':device:deviceList:oneEdit'))
 			},
 			displayDeviceTotalPowerKw() {
 				return wattsToKw(this.deviceInfo.deviceTotalPower) || '—'

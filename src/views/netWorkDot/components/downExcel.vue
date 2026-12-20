@@ -2,7 +2,7 @@
 	<div style="display: inline-block;">
 		<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="downloadStation"
 			:loading="downloadLoading" icon="el-icon-download"
-			v-if="btnAuthen.permsVerifAuthention(':sys:networkDot:exportNetworkDot')">导出Excel
+			v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:networkDot:exportNetworkDot'))">导出Excel
 		</el-button>
 		<downloadProgress ref="downloadProgress" />
 	</div>

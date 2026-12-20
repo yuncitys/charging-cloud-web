@@ -154,7 +154,7 @@
           <template slot-scope="scope">
             <div class="order-layout-actions">
               <el-button
-                v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:findOrderInfoById')"
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:findOrderInfoById'))"
                 size="mini"
                 type="primary"
                 icon="el-icon-view"
@@ -164,12 +164,12 @@
                 <el-button size="mini" type="primary" icon="el-icon-d-arrow-right" style="margin-top: 8px;">更多</el-button>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item
-                    v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:closeOrder') && scope.row.orderStatus == 1"
+                    v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:closeOrder')) && scope.row.orderStatus == 1"
                     command="handleCloseOrder"
                     icon="el-icon-caret-right"
                   >结束订单</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:abnormalOrderSettlement') && scope.row.orderStatus == 1"
+                    v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:abnormalOrderSettlement')) && scope.row.orderStatus == 1"
                     command="handleAbnormalOrderSettlement"
                     icon="el-icon-warning-outline"
                   >异常结算</el-dropdown-item>
@@ -179,13 +179,13 @@
                     icon="el-icon-warning"
                   >异常处理</el-dropdown-item>
                   <!-- <el-dropdown-item
-                    v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:orderRefund') && showReturn(scope.row.orderStatus,scope.row.payStatus)"
+                    v-if="btnAuthen.permsVerifAuthention(rulePerm(':sys:orderInfo:orderRefund')) && showReturn(scope.row.orderStatus,scope.row.payStatus)"
                     command="handleOrderRefund"
                     icon="el-icon-money"
                   >订单退款</el-dropdown-item> -->
                   <el-dropdown-item command="handleOrderSplitRecord" icon="el-icon-s-operation">分账明细</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="btnAuthen.permsVerifAuthention(':order:scanOrderList:delete')"
+                    v-if="btnAuthen.permsVerifAuthention(rulePerm(':order:scanOrderList:delete'))"
                     command="handleDeleteOrder"
                     icon="el-icon-delete"
                     divided

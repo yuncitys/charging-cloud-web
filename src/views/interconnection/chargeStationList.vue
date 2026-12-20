@@ -116,7 +116,7 @@
 							v-model="scope.row.isAppDisplay"
 							:active-value="1"
 							:inactive-value="0"
-							:disabled="!btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit') || !!appDisplayUpdating[scope.row.id]"
+							:disabled="!btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit')) || !!appDisplayUpdating[scope.row.id]"
 							@change="handleAppDisplayChange(scope.row, $event)"
 						/>
 					</template>
@@ -125,7 +125,7 @@
 					<template slot-scope="scope">
 						<el-button type="primary" size="mini" @click="toStationSetting(scope.row)">设置</el-button>
 						<el-button
-							v-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:delete')"
+							v-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:delete'))"
 							style="margin-left: 10px;"
 							type="danger"
 							size="mini"

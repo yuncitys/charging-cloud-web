@@ -43,6 +43,24 @@
             <el-form-item label="路由 Meta">
               <span class="menu-detail-value">{{ disp(row_data.routeMeta) }}</span>
             </el-form-item>
+            <el-form-item label="小程序入口">
+              <div v-if="appMeta.appEntries && appMeta.appEntries.length" class="app-entry-detail-list">
+                <div
+                  v-for="(entry, idx) in appMeta.appEntries"
+                  :key="'detail-app-entry-' + idx"
+                  class="app-entry-detail"
+                >
+                  <div><span class="app-entry-detail__label">标题</span>{{ disp(entry.appTitle) }}</div>
+                  <div><span class="app-entry-detail__label">页面</span>{{ disp(entry.appPage) }}</div>
+                  <div><span class="app-entry-detail__label">分组</span>{{ disp(entry.appGroup) }}</div>
+                  <div><span class="app-entry-detail__label">图标</span>{{ disp(entry.appIcon) }}</div>
+                  <div><span class="app-entry-detail__label">排序</span>{{ disp(entry.appSort) }}</div>
+                  <div><span class="app-entry-detail__label">说明</span>{{ disp(entry.appDesc) }}</div>
+                  <div><span class="app-entry-detail__label">额外权限</span>{{ disp(entry.appPerm) }}</div>
+                </div>
+              </div>
+              <span v-else class="menu-detail-value">-</span>
+            </el-form-item>
             <el-form-item label="图标">
               <span v-if="row_data.icon" class="menu-detail-icon">
                 <i :class="row_data.icon" />
@@ -71,6 +89,7 @@
 
 <script>
 import { menuTypeLabel, menuTypeTag } from '@/views/permission/constants/menuType.js'
+import { parseAppMeta } from './appMeta.js'
 
 export default {
   name: 'MenuDetailDrawer',
@@ -83,6 +102,11 @@ export default {
   data() {
     return {
       showDetail: false
+    }
+  },
+  computed: {
+    appMeta() {
+      return parseAppMeta(this.row_data && this.row_data.routeMeta)
     }
   },
   methods: {
@@ -181,4 +205,25 @@ export default {
   border-top: 1px solid #ebeef5;
   box-shadow: 0 -1px 6px rgba(0, 21, 41, 0.04);
 }
+.app-entry-detail-list {
+  width: 100%;
+}
+
+.app-entry-detail {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+  background: #fafbfc;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.app-entry-detail__label {
+  display: inline-block;
+  min-width: 64px;
+  color: #909399;
+  font-size: 12px;
+}
+
 </style>

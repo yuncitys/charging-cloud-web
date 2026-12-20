@@ -68,6 +68,12 @@ Vue.mixin({
       return isDark
     }
   },
+  methods: {
+    /** 按当前页面/行/路由业态解析按钮权限码 */
+    rulePerm(code, ruleId) {
+      return resolveRulePermission(this, code, ruleId)
+    }
+  },
   created() {
     // 判断是否是PC端
     this.isPc = !this.$common.isMobile()
@@ -100,6 +106,7 @@ Object.keys(filters).forEach(key => {
 Vue.config.productionTip = false
 
 import btnAuthen from './utils/buttonVerifAuthention.js'
+import { resolveRulePermission } from './utils/rulePermission'
 
 Vue.use(btnAuthen)
 

@@ -24,16 +24,16 @@
 				<addPage @getLists="getLists" :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" />
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item"
 					@click="onbatchDevicePutState"
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:batchPutDevice')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchPutDevice'))">
           			批量入库
 				</el-button>
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click='onBatchSetPower'
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:batchSetPower')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))">
           			批量设置设备参数
 				</el-button>
 				<!-- 收费标准 -->
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click='batchAddDevicePrice'
-					v-if="btnAuthen.permsVerifAuthention(':device:deviceList:allCharge')">
+					v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))">
 					批量设置收费标准
 				</el-button>
 				<el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="handleDownload"
@@ -157,7 +157,7 @@
 						<device-table-actions :show-more="hasDeviceMoreActions()">
 							<device-detail :row_data="scope.row" />
 							<el-button
-								v-if="btnAuthen.permsVerifAuthention(':device:deviceList:contrt')"
+								v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:contrt'))"
 								type="primary"
 								size="mini"
 								@click="toSetDevice(scope.row)"
@@ -166,21 +166,21 @@
 							</el-button>
 							<template slot="more">
 								<el-dropdown-item
-									v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneDelete')"
+									v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneDelete'))"
 									@click.native="del(scope.row.id)"
 								>
 									删除设备
 								</el-dropdown-item>
 								<el-dropdown-item
-									v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneCharge')"
+									v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneCharge'))"
 									@click.native="showonPriceType(scope.row)"
 								>
 									配置计费
 								</el-dropdown-item>
-								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(':device:qr:binding')">
-									<deviceBind :deviceId="scope.row.id" :deviceCode="scope.row.deviceCode" />
+								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:qr:binding'))">
+									<deviceBind :deviceId="scope.row.id" :deviceCode="scope.row.deviceCode" :rule-id="activeName" />
 								</el-dropdown-item>
-								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(':device:deviceList:oneEdit')">
+								<el-dropdown-item v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:oneEdit'))">
 									<editDeviceType :row_data="scope.row" @getLists="getLists" />
 								</el-dropdown-item>
 							</template>
@@ -431,10 +431,10 @@
 		methods: {
 			hasDeviceMoreActions() {
 				const auth = (p) => this.btnAuthen.permsVerifAuthention(p)
-				return auth(':device:deviceList:oneDelete')
-					|| auth(':device:deviceList:oneCharge')
-					|| auth(':device:qr:binding')
-					|| auth(':device:deviceList:oneEdit')
+				return auth(this.rulePerm(':device:deviceList:oneDelete'))
+					|| auth(this.rulePerm(':device:deviceList:oneCharge'))
+					|| auth(this.rulePerm(':device:qr:binding'))
+					|| auth(this.rulePerm(':device:deviceList:oneEdit'))
 			},
 			//模板下载
 			handleDownload() {

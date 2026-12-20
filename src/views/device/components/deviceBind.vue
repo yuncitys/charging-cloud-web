@@ -1,5 +1,5 @@
 <template>
-	<div v-if="btnAuthen.permsVerifAuthention(':device:qr:binding')">
+	<div v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:qr:binding'))">
 		<div style="display: inline-block;">
 			<el-button type="primary" @click='onShowDialog' size="mini">
 				绑定二维码
@@ -52,6 +52,10 @@
 			},
 			deviceCode: {
 				type: String,
+			},
+			ruleId: {
+				type: [Number, String],
+				default: 1
 			}
 		},
 		data() {

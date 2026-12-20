@@ -54,7 +54,7 @@
         查询
       </el-button>
       <el-button
-        v-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:add')"
+        v-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:add'))"
         class="filter-item"
         style="margin-right: 20px;"
         type="primary"
@@ -151,7 +151,7 @@
               </el-tag>
             </el-tooltip>
             <el-select
-              v-else-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit')"
+              v-else-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit'))"
               :value="scope.row.operateStatus"
               size="small"
               class="operate-status-select"
@@ -184,7 +184,7 @@
               v-model="scope.row.isAppDisplay"
               :active-value="1"
               :inactive-value="0"
-              :disabled="!btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:edit') || !!appDisplayUpdating[scope.row.id]"
+              :disabled="!btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:edit')) || !!appDisplayUpdating[scope.row.id]"
               @change="handleAppDisplayChange(scope.row, $event)"
             />
           </template>
@@ -195,7 +195,7 @@
               设置
             </el-button>
             <el-button
-              v-if="btnAuthen.permsVerifAuthention(':netWorkDot:netWorkDotList:delete')"
+              v-if="btnAuthen.permsVerifAuthention(rulePerm(':netWorkDot:netWorkDotList:delete'))"
               style="margin-left: 10px;"
               type="danger"
               size="mini"
