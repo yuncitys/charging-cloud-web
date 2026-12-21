@@ -13,7 +13,7 @@
 
 <script>
 export default {
-  name: 'Sticky',
+  name: 'StickyBlock',
   props: {
     stickyTop: {
       type: Number,

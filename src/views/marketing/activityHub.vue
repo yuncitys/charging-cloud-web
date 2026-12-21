@@ -56,6 +56,7 @@ import './styles/marketing.scss'
 const RECHARGE_TYPE = getActivityTypeMeta('2')
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'activityHub',
   computed: {
     ...mapGetters(['adminUser']),

@@ -25,7 +25,7 @@
 </template>
 
 <script>
-import { MENU_ICONS, menuIconLabel, withCurrentMenuIcon } from '@/views/permission/constants/menuIcons'
+import { menuIconLabel, withCurrentMenuIcon } from '@/views/permission/constants/menuIcons'
 
 export default {
   name: 'MenuIconPicker',

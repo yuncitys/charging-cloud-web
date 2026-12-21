@@ -15,7 +15,7 @@
 
 <script>
 export default {
-  name: 'Hamburger',
+  name: 'NavHamburger',
   props: {
     isActive: {
       type: Boolean,

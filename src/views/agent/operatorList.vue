@@ -153,7 +153,8 @@ import provisionWizard from './components/provisionWizard.vue'
 const MODULE_LABELS = { core: '基础平台', bike: '电动单车', car: '新能源汽车' }
 
 export default {
-  name: 'OperatorList',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'operatorList',
   components: { tenantDrawer, entitlementDrawer, provisionWizard },
   filters: {
     formatDate(time) {

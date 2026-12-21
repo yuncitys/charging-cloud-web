@@ -12,7 +12,7 @@
   >
     <div v-if="visibleSync" v-loading="loading" class="marketing-activity-drawer__body">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" label-position="top">
-        <activity-initiator-fields :form="form" @initiator-change="onInitiatorChange" />
+        <activity-initiator-fields :form.sync="form" @initiator-change="onInitiatorChange" />
         <el-form-item v-if="showMerchantField" label="归属商户" prop="activityInitiatorId">
           <el-select v-model="form.activityInitiatorId" filterable placeholder="请选择商户" style="width: 100%;" @change="onMerchantChange">
             <el-option v-for="m in merchantOptions" :key="m.id" :label="m.name || m.merchantName" :value="String(m.id)" />
@@ -188,8 +188,8 @@
           <el-form-item label="参与用户" prop="userScopes">
             <user-scope-picker
               ref="userScopePicker"
-              :user-scope="pickerUserScope"
               v-model="form.userScopes"
+              :user-scope="pickerUserScope"
               empty-hint="请选择参与用户"
             />
           </el-form-item>
@@ -283,8 +283,8 @@ function compareTime(a, b) {
 
 export default {
   name: 'DiscountActivityFormDrawer',
-  mixins: [marketingMerchantMixin],
   components: { UserScopePicker, ActivityInitiatorFields },
+  mixins: [marketingMerchantMixin],
   props: {
     visible: { type: Boolean, default: false },
     activityType: { type: String, required: true },

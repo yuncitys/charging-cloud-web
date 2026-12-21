@@ -550,7 +550,8 @@ const ACTION_LABELS = {
 }
 
 export default {
-  name: 'FaultWorkOrderList',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'faultWorkOrders',
   components: { downloadProgress, FaultImageUpload },
   data() {
     return {
@@ -750,6 +751,11 @@ export default {
       return this.canAssign(row) || this.canStart(row) || this.canRemark(row) || this.canClose(row) || this.canCancel(row) || this.canReopen(row)
     }
   },
+  watch: {
+    $route() {
+      this.openRouteDetail()
+    }
+  },
   created() {
     this.initFromRoute()
     this.loadStations()
@@ -761,11 +767,6 @@ export default {
   },
   activated() {
     this.openRouteDetail()
-  },
-  watch: {
-    $route() {
-      this.openRouteDetail()
-    }
   },
   methods: {
     initFromRoute() {

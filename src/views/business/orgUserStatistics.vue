@@ -92,6 +92,7 @@ import { caliberForPage, buildOrgSummaryCardItems } from './statsCaliberCopy.js'
 import './styles/statsNestedTable.css'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'orgUserStatistics',
   components: { StatsSummaryCards, StatsCaliberDialog, StatsTimeRangeFilter, DownOrgUserStatistics },
   data() {
@@ -133,7 +134,7 @@ export default {
       this.listLoading = true
       orgUserStatisticsList(this.buildQuery()).then(res => {
         this.listLoading = false
-        if (res.code == 200) {
+        if (res.code === 200) {
           this.total = res.count
           this.list = res.data || []
           this.tableKey += 1
@@ -144,7 +145,7 @@ export default {
     },
     getSummary() {
       orgUserStatisticsSummary(this.buildQuery()).then(res => {
-        this.summary = res.code == 200 && res.data ? res.data : {}
+        this.summary = res.code === 200 && res.data ? res.data : {}
       }).catch(() => { this.summary = {} })
     },
     onTimeChange() {

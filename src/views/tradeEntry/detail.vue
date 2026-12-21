@@ -241,7 +241,7 @@
                   fit="contain"
                 >
                   <div slot="error" class="image-slot">
-                    <i class="el-icon-picture-outline"></i>
+                    <i class="el-icon-picture-outline" />
                   </div>
                 </el-image>
               </el-form-item>
@@ -524,7 +524,7 @@
                       fit="contain"
                     >
                       <div slot="error" class="image-slot">
-                        <i class="el-icon-picture-outline"></i>
+                        <i class="el-icon-picture-outline" />
                       </div>
                     </el-image>
                     <div>人像面</div>
@@ -537,7 +537,7 @@
                       fit="contain"
                     >
                       <div slot="error" class="image-slot">
-                        <i class="el-icon-picture-outline"></i>
+                        <i class="el-icon-picture-outline" />
                       </div>
                     </el-image>
                     <div>国徽面</div>
@@ -652,7 +652,7 @@
                   fit="contain"
                 >
                   <div slot="error" class="image-slot">
-                    <i class="el-icon-picture-outline"></i>
+                    <i class="el-icon-picture-outline" />
                   </div>
                 </el-image>
               </el-form-item>
@@ -991,10 +991,10 @@ export default {
           this.isLocal ? '确认通过该进件资料的平台审核？通过后将自动生成商户号并生效。' : '确认通过该进件资料的平台审核？通过后方可提交至支付渠道。',
           '平台审核',
           {
-          confirmButtonText: '审核通过',
-          cancelButtonText: '取消',
-          type: 'success'
-        }).then(() => {
+            confirmButtonText: '审核通过',
+            cancelButtonText: '取消',
+            type: 'success'
+          }).then(() => {
           this.auditLoading = true
           auditTradeEntry(this.form.id, { approved: true }).then(res => {
             this.auditLoading = false

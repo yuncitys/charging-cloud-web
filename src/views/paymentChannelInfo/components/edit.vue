@@ -1,25 +1,25 @@
 <template>
   <div>
     <el-dialog :title="param.title" :visible.sync="propVisible" :before-close="close" width="33%">
-      <el-form class="dialog-form" ref="form" :model="form" :inline="true" label-width="auto">
+      <el-form ref="form" class="dialog-form" :model="form" :inline="true" label-width="auto">
         <el-row>
           <el-col :span="24">
             <el-form-item label="支付方式渠道">
               <el-select v-model="form.channelId" clearable placeholder="请选择支付渠道" style="width: 370px;">
-                <el-option v-for="(item,index) in channelList" :key="index" :label="item.channelName" :value="item.id + ''"></el-option>
+                <el-option v-for="(item,index) in channelList" :key="index" :label="item.channelName" :value="item.id + ''" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="支付方式名称">
-              <el-input v-model="form.methodName" placeholder="请输入支付方式名称" clearable style="width: 370px;"></el-input>
+              <el-input v-model="form.methodName" placeholder="请输入支付方式名称" clearable style="width: 370px;" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
             <el-form-item label="支付方式代码">
-              <el-input v-model="form.methodCode" placeholder="请输入支付方式代码" clearable style="width: 370px;"></el-input>
+              <el-input v-model="form.methodCode" placeholder="请输入支付方式代码" clearable style="width: 370px;" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -43,7 +43,7 @@
 import { update, save, getInfo } from '@/api/channelPaymentInfo'
 import { getList as getChannel } from '@/api/channelConfigInfo'
 export default {
-  name: 'channelPaymentInfoEdit',
+  name: 'ChannelPaymentInfoEdit',
   props: {
     visible: {
       type: Boolean,
@@ -54,16 +54,7 @@ export default {
       default: () => { }
     }
   },
-  computed: {
-    propVisible: {
-      get () {
-        return this.visible
-      },
-      set () {
-      }
-    }
-  },
-  data () {
+  data() {
     return {
       form: {
         'channelId': '',
@@ -74,7 +65,16 @@ export default {
       channelList: []
     }
   },
-  created () {
+  computed: {
+    propVisible: {
+      get() {
+        return this.visible
+      },
+      set() {
+      }
+    }
+  },
+  created() {
     if (this.param.id) {
       getInfo(this.param.id).then(res => {
         this.form = res.data
@@ -83,20 +83,20 @@ export default {
     this.init()
   },
   methods: {
-    async init () {
+    async init() {
       await getChannel().then(res => {
         this.channelList = res.data
       })
     },
-    close () {
+    close() {
       this.$emit('update:visible', false)
     },
-    confirm () {
+    confirm() {
       this.$refs.form.validate(valid => {
         if (valid) {
           if (this.param.id) {
             update(this.param.id, this.form).then(response => {
-              if (response.code == 200){
+              if (response.code === 200) {
                 this.$message.success(response.msg)
                 this.$emit('search')
                 this.close()
@@ -106,7 +106,7 @@ export default {
             })
           } else {
             save(this.form).then(response => {
-              if (response.code == 200){
+              if (response.code === 200) {
                 this.$message.success(response.msg)
                 this.$emit('search')
                 this.close()

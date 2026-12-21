@@ -5,7 +5,8 @@
         v-model="queryParams.jobName"
         placeholder="请输入任务名称"
         clearable
-        style="width: 200px;margin-right: 20px ;" class="filter-item"
+        style="width: 200px;margin-right: 20px ;"
+        class="filter-item"
         @keyup.enter.native="handleQuery"
       />
       <el-select v-model="queryParams.jobGroup" placeholder="请选择任务组名" clearable style="margin-right: 20px ;" class="filter-item">
@@ -24,11 +25,20 @@
           :value="dict.value"
         />
       </el-select>
-      <el-date-picker v-model="time" type="datetimerange" range-separator="至" class="filter-item" style="margin-right: 20px ;"
-        start-placeholder="开始日期" end-placeholder="结束日期" @change="dateChange" format="yyyy-MM-dd" value-format="yyyy-MM-dd HH:mm:ss" 
-        :default-time="['00:00:00', '23:59:59']">
-      </el-date-picker>
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleQuery" icon="el-icon-search">
+      <el-date-picker
+        v-model="time"
+        type="datetimerange"
+        range-separator="至"
+        class="filter-item"
+        style="margin-right: 20px ;"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
+        format="yyyy-MM-dd"
+        value-format="yyyy-MM-dd HH:mm:ss"
+        :default-time="['00:00:00', '23:59:59']"
+        @change="dateChange"
+      />
+      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleQuery">
         查询
       </el-button>
       <el-button icon="el-icon-refresh" type="primary" style="margin-right: 20px ;" class="filter-item" @click="resetQuery">
@@ -37,18 +47,22 @@
 
       <div style="margin: 15px 0;">
         <el-button
-          style="margin-right: 20px ;" type="danger" class="filter-item"
+          style="margin-right: 20px ;"
+          type="danger"
+          class="filter-item"
           icon="el-icon-delete"
           :disabled="multiple"
           @click="handleDelete"
         >删除</el-button>
         <el-button
-          style="margin-right: 20px ;" type="danger" class="filter-item"
+          style="margin-right: 20px ;"
+          type="danger"
+          class="filter-item"
           icon="el-icon-delete"
           @click="handleClean"
         >清空</el-button>
         <!-- 导出Excel -->
-			  <downExcel :queryData="queryParams" />
+        <downExcel :query-data="queryParams" />
         <!-- <el-button
           style="margin-right: 20px ;" type="warning" class="filter-item"
           icon="el-icon-download"
@@ -61,8 +75,17 @@
         >关闭</el-button> -->
       </div>
 
-      <el-table v-loading="loading" :data="jobLogList" @selection-change="handleSelectionChange" element-loading-text="拼命加载中......"  fit
-        highlight-current-row style="width: 100%;" align="center" id="tableBox">
+      <el-table
+        id="tableBox"
+        v-loading="loading"
+        :data="jobLogList"
+        element-loading-text="拼命加载中......"
+        fit
+        highlight-current-row
+        style="width: 100%;"
+        align="center"
+        @selection-change="handleSelectionChange"
+      >
         <el-table-column type="selection" width="60" align="center" />
         <!-- <el-table-column type="index" width="55" label="序号" align="center">
           <template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
@@ -100,9 +123,16 @@
       </el-table>
 
       <div class="pagination-container">
-        <el-pagination :current-page="queryParams.page" :page-sizes="[10,20,30, 50]" :page-size="queryParams.limit"
-          :total="total" background layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <el-pagination
+          :current-page="queryParams.page"
+          :page-sizes="[10,20,30, 50]"
+          :page-size="queryParams.limit"
+          :total="total"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
 
       <!-- 调度日志详细 -->
@@ -129,7 +159,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="24">
-              <el-form-item label="异常信息：" v-if="form.status == 1">{{ form.exceptionInfo }}</el-form-item>
+              <el-form-item v-if="form.status == 1" label="异常信息：">{{ form.exceptionInfo }}</el-form-item>
             </el-col>
           </el-row>
         </el-form>
@@ -142,32 +172,30 @@
 </template>
 
 <script>
-import { getJob} from "@/api/monitor/job";
+import { getJob } from '@/api/monitor/job'
 
 import downExcel from './components/downJobLogExcel.vue'
 
-import { listJobLog, delJobLog, cleanJobLog, exportExcel} from "@/api/monitor/jobLog";
+import { listJobLog, delJobLog, cleanJobLog, exportExcel } from '@/api/monitor/jobLog'
 
 import {
-  parseTime,
-  numTime,
-  formatSeconds,
   getNowTime
 } from '@/utils/index'
 
 export default {
-  name: "JobLog",
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'jobLog',
   components: {
     downExcel
   },
   data() {
     return {
-      //时间查询
+      // 时间查询
       time: '',
-      //排序
+      // 排序
       page: 1,
       limit: 10,
-      //字典
+      // 字典
       sys_job_group: [],
       sys_common_status: [],
       // 遮罩层
@@ -198,7 +226,7 @@ export default {
         createTimeStart: '',
         createTimeEnd: ''
       }
-    };
+    }
   },
   created() {
     this.$dict.getSelector('sys_job_group').then(group => {
@@ -209,53 +237,53 @@ export default {
       this.sys_common_status = (list || []).map(i => ({ label: i.label, value: String(i.value) }))
     })
     // const jobId = this.$route.params && this.$route.params.jobId;
-    const jobId = this.$route.query.jobId;
-    if (jobId !== undefined && jobId != 0) {
+    const jobId = this.$route.query.jobId
+    if (jobId !== undefined && jobId !== 0 && jobId !== '0' && jobId !== '') {
       getJob(jobId).then(response => {
-        this.queryParams.jobName = response.data.jobName;
-        this.queryParams.jobGroup = response.data.jobGroup;
-        this.getList();
-      });
+        this.queryParams.jobName = response.data.jobName
+        this.queryParams.jobGroup = response.data.jobGroup
+        this.getList()
+      })
     } else {
-      this.getList();
+      this.getList()
     }
   },
   methods: {
-    //日期查询参数
+    // 日期查询参数
     dateChange(e) {
-    	if (e) {
-    		this.queryParams.createTimeStart = e[0]
-    		this.queryParams.createTimeEnd = e[1]
-    	} else {
-    		this.queryParams.createTimeStart = ''
-    		this.queryParams.createTimeEnd = ''
-    	}
-    	this.getList()
+      if (e) {
+        this.queryParams.createTimeStart = e[0]
+        this.queryParams.createTimeEnd = e[1]
+      } else {
+        this.queryParams.createTimeStart = ''
+        this.queryParams.createTimeEnd = ''
+      }
+      this.getList()
     },
     /** 查询调度日志列表 */
     getList() {
-      this.loading = true;
+      this.loading = true
       listJobLog(this.queryParams).then(response => {
-          this.jobLogList = response.data;
-          this.total = response.count;
-          this.loading = false;
-        }
-      );
+        this.jobLogList = response.data
+        this.total = response.count
+        this.loading = false
+      }
+      )
     },
     // 返回按钮
     handleClose() {
-      const obj = { path: "/monitor/job" };
-      this.$tab.closeOpenPage(obj);
+      const obj = { path: '/monitor/job' }
+      this.$tab.closeOpenPage(obj)
     },
     /** 搜索按钮操作 */
     handleQuery() {
-      this.queryParams.page = 1;
-      this.getList();
+      this.queryParams.page = 1
+      this.getList()
     },
     /** 重置按钮操作 */
     resetQuery() {
-      this.dateRange = [];
-      this.time = '',
+      this.dateRange = []
+      this.time = ''
       this.queryParams = {
         page: 1,
         limit: 10,
@@ -265,62 +293,62 @@ export default {
         createTimeStart: '',
         createTimeEnd: ''
       }
-      this.handleQuery();
+      this.handleQuery()
     },
     // 多选框选中数据
     handleSelectionChange(selection) {
-      this.ids = selection.map(item => item.jobLogId);
-      this.multiple = !selection.length;
+      this.ids = selection.map(item => item.jobLogId)
+      this.multiple = !selection.length
     },
     /** 详细按钮操作 */
     handleView(row) {
-      this.open = true;
-      this.form = row;
+      this.open = true
+      this.form = row
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      const jobLogIds = this.ids;
-      this.$confirm('是否确认删除调度日志编号为"' + jobLogIds + '"的数据项？','警告', {
-      	confirmButtonText: '是',
-      	cancelButtonText: '否',
-      	type: 'warning'
+      const jobLogIds = this.ids
+      this.$confirm('是否确认删除调度日志编号为"' + jobLogIds + '"的数据项？', '警告', {
+        confirmButtonText: '是',
+        cancelButtonText: '否',
+        type: 'warning'
       }).then(function() {
-        return delJobLog(jobLogIds);
+        return delJobLog(jobLogIds)
       }).then(() => {
-        this.getList();
-        this.$message.success("删除成功");
-      }).catch(() => {});
+        this.getList()
+        this.$message.success('删除成功')
+      }).catch(() => {})
     },
     /** 清空按钮操作 */
     handleClean() {
-      this.$confirm('是否确认清空所有调度日志数据项？','警告', {
-      	confirmButtonText: '是',
-      	cancelButtonText: '否',
-      	type: 'warning'
+      this.$confirm('是否确认清空所有调度日志数据项？', '警告', {
+        confirmButtonText: '是',
+        cancelButtonText: '否',
+        type: 'warning'
       }).then(function() {
-        return cleanJobLog();
+        return cleanJobLog()
       }).then(() => {
-        this.getList();
-        this.$message.success("清空成功");
-      }).catch(() => {});
+        this.getList()
+        this.$message.success('清空成功')
+      }).catch(() => {})
     },
     /** 导出按钮操作 */
     handleExport() {
       exportExcel(this.queryParams).then(res => {
-      	let blob = res
-      	let objectUrl = URL.createObjectURL(blob);
-      	let a = document.createElement('a');
-      	a.href = objectUrl;
-      	let time = getNowTime()
-      	a.download = `定时任务日志列表${time}.xlsx`
-      	a.click();
-      	this.downloadLoading = false
+        const blob = res
+        const objectUrl = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = objectUrl
+        const time = getNowTime()
+        a.download = `定时任务日志列表${time}.xlsx`
+        a.click()
+        this.downloadLoading = false
       })
       // this.download('schedule/job/log/export', {
       //   ...this.queryParams
       // }, `log_${new Date().getTime()}.xlsx`)
     },
-    //分页
+    // 分页
     handleSizeChange(val) {
       this.queryParams.limit = val
       this.getList()
@@ -328,7 +356,7 @@ export default {
     handleCurrentChange(val) {
       this.queryParams.page = val
       this.getList()
-    },
+    }
   }
-};
+}
 </script>

@@ -23,7 +23,8 @@ import InvoiceConfigPanel from './components/InvoiceConfigPanel.vue'
  * 因此页面可见性与按钮权限必须一致（菜单勾了页面也要勾按钮），否则进来就是 403。</p>
  */
 export default {
-  name: 'PlatformInvoiceConfig',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'platformInvoiceConfig',
   components: { InvoiceConfigPanel },
   computed: {
     allowed() {

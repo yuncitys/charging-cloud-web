@@ -29,6 +29,7 @@ import { findMenuTrailByHref, findFirstLeafHref, getLeafHref } from '@/utils/men
 import { normalizePath, resolveFollowPaths } from '@/router/routePermission'
 
 export default {
+  name: 'AppBreadcrumb',
   data() {
     return {
       levelList: null

@@ -1,10 +1,24 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-input v-model="listQuery.userCardCouponId" style="width: 220px;margin-right: 20px;" class="filter-item"
-        placeholder="用户卡券ID" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-input v-model="listQuery.orderCode" style="width: 200px;margin-right: 20px;" class="filter-item"
-        placeholder="订单号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+      <el-input
+        v-model="listQuery.userCardCouponId"
+        style="width: 220px;margin-right: 20px;"
+        class="filter-item"
+        placeholder="用户卡券ID"
+        clearable
+        @keyup.enter.native="handleFilter"
+        @clear="handleFilter"
+      />
+      <el-input
+        v-model="listQuery.orderCode"
+        style="width: 200px;margin-right: 20px;"
+        class="filter-item"
+        placeholder="订单号"
+        clearable
+        @keyup.enter.native="handleFilter"
+        @clear="handleFilter"
+      />
       <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
 
       <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
@@ -27,9 +41,16 @@
       </el-table>
 
       <div class="pagination-container">
-        <el-pagination :current-page="listQuery.page" :page-sizes="[10, 20, 30, 50]" :page-size="listQuery.limit"
-          :total="total" background layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <el-pagination
+          :current-page="listQuery.page"
+          :page-sizes="[10, 20, 30, 50]"
+          :page-size="listQuery.limit"
+          :total="total"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
 
       <div v-if="!listLoading && !list.length" class="list-empty">暂无使用记录</div>
@@ -42,6 +63,7 @@ import { useRecordPage } from '@/api/marketing/marketing'
 import { parseTime } from '@/utils/index'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'useRecordList',
   filters: {
     formatDate(time) {

@@ -1,7 +1,7 @@
 <template>
   <div>
     <el-form-item v-if="ctx.canChooseInitiator" label="发起方" prop="activityInitiator">
-      <el-radio-group v-model="form.activityInitiator" @change="onInitiatorChange">
+      <el-radio-group :value="form.activityInitiator" @input="onInitiatorInput" @change="onInitiatorChange">
         <el-radio
           v-for="item in visibleInitiatorOptions"
           :key="item.value"
@@ -42,12 +42,10 @@ export default {
     loadActivityInitiatorOptions().then(list => { this.initiatorOptions = list || [] })
   },
   methods: {
+    onInitiatorInput(val) {
+      this.$emit('update:form', Object.assign({}, this.form, { activityInitiator: val }))
+    },
     onInitiatorChange(val) {
-      if (val === '1') {
-        this.$set(this.form, 'activityInitiatorId', '0')
-      } else {
-        this.$set(this.form, 'activityInitiatorId', '')
-      }
       this.$emit('initiator-change', val)
     }
   }

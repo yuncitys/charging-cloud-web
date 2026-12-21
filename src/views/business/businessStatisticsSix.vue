@@ -7,16 +7,23 @@
         :end.sync="listQuery.endTime"
         @change="onTimeChange"
       />
-      <el-select style="width: 200px;margin-right: 20px ;" class="filter-item" v-model="listQuery.adminId" filterable clearable @change="handleFilter()"
-        placeholder="请选择代理商">
-          <el-option
-            v-for="item in dealerList"
-            :key="item.id"
-            :label="item.adminFullname"
-            :value="item.id">
-          </el-option>
+      <el-select
+        v-model="listQuery.adminId"
+        style="width: 200px;margin-right: 20px ;"
+        class="filter-item"
+        filterable
+        clearable
+        placeholder="请选择代理商"
+        @change="handleFilter()"
+      >
+        <el-option
+          v-for="item in dealerList"
+          :key="item.id"
+          :label="item.adminFullname"
+          :value="item.id"
+        />
       </el-select>
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleFilter" icon="el-icon-search">
+      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
         查询
       </el-button>
 
@@ -26,7 +33,7 @@
           <span class="title">分账趋势</span>
           <!-- 带有统计说明的图标提示 -->
           <el-tooltip content="报告统计口径说明" placement="top" effect="dark">
-            <el-icon><i class="el-icon-question"></i></el-icon>
+            <el-icon><i class="el-icon-question" /></el-icon>
           </el-tooltip>
         </div>
       </div>
@@ -53,7 +60,7 @@
         </div>
       </div>
       <el-row class="borRadduis10" style="background:#fff;padding:16px 16px 0;margin-bottom:32px;">
-        <OrderSplitLineStackedAreaChart :chart-data="lineChartData"></OrderSplitLineStackedAreaChart>
+        <OrderSplitLineStackedAreaChart :chart-data="lineChartData" />
       </el-row>
 
       <div class="report-header">
@@ -62,18 +69,27 @@
           <span class="title">分账明细</span>
           <!-- 带有统计说明的图标提示 -->
           <el-tooltip content="报告统计口径说明" placement="top" effect="dark">
-            <el-icon><i class="el-icon-question"></i></el-icon>
+            <el-icon><i class="el-icon-question" /></el-icon>
           </el-tooltip>
         </div>
         <!-- 靠右的导出按钮 -->
         <!-- <el-button type="primary" icon="el-icon-download" class="export-button">导出</el-button> -->
-        <DownChargingOrderSplitSingle :queryData="listQuery" />
+        <DownChargingOrderSplitSingle :query-data="listQuery" />
       </div>
-      <el-table v-loading="listLoading1" :key="singleList.adminId" :data="singleList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{scope.$index+(singleQueryPage.page - 1) * singleQueryPage.limit + 1}} </span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox"
+        :key="singleList.adminId"
+        v-loading="listLoading1"
+        :data="singleList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index+(singleQueryPage.page - 1) * singleQueryPage.limit + 1 }} </span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="日期" prop="datetime" align="center" :show-overflow-tooltip="isPc" />
           <el-table-column label="分账用户" prop="adminName" align="center" :show-overflow-tooltip="isPc" />
@@ -87,9 +103,16 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="singleQueryPage.page" :page-sizes="[10,20,30,50]" :page-size="singleQueryPage.limit"
-      		:total="singleTotal" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange1" @current-change="handleCurrentChange1" />
+        <el-pagination
+          :current-page="singleQueryPage.page"
+          :page-sizes="[10,20,30,50]"
+          :page-size="singleQueryPage.limit"
+          :total="singleTotal"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange1"
+          @current-change="handleCurrentChange1"
+        />
       </div>
 
       <div class="report-header">
@@ -98,18 +121,27 @@
           <span class="title">分账汇总</span>
           <!-- 带有统计说明的图标提示 -->
           <el-tooltip content="报告统计口径说明" placement="top" effect="dark">
-            <el-icon><i class="el-icon-question"></i></el-icon>
+            <el-icon><i class="el-icon-question" /></el-icon>
           </el-tooltip>
         </div>
         <!-- 靠右的导出按钮 -->
         <!-- <el-button type="primary" icon="el-icon-download" class="export-button">导出</el-button> -->
-        <DownChargingOrderSplitSection :queryData="listQuery" />
+        <DownChargingOrderSplitSection :query-data="listQuery" />
       </div>
-      <el-table v-loading="listLoading2" :key="sectionList.adminId" :data="sectionList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{scope.$index+(sectionQueryPage.page - 1) * sectionQueryPage.limit + 1}} </span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox"
+        :key="sectionList.adminId"
+        v-loading="listLoading2"
+        :data="sectionList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index+(sectionQueryPage.page - 1) * sectionQueryPage.limit + 1 }} </span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="日期" prop="datetime" align="center" :show-overflow-tooltip="isPc" />
           <el-table-column label="分账用户" prop="adminName" align="center" :show-overflow-tooltip="isPc" />
@@ -123,229 +155,236 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="sectionQueryPage.page" :page-sizes="[10,20,30,50]" :page-size="sectionQueryPage.limit"
-      		:total="sectionTotal" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange2" @current-change="handleCurrentChange2" />
+        <el-pagination
+          :current-page="sectionQueryPage.page"
+          :page-sizes="[10,20,30,50]"
+          :page-size="sectionQueryPage.limit"
+          :total="sectionTotal"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange2"
+          @current-change="handleCurrentChange2"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script>
-  import OrderSplitLineStackedAreaChart from './components/OrderSplitLineStackedAreaChart.vue'
-  import DownChargingOrderSplitSingle from './components/DownChargingOrderSplitSingle'
-  import DownChargingOrderSplitSection from './components/DownChargingOrderSplitSection'
-  import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
-  import './styles/statsNestedTable.css'
-  import {
-    findDealerList,
-    chargingOrderSplitCurve,
-    chargingOrderSplitSingle,
-    chargingOrderSplitSection
-  } from '@/api/business/businessStatistics.js'
-  const lineChartData = {
-    chargingOrderCount: [],
-    chargingActualPrice: [],
-    chargingUserCount: [],
-    datetime: []
-  }
-  export default {
-    name: 'chargingSplitTradingStatistics',
-    components: {
-      OrderSplitLineStackedAreaChart,
-      DownChargingOrderSplitSingle,
-      DownChargingOrderSplitSection,
-      StatsTimeRangeFilter
-    },
-    data() {
-      const range = defaultRangeForTimeType(3)
-      return {
-        lineChartData: {
-          chargingOrderCount: [],
-          chargingActualPrice: [],
-          chargingUserCount: [],
-          datetime: []
-        },
-        summaryTotal: {
-          totalCount: 0,
-          successCount: 0,
-          failCount: 0,
-          totalAmount: 0
-        },
-        sectionTotal: 10,
-        singleTotal: 10,
-        listLoading1: false,
-        listLoading2: false,
-        singleList: [],
-        sectionList: [],
-        listQuery: {
-        	timeType: 3,
-        	startTime: range[0],
-        	endTime: range[1],
-        	adminId: '',
-        	page: 1,
-        	limit: 10,
-        },
-        singleQueryPage:{
-          page: 1,
-        	limit: 10,
-        },
-        sectionQueryPage:{
-          page: 1,
-        	limit: 10,
-        },
-        dealerList: [],
-        chargingStationList: [],
-      }
-    },
-    methods: {
-      /**
+import OrderSplitLineStackedAreaChart from './components/OrderSplitLineStackedAreaChart.vue'
+import DownChargingOrderSplitSingle from './components/DownChargingOrderSplitSingle'
+import DownChargingOrderSplitSection from './components/DownChargingOrderSplitSection'
+import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
+import './styles/statsNestedTable.css'
+import {
+  findDealerList,
+  chargingOrderSplitCurve,
+  chargingOrderSplitSingle,
+  chargingOrderSplitSection
+} from '@/api/business/businessStatistics.js'
+const lineChartData = {
+  chargingOrderCount: [],
+  chargingActualPrice: [],
+  chargingUserCount: [],
+  datetime: []
+}
+export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'businessStatisticsSix',
+  components: {
+    OrderSplitLineStackedAreaChart,
+    DownChargingOrderSplitSingle,
+    DownChargingOrderSplitSection,
+    StatsTimeRangeFilter
+  },
+  data() {
+    const range = defaultRangeForTimeType(3)
+    return {
+      lineChartData: {
+        chargingOrderCount: [],
+        chargingActualPrice: [],
+        chargingUserCount: [],
+        datetime: []
+      },
+      summaryTotal: {
+        totalCount: 0,
+        successCount: 0,
+        failCount: 0,
+        totalAmount: 0
+      },
+      sectionTotal: 10,
+      singleTotal: 10,
+      listLoading1: false,
+      listLoading2: false,
+      singleList: [],
+      sectionList: [],
+      listQuery: {
+        timeType: 3,
+        startTime: range[0],
+        endTime: range[1],
+        adminId: '',
+        page: 1,
+        limit: 10
+      },
+      singleQueryPage: {
+        page: 1,
+        limit: 10
+      },
+      sectionQueryPage: {
+        page: 1,
+        limit: 10
+      },
+      dealerList: [],
+      chargingStationList: []
+    }
+  },
+  created() {
+    this.getDealerList()
+    this.getChargingOrderSplitCurve()
+    this.getChargingOrderSplitSingle()
+    this.getChargingOrderSplitSection()
+  },
+  methods: {
+    /**
        * 根据分账汇总列表数据汇总顶部统计卡片展示的数据
        * @param {Array} list 分账汇总数据列表
        */
-      updateSummaryTotalFromSectionList(list) {
-        const total = {
-          totalCount: 0,
-          successCount: 0,
-          failCount: 0,
-          totalAmount: 0
-        }
-        if (Array.isArray(list) && list.length) {
-          list.forEach(item => {
-            total.totalCount += Number(item.totalCount) || 0
-            total.successCount += Number(item.successCount) || 0
-            total.failCount += Number(item.failCount) || 0
-            total.totalAmount += Number(item.totalAmount) || 0
-          })
-        }
-        this.summaryTotal = total
-      },
-      /**
+    updateSummaryTotalFromSectionList(list) {
+      const total = {
+        totalCount: 0,
+        successCount: 0,
+        failCount: 0,
+        totalAmount: 0
+      }
+      if (Array.isArray(list) && list.length) {
+        list.forEach(item => {
+          total.totalCount += Number(item.totalCount) || 0
+          total.successCount += Number(item.successCount) || 0
+          total.failCount += Number(item.failCount) || 0
+          total.totalAmount += Number(item.totalAmount) || 0
+        })
+      }
+      this.summaryTotal = total
+    },
+    /**
        * 金额格式化，保留两位小数并添加千分位分隔
        * @param {number|string} value 原始数值
        * @returns {string}
        */
-      formatMoney(value) {
-        return this.formatNumber(value, 2)
-      },
-      /**
+    formatMoney(value) {
+      return this.formatNumber(value, 2)
+    },
+    /**
        * 通用数字格式化，可控制小数位并添加千分位分隔
        * @param {number|string} value 原始数值
        * @param {number} fractionDigits 小数位，默认 0
        * @returns {string}
        */
-      formatNumber(value, fractionDigits = 0) {
-        if (value === null || value === undefined || value === '') return '-'
-        const num = Number(value)
-        if (Number.isNaN(num)) return value
-        const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
-        const parts = fixed.split('.')
-        const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-        return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
-      },
-      onTimeChange() {
-        this.handleFilter()
-      },
-      getDealerList() {
-      	findDealerList().then(res => {
-      		if (res.code == 200) {
-      			this.dealerList = res.data;
-      		} else {
-      			this.$message.error(res.msg)
-      		}
-      	})
-      },
-      getChargingOrderSplitCurve() {
-        let listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingOrderSplitCurve(listQuery).then(res => {
-          if (res.code == 200) {
-            let chargingUserChargeCurve = res.data;
-            let lineChartData = {
-              totalCount: [],
-              totalAmount: [],
-              datetime: []
-            }
-            if (chargingUserChargeCurve.length != 0) {
-              chargingUserChargeCurve.forEach((item, index) => {
-                lineChartData.totalCount.push(item.totalCount)
-                lineChartData.totalAmount.push(item.totalAmount)
-                lineChartData.datetime.push(item.datetime)
-              })
-            }
-            this.lineChartData = lineChartData
-
-            this.$forceUpdate()
-          }
-        })
-      },
-      getChargingOrderSplitSingle() {
-        this.listLoading1 = true
-        this.listQuery.page = this.singleQueryPage.page
-        this.listQuery.limit = this.singleQueryPage.limit
-        let listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingOrderSplitSingle(listQuery).then(res => {
-          if (res.code == 200) {
-            this.listLoading1 = false
-            this.singleTotal = res.count
-            this.singleList = res.data
-            this.$forceUpdate()
-          }else {
-      			this.$message.error(res.msg)
-      		}
-        })
-      },
-      getChargingOrderSplitSection() {
-        this.listLoading2 = true
-        this.listQuery.page = this.sectionQueryPage.page
-        this.listQuery.limit = this.sectionQueryPage.limit
-        let listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingOrderSplitSection(listQuery).then(res => {
-          if (res.code == 200) {
-            this.listLoading2 = false
-            this.sectionTotal = res.count
-            this.sectionList = res.data
-            this.updateSummaryTotalFromSectionList(res.data)
-            this.$forceUpdate()
-          }else {
-      			this.$message.error(res.msg)
-      		}
-        })
-      },
-      handleSetLineChartData(type) {
-        this.lineChartData = lineChartData[type]
-      },
-      handleFilter() {
-      	this.listQuery.page = 1
-        this.listQuery.limit = 10
-        this.getChargingOrderSplitCurve()
-        this.getChargingOrderSplitSingle()
-        this.getChargingOrderSplitSection()
-      },
-      handleSizeChange1(val) {
-      	this.singleQueryPage.limit = val
-      	this.getChargingOrderSplitSingle()
-      },
-      handleCurrentChange1(val) {
-      	this.singleQueryPage.page = val
-      	this.getChargingOrderSplitSingle()
-      },
-      handleSizeChange2(val) {
-      	this.sectionQueryPage.limit = val
-      	this.getChargingOrderSplitSection()
-      },
-      handleCurrentChange2(val) {
-      	this.sectionQueryPage.page = val
-      	this.getChargingOrderSplitSection()
-      },
+    formatNumber(value, fractionDigits = 0) {
+      if (value === null || value === undefined || value === '') return '-'
+      const num = Number(value)
+      if (Number.isNaN(num)) return value
+      const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
+      const parts = fixed.split('.')
+      const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
     },
-    created() {
-      this.getDealerList()
+    onTimeChange() {
+      this.handleFilter()
+    },
+    getDealerList() {
+      findDealerList().then(res => {
+        if (res.code === 200) {
+          this.dealerList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    getChargingOrderSplitCurve() {
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingOrderSplitCurve(listQuery).then(res => {
+        if (res.code === 200) {
+          const chargingUserChargeCurve = res.data
+          const lineChartData = {
+            totalCount: [],
+            totalAmount: [],
+            datetime: []
+          }
+          if (chargingUserChargeCurve.length !== 0) {
+            chargingUserChargeCurve.forEach((item, index) => {
+              lineChartData.totalCount.push(item.totalCount)
+              lineChartData.totalAmount.push(item.totalAmount)
+              lineChartData.datetime.push(item.datetime)
+            })
+          }
+          this.lineChartData = lineChartData
+
+          this.$forceUpdate()
+        }
+      })
+    },
+    getChargingOrderSplitSingle() {
+      this.listLoading1 = true
+      this.listQuery.page = this.singleQueryPage.page
+      this.listQuery.limit = this.singleQueryPage.limit
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingOrderSplitSingle(listQuery).then(res => {
+        if (res.code === 200) {
+          this.listLoading1 = false
+          this.singleTotal = res.count
+          this.singleList = res.data
+          this.$forceUpdate()
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    getChargingOrderSplitSection() {
+      this.listLoading2 = true
+      this.listQuery.page = this.sectionQueryPage.page
+      this.listQuery.limit = this.sectionQueryPage.limit
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingOrderSplitSection(listQuery).then(res => {
+        if (res.code === 200) {
+          this.listLoading2 = false
+          this.sectionTotal = res.count
+          this.sectionList = res.data
+          this.updateSummaryTotalFromSectionList(res.data)
+          this.$forceUpdate()
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    handleSetLineChartData(type) {
+      this.lineChartData = lineChartData[type]
+    },
+    handleFilter() {
+      this.listQuery.page = 1
+      this.listQuery.limit = 10
       this.getChargingOrderSplitCurve()
       this.getChargingOrderSplitSingle()
       this.getChargingOrderSplitSection()
     },
+    handleSizeChange1(val) {
+      this.singleQueryPage.limit = val
+      this.getChargingOrderSplitSingle()
+    },
+    handleCurrentChange1(val) {
+      this.singleQueryPage.page = val
+      this.getChargingOrderSplitSingle()
+    },
+    handleSizeChange2(val) {
+      this.sectionQueryPage.limit = val
+      this.getChargingOrderSplitSection()
+    },
+    handleCurrentChange2(val) {
+      this.sectionQueryPage.page = val
+      this.getChargingOrderSplitSection()
+    }
   }
-
+}
 
 </script>
 

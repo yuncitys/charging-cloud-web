@@ -285,26 +285,26 @@ export default {
 
 <style lang="scss" scoped>
 .kpis {
-	display: grid;
-	grid-template-columns: repeat(6, 1fr);
-	gap: 12px;
-	margin: 16px 0;
-	flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  flex: 0 0 auto;
 }
 .overview-grid {
-	grid-template-areas:
-		"daily map rank"
-		"device map rank";
+  grid-template-areas:
+    "daily map rank"
+    "device map rank";
 }
 .overview-grid > .p-daily { grid-area: daily; }
 .overview-grid > .p-map { grid-area: map; }
 .overview-grid > .p-device { grid-area: device; }
 .overview-grid > .p-rank { grid-area: rank; }
 .p-device ::v-deep .donut-wrap {
-	height: 100%;
-	justify-content: center;
+  height: 100%;
+  justify-content: center;
 }
 ::v-deep .rank-row {
-	padding: 2px 0;
+  padding: 2px 0;
 }
 </style>

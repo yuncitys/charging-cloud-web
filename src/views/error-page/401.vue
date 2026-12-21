@@ -12,7 +12,7 @@
 
 <script>
 export default {
-  name: 'Page401',
+  name: 'ErrorPage401',
   methods: {
     back() {
       if (this.$route.query.noGoBack) {

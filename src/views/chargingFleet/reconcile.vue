@@ -193,8 +193,7 @@ function todayStr() {
 }
 
 export default {
-  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致
-  name: 'chargingFleetReconcile',
+  name: 'ChargingFleetReconcile',
   data() {
     return {
       query: { page: 1, limit: 10, periodType: 2, periodDate: todayStr().slice(0, 7), fleetId: null, status: null, diffType: null },

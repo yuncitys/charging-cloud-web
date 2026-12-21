@@ -271,99 +271,99 @@ export default {
 
 <style lang="scss" scoped>
 .finance-grid {
-	grid-template-areas:
-		"trend trend comp"
-		"split settle rank";
+  grid-template-areas:
+    "trend trend comp"
+    "split settle rank";
 }
 .finance-grid > .p-trend {
-	grid-area: trend;
+  grid-area: trend;
 }
 .finance-grid > .p-comp {
-	grid-area: comp;
+  grid-area: comp;
 }
 .finance-grid > .p-split {
-	grid-area: split;
+  grid-area: split;
 }
 .finance-grid > .p-settle {
-	grid-area: settle;
+  grid-area: settle;
 }
 .finance-grid > .p-rank {
-	grid-area: rank;
+  grid-area: rank;
 }
 .kpis {
-	display: grid;
-	grid-template-columns: repeat(6, 1fr);
-	gap: 12px;
-	margin: 16px 0;
-	flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  flex: 0 0 auto;
 }
 .pay-head {
-	display: flex;
-	justify-content: space-between;
-	padding: 8px 14px 0;
-	font-size: 11px;
-	color: var(--sc-text-dim);
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px 0;
+  font-size: 11px;
+  color: var(--sc-text-dim);
 
-	.mono {
-		font-family: var(--sc-mono);
-	}
+  .mono {
+    font-family: var(--sc-mono);
+  }
 }
 .rank-head {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .p-meta {
-	font-family: var(--sc-mono);
-	font-size: 10px;
-	color: var(--sc-text-mute);
+  font-family: var(--sc-mono);
+  font-size: 10px;
+  color: var(--sc-text-mute);
 }
 .rank-tabs {
-	display: flex;
-	gap: 8px;
+  display: flex;
+  gap: 8px;
 
-	span {
-		font-size: 11px;
-		color: var(--sc-text-mute);
-		cursor: pointer;
-		padding: 2px 0;
+  span {
+    font-size: 11px;
+    color: var(--sc-text-mute);
+    cursor: pointer;
+    padding: 2px 0;
 
-		&.on {
-			color: var(--sc-accent);
-			border-bottom: 1px solid var(--sc-accent);
-		}
-	}
+    &.on {
+      color: var(--sc-accent);
+      border-bottom: 1px solid var(--sc-accent);
+    }
+  }
 }
 .settlement-tiles ::v-deep .stat-tiles {
-	gap: 8px;
-	padding: 8px 14px 2px;
+  gap: 8px;
+  padding: 8px 14px 2px;
 
-	.tile {
-		padding: 8px;
+  .tile {
+    padding: 8px;
 
-		span {
-			font-size: 9px;
-		}
-		b {
-			font-size: 18px;
-			margin-top: 3px;
-			white-space: nowrap;
-		}
-		em {
-			font-size: 9px;
-			margin-top: 1px;
-		}
-	}
+    span {
+      font-size: 9px;
+    }
+    b {
+      font-size: 18px;
+      margin-top: 3px;
+      white-space: nowrap;
+    }
+    em {
+      font-size: 9px;
+      margin-top: 1px;
+    }
+  }
 }
 /* 排行真数据 10 行时压缩行高，避免面板裁掉最后一行 */
 ::v-deep .rank-list {
-	padding: 2px 14px 0;
+  padding: 2px 14px 0;
 }
 ::v-deep .rank-row {
-	padding: 1px 0;
+  padding: 1px 0;
 }
 /* 分账构成与收入构成都放环形图，压缩支付表行高 */
 ::v-deep .dt-row {
-	padding: 4px 0;
+  padding: 4px 0;
 }
 </style>

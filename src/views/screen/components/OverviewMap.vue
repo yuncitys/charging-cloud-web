@@ -256,51 +256,51 @@ export default {
 
 <style lang="scss" scoped>
 .overview-map-wrap {
-	position: absolute;
-	inset: 0;
+  position: absolute;
+  inset: 0;
 }
 .overview-map {
-	position: absolute;
-	inset: 0;
+  position: absolute;
+  inset: 0;
 }
 .map-crumbs {
-	position: absolute;
-	left: 14px;
-	top: 10px;
-	z-index: 2;
-	display: flex;
-	gap: 6px;
-	font-size: 11px;
-	color: var(--sc-text-mute);
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--sc-text-mute);
 
-	.crumb {
-		cursor: pointer;
+  .crumb {
+    cursor: pointer;
 
-		&:not(:last-child)::after {
-			content: ' / ';
-			color: var(--sc-text-mute);
-		}
-		&.on {
-			color: var(--sc-accent);
-			cursor: default;
-		}
-	}
+    &:not(:last-child)::after {
+      content: ' / ';
+      color: var(--sc-text-mute);
+    }
+    &.on {
+      color: var(--sc-accent);
+      cursor: default;
+    }
+  }
 }
 .map-scope {
-	position: absolute;
-	left: 14px;
-	bottom: 10px;
-	z-index: 2;
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-	font-size: 10px;
-	color: var(--sc-text-dim);
-	font-family: var(--sc-mono);
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 10px;
+  color: var(--sc-text-dim);
+  font-family: var(--sc-mono);
 
-	b {
-		color: var(--sc-text);
-		font-weight: 500;
-	}
+  b {
+    color: var(--sc-text);
+    font-weight: 500;
+  }
 }
 </style>

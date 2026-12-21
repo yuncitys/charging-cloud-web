@@ -86,7 +86,8 @@ import { tradingRefund } from '@/api/finance/refundCenter.js'
 import { formatDictLabel } from '@/utils/dictionary'
 
 export default {
-  name: 'RechargeRecordDetail',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'rechargeRecordDetail',
   data() {
     return {
       loading: false,
@@ -404,25 +405,25 @@ export default {
 </script>
 
 <style>
-	.pay-money-highlight {
-		color: #f56c6c;
-		font-weight: 600;
-		line-height: 22px;
-	}
-	.pay-money-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		width: 100%;
-		min-height: 28px;
-		gap: 12px;
-		flex-wrap: wrap;
-	}
-	.pay-money-refund-btn {
-		flex-shrink: 0;
-		height: 28px;
-		line-height: 26px;
-		padding: 0 12px;
-		margin-left: auto;
-	}
+  .pay-money-highlight {
+    color: #f56c6c;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .pay-money-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 28px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pay-money-refund-btn {
+    flex-shrink: 0;
+    height: 28px;
+    line-height: 26px;
+    padding: 0 12px;
+    margin-left: auto;
+  }
 </style>

@@ -31,6 +31,7 @@ import { generateTitle } from '@/utils/i18n'
 import path from 'path'
 
 export default {
+  name: 'TagsView',
   components: { ScrollPane },
   data() {
     return {
@@ -49,10 +50,6 @@ export default {
       return this.$store.state.permission.routes
     }
   },
-  created() {
- //  	console.log(this.visitedViews,"111")
-	// console.log(this.routes,"222")
-  },
   watch: {
     $route() {
       this.addTags()
@@ -65,6 +62,10 @@ export default {
         document.body.removeEventListener('click', this.closeMenu)
       }
     }
+  },
+  created() {
+    //  	console.log(this.visitedViews,"111")
+    // console.log(this.routes,"222")
   },
   mounted() {
     this.initTags()
@@ -139,7 +140,7 @@ export default {
       //     })
       //   })
       // })
-	  this.$router.go(0)
+      this.$router.go(0)
     },
     closeSelectedTag(view) {
       this.$store.dispatch('tagsView/delView', view).then(({ visitedViews }) => {

@@ -6,7 +6,7 @@ export const ROLE_TYPE_DEFS = [
   { value: 2, label: '租户管理员' },
   { value: 3, label: '商户管理员' },
   { value: 4, label: '站点管理员' },
-  { value: 5, label: '客户机构管理员' },
+  { value: 5, label: '客户机构管理员' }
 ]
 
 function resolveRoleLabel(value, fallback) {
@@ -59,7 +59,7 @@ export function getRoleTypeOptionsForAdd(adminUser) {
  */
 export function getRoleTypeOptionsForEdit(adminUser, currentRoleType) {
   const min = getLoginUserRoleTypeMin(adminUser)
-  let opts = withDictLabels(ROLE_TYPE_DEFS)
+  const opts = withDictLabels(ROLE_TYPE_DEFS)
     .filter(d => d.value >= min)
     .map(d => ({ ...d, disabled: false }))
   const cur = currentRoleType !== '' && currentRoleType != null ? Number(currentRoleType) : NaN

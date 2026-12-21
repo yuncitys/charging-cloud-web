@@ -66,83 +66,83 @@ export default {
 
 <style lang="scss" scoped>
 .donut-wrap {
-	display: flex;
-	align-items: center;
-	gap: 18px;
-	padding: 12px 14px 6px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 14px 6px;
 }
 .donut {
-	position: relative;
+  position: relative;
 
-	svg {
-		transform: rotate(-90deg);
-	}
-	.ctr {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 3px;
+  svg {
+    transform: rotate(-90deg);
+  }
+  .ctr {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
 
-		b {
-			font-family: var(--sc-mono);
-			font-size: 18px;
-			font-weight: 500;
-			letter-spacing: -0.02em;
-		}
-		span {
-			font-size: 10px;
-			color: var(--sc-text-mute);
-		}
-	}
+    b {
+      font-family: var(--sc-mono);
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    span {
+      font-size: 10px;
+      color: var(--sc-text-mute);
+    }
+  }
 }
 .dl {
-	flex: 1;
-	display: flex;
-	flex-direction: column;
-	gap: 9px;
-	min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
 
-	.it {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		font-size: 11px;
-		color: var(--sc-text-dim);
-		gap: 8px;
+  .it {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--sc-text-dim);
+    gap: 8px;
 
-		span:first-child {
-			display: flex;
-			align-items: center;
-			gap: 7px;
-			white-space: nowrap;
-		}
-		i {
-			width: 7px;
-			height: 7px;
-			border-radius: 1px;
-			flex: 0 0 auto;
-		}
-		.v {
-			display: flex;
-			align-items: baseline;
-			gap: 8px;
-		}
-		b {
-			font-family: var(--sc-mono);
-			font-weight: 500;
-			color: var(--sc-text);
-		}
-		em {
-			font-style: normal;
-			font-family: var(--sc-mono);
-			font-size: 10px;
-			color: var(--sc-text-mute);
-			min-width: 36px;
-			text-align: right;
-		}
-	}
+    span:first-child {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      flex: 0 0 auto;
+    }
+    .v {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    b {
+      font-family: var(--sc-mono);
+      font-weight: 500;
+      color: var(--sc-text);
+    }
+    em {
+      font-style: normal;
+      font-family: var(--sc-mono);
+      font-size: 10px;
+      color: var(--sc-text-mute);
+      min-width: 36px;
+      text-align: right;
+    }
+  }
 }
 </style>

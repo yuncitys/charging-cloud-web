@@ -1,7 +1,7 @@
 export default {
   route: {
-	  user:'用户管理',
-	  userList:'用户列表',
+    user: '用户管理',
+    userList: '用户列表',
     dashboard: '首页',
     documentation: '文档',
     guide: '引导页',

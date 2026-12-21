@@ -16,4 +16,5 @@
 | `station-finance-day-bill/` | station finance day bill web | 1 |
 | `station-monitor/` | feature/station-monitor | 5 |
 | `wechat-partner-pay-web/` | feature/wechat-partner-pay-web | 1 |
+| `web-lint-cleanup/` | chore/web-lint-cleanup-main | 1 |
 

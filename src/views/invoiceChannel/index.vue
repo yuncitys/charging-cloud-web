@@ -158,7 +158,8 @@
 import { channelPage, channelSave, channelToggle, channelCheck, channelReencrypt } from '@/api/merchant/invoiceProfile'
 
 export default {
-  name: 'InvoiceChannel',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'invoiceChannel',
   data() {
     return {
       listLoading: false,

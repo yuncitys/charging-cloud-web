@@ -44,9 +44,9 @@ export default {
   },
   methods: {
     /**
-		 * @param {string} code 屏 code
-		 * @param {(event: string, data: any) => void} onEvent
-		 */
+     * @param {string} code 屏 code
+     * @param {(event: string, data: any) => void} onEvent
+     */
     startScreenStream(code, onEvent) {
       if (typeof window === 'undefined' || typeof window.fetch !== 'function' || !window.TextDecoder) {
         return

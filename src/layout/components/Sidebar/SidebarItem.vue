@@ -51,14 +51,14 @@ export default {
       default: ''
     }
   },
-	created() {
-		// console.log(this.item,"1111")
-	},
   data() {
     // To fix https://github.com/PanJiaChen/vue-admin-template/issues/237
     // TODO: refactor with render function
     this.onlyOneChild = null
     return {}
+  },
+  created() {
+    // console.log(this.item,"1111")
   },
   methods: {
     hasOneShowingChild(children = [], parent) {

@@ -301,92 +301,92 @@ export default {
 
 <style lang="scss" scoped>
 .blc {
-	position: absolute;
-	inset: 0;
-	padding: 8px 14px 0;
+  position: absolute;
+  inset: 0;
+  padding: 8px 14px 0;
 
-	svg {
-		width: 100%;
-		height: calc(100% - 16px);
-		display: block;
-	}
-	.axis {
-		font-family: var(--sc-mono);
-		font-size: 9px;
-		fill: var(--sc-text-mute);
-	}
-	.tip-dim {
-		font-family: var(--sc-mono);
-		font-size: 9px;
-		fill: var(--sc-text-mute);
-		letter-spacing: 1px;
-	}
-	.tip-val {
-		font-family: var(--sc-mono);
-		font-size: 11px;
-		fill: var(--sc-text);
-	}
-	.tip-sub {
-		font-family: var(--sc-mono);
-		font-size: 9px;
-		fill: var(--sc-info);
-	}
-	.tip-val.accent {
-		fill: var(--sc-accent);
-	}
-	.tip-val.info {
-		fill: var(--sc-info);
-	}
+  svg {
+    width: 100%;
+    height: calc(100% - 16px);
+    display: block;
+  }
+  .axis {
+    font-family: var(--sc-mono);
+    font-size: 9px;
+    fill: var(--sc-text-mute);
+  }
+  .tip-dim {
+    font-family: var(--sc-mono);
+    font-size: 9px;
+    fill: var(--sc-text-mute);
+    letter-spacing: 1px;
+  }
+  .tip-val {
+    font-family: var(--sc-mono);
+    font-size: 11px;
+    fill: var(--sc-text);
+  }
+  .tip-sub {
+    font-family: var(--sc-mono);
+    font-size: 9px;
+    fill: var(--sc-info);
+  }
+  .tip-val.accent {
+    fill: var(--sc-accent);
+  }
+  .tip-val.info {
+    fill: var(--sc-info);
+  }
 }
 .blc-legend {
-	position: absolute;
-	right: 14px;
-	top: 10px;
-	display: flex;
-	gap: 14px;
-	font-size: 10px;
-	color: var(--sc-text-dim);
-	z-index: 2;
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  display: flex;
+  gap: 14px;
+  font-size: 10px;
+  color: var(--sc-text-dim);
+  z-index: 2;
 
-	i {
-		display: inline-block;
-		width: 14px;
-		height: 2px;
-		margin-right: 6px;
-		vertical-align: 3px;
+  i {
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    margin-right: 6px;
+    vertical-align: 3px;
 
-		&.bar {
-			height: 8px;
-			vertical-align: 0;
-			width: 8px;
-			background: var(--sc-accent);
-		}
-		&.line {
-			background: var(--sc-info);
-		}
-		&.dash {
-			height: 0;
-			border-top: 1px dashed var(--sc-text-mute);
-			background: transparent;
-		}
-	}
+    &.bar {
+      height: 8px;
+      vertical-align: 0;
+      width: 8px;
+      background: var(--sc-accent);
+    }
+    &.line {
+      background: var(--sc-info);
+    }
+    &.dash {
+      height: 0;
+      border-top: 1px dashed var(--sc-text-mute);
+      background: transparent;
+    }
+  }
 }
 .blc-axis {
-	position: absolute;
-	/* 覆盖与 SVG 相同的内容宽度；每个标签按 viewBox 位置绝对定位，宽高比变化也不偏位 */
-	left: 14px;
-	right: 14px;
-	bottom: 2px;
-	height: 12px;
-	pointer-events: none;
-	font-family: var(--sc-mono);
-	font-size: 9px;
-	color: var(--sc-text-mute);
+  position: absolute;
+  /* 覆盖与 SVG 相同的内容宽度；每个标签按 viewBox 位置绝对定位，宽高比变化也不偏位 */
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 12px;
+  pointer-events: none;
+  font-family: var(--sc-mono);
+  font-size: 9px;
+  color: var(--sc-text-mute);
 
-	span {
-		position: absolute;
-		transform: translateX(-50%);
-		white-space: nowrap;
-	}
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
 }
 </style>

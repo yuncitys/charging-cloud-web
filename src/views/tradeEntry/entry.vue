@@ -43,11 +43,11 @@
               <el-form-item label="管理员手机号" prop="managerMobile">
                 <el-input v-model="form.managerMobile" placeholder="请输入管理员手机号" />
                 <div v-if="isHuifu && isEdit" class="ocr-tip-text">
-                  <i class="el-icon-info"></i> 汇付通道：管理员需为法人本人，汇付将向此手机号发送电子协议签约短信
+                  <i class="el-icon-info" /> 汇付通道：管理员需为法人本人，汇付将向此手机号发送电子协议签约短信
                 </div>
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="isWxPartner || isHuifu">
+            <el-col v-if="isWxPartner || isHuifu" :span="12">
               <el-form-item label="联系邮箱" prop="managerEmail">
                 <el-input v-model="form.managerEmail" placeholder="用于接收微信开户邮件及业务通知" />
               </el-form-item>
@@ -64,15 +64,15 @@
               :http-request="(params) => handleUpload(params, '04')"
               accept=".jpg,.jpeg,.png"
             >
-              <i class="el-icon-upload"></i>
+              <i class="el-icon-upload" />
               <div class="el-upload__text">将营业执照拖到此处，或<em>点击上传</em></div>
-              <div class="el-upload__tip" slot="tip">只能上传jpg/png文件，且不超过5MB</div>
+              <div slot="tip" class="el-upload__tip">只能上传jpg/png文件，且不超过5MB</div>
             </el-upload>
             <div v-if="!isWxPartner && !isLocal && !isHuifu" class="ocr-tip-text">
-              <i class="el-icon-info"></i> 上传营业执照可自动识别并填充下方信息
+              <i class="el-icon-info" /> 上传营业执照可自动识别并填充下方信息
             </div>
             <div v-else class="ocr-tip-text">
-              <i class="el-icon-info"></i> {{ isLocal ? '本地渠道仅保存图片，不支持 OCR 自动识别' : isHuifu ? '上传营业执照图片（汇付通道不支持 OCR 自动识别）' : '上传营业执照图片（微信通道不支持 OCR 自动识别）' }}
+              <i class="el-icon-info" /> {{ isLocal ? '本地渠道仅保存图片，不支持 OCR 自动识别' : isHuifu ? '上传营业执照图片（汇付通道不支持 OCR 自动识别）' : '上传营业执照图片（微信通道不支持 OCR 自动识别）' }}
             </div>
             <div v-if="form.corLicenseImg" class="ocr-preview">
               <el-image
@@ -82,7 +82,7 @@
                 fit="contain"
               >
                 <div slot="error" class="ocr-preview-error">
-                  <i class="el-icon-picture-outline"></i>
+                  <i class="el-icon-picture-outline" />
                 </div>
               </el-image>
               <div class="ocr-preview-label">营业执照预览</div>
@@ -177,7 +177,7 @@
           <el-row>
             <el-col :span="8">
               <el-form-item label="省" prop="merProvinceId">
-                <el-select v-model="form.merProvinceId" placeholder="请选择省" @change="handleProvinceChange" style="width: 100%">
+                <el-select v-model="form.merProvinceId" placeholder="请选择省" style="width: 100%" @change="handleProvinceChange">
                   <el-option
                     v-for="item in provinceList"
                     :key="item.id"
@@ -189,7 +189,7 @@
             </el-col>
             <el-col :span="8">
               <el-form-item label="市" prop="merRegionId">
-                <el-select v-model="form.merRegionId" placeholder="请选择市" @change="handleCityChange" style="width: 100%">
+                <el-select v-model="form.merRegionId" placeholder="请选择市" style="width: 100%" @change="handleCityChange">
                   <el-option
                     v-for="item in cityList"
                     :key="item.id"
@@ -216,7 +216,7 @@
                 <el-input v-model="form.merAddress" placeholder="请输入详细地址" />
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="!isWxPartner">
+            <el-col v-if="!isWxPartner" :span="12">
               <el-form-item label="经营类目" prop="busKindCode">
                 <el-cascader
                   v-model="form.busKindCode"
@@ -486,14 +486,14 @@
                   :http-request="(params) => handleUpload(params, '01')"
                   accept=".jpg,.jpeg,.png"
                 >
-                  <i class="el-icon-upload"></i>
+                  <i class="el-icon-upload" />
                   <div class="el-upload__text">将身份证<strong style="color: #409EFF">正面</strong>拖到此处，或<em>点击上传</em></div>
                 </el-upload>
                 <div v-if="!isWxPartner" class="ocr-tip-text">
-                  <i class="el-icon-info"></i> 识别身份证正面
+                  <i class="el-icon-info" /> 识别身份证正面
                 </div>
                 <div v-else class="ocr-tip-text">
-                  <i class="el-icon-info"></i> 上传身份证正面
+                  <i class="el-icon-info" /> 上传身份证正面
                 </div>
                 <div v-if="form.corLegIdFaceImg" class="ocr-preview">
                   <el-image
@@ -503,7 +503,7 @@
                     fit="contain"
                   >
                     <div slot="error" class="ocr-preview-error">
-                      <i class="el-icon-picture-outline"></i>
+                      <i class="el-icon-picture-outline" />
                     </div>
                   </el-image>
                   <div class="ocr-preview-label">正面预览</div>
@@ -518,14 +518,14 @@
                   :http-request="(params) => handleUpload(params, '02')"
                   accept=".jpg,.jpeg,.png"
                 >
-                  <i class="el-icon-upload"></i>
+                  <i class="el-icon-upload" />
                   <div class="el-upload__text">将身份证<strong style="color: #409EFF">反面</strong>拖到此处，或<em>点击上传</em></div>
                 </el-upload>
                 <div v-if="!isWxPartner" class="ocr-tip-text">
-                  <i class="el-icon-info"></i> 识别身份证反面
+                  <i class="el-icon-info" /> 识别身份证反面
                 </div>
                 <div v-else class="ocr-tip-text">
-                  <i class="el-icon-info"></i> 上传身份证反面
+                  <i class="el-icon-info" /> 上传身份证反面
                 </div>
                 <div v-if="form.corLegIdBackImg" class="ocr-preview">
                   <el-image
@@ -535,7 +535,7 @@
                     fit="contain"
                   >
                     <div slot="error" class="ocr-preview-error">
-                      <i class="el-icon-picture-outline"></i>
+                      <i class="el-icon-picture-outline" />
                     </div>
                   </el-image>
                   <div class="ocr-preview-label">反面预览</div>
@@ -591,7 +591,7 @@
             </el-col> -->
             <el-col :span="8">
               <el-form-item label="省" prop="corLegProvince">
-                <el-select v-model="form.corLegProvince" placeholder="请选择省" @change="handleLegProvinceChange" style="width: 100%">
+                <el-select v-model="form.corLegProvince" placeholder="请选择省" style="width: 100%" @change="handleLegProvinceChange">
                   <el-option
                     v-for="item in provinceList"
                     :key="item.id"
@@ -603,7 +603,7 @@
             </el-col>
             <el-col :span="8">
               <el-form-item label="市" prop="corLegCity">
-                <el-select v-model="form.corLegCity" placeholder="请选择市" @change="handleLegCityChange" style="width: 100%">
+                <el-select v-model="form.corLegCity" placeholder="请选择市" style="width: 100%" @change="handleLegCityChange">
                   <el-option
                     v-for="item in legCityList"
                     :key="item.id"
@@ -654,15 +654,15 @@
                 <el-input v-model="form.settBankAccName" placeholder="需与证件名称一致" />
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="form.settBankAccType === '0030'">
+            <el-col v-if="form.settBankAccType === '0030'" :span="12">
               <el-form-item label="开户行名称" prop="settBankBranchName">
                 <el-select
                   v-model="form.settBankBranchName"
                   placeholder="请输入开户行名称"
                   filterable
                   clearable
-                  @change="handleBankChange"
                   style="width: 100%"
+                  @change="handleBankChange"
                 >
                   <el-option
                     v-for="item in bankList"
@@ -673,7 +673,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="form.settBankAccType === '0030'">
+            <el-col v-if="form.settBankAccType === '0030'" :span="12">
               <el-form-item label="开户行行号" prop="settBankBranchId">
                 <el-input v-model="form.settBankBranchId" placeholder="12位联行号" />
               </el-form-item>
@@ -683,12 +683,12 @@
                 <el-input v-model="form.settBankAccNo" placeholder="结算银行卡号" />
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="form.settBankAccType === '0010' && !isWxPartner">
+            <el-col v-if="form.settBankAccType === '0010' && !isWxPartner" :span="12">
               <el-form-item label="持卡人身份证号" prop="identityNo">
                 <el-input v-model="form.identityNo" placeholder="结算卡持卡人身份证" />
               </el-form-item>
             </el-col>
-            <el-col :span="12" v-if="form.settBankAccType === '0010' && !isWxPartner">
+            <el-col v-if="form.settBankAccType === '0010' && !isWxPartner" :span="12">
               <el-form-item label="银行预留手机号" prop="mobileNo">
                 <el-input v-model="form.mobileNo" placeholder="用于短信验证" />
               </el-form-item>
@@ -696,14 +696,14 @@
             <template v-if="isHuifu">
               <el-col :span="8">
                 <el-form-item label="开户省" prop="settBankProvinceId">
-                  <el-select v-model="form.settBankProvinceId" placeholder="请选择省" @change="handleSettBankProvinceChange" style="width: 100%">
+                  <el-select v-model="form.settBankProvinceId" placeholder="请选择省" style="width: 100%" @change="handleSettBankProvinceChange">
                     <el-option v-for="item in provinceList" :key="item.id" :label="item.fullName" :value="item.id" />
                   </el-select>
                 </el-form-item>
               </el-col>
               <el-col :span="8">
                 <el-form-item label="开户市" prop="settBankRegionId">
-                  <el-select v-model="form.settBankRegionId" placeholder="请选择市" @change="handleSettBankCityChange" style="width: 100%">
+                  <el-select v-model="form.settBankRegionId" placeholder="请选择市" style="width: 100%" @change="handleSettBankCityChange">
                     <el-option v-for="item in settBankCityList" :key="item.id" :label="item.fullName" :value="item.id" />
                   </el-select>
                 </el-form-item>
@@ -726,9 +726,9 @@
               :http-request="(params) => handleUpload(params, '12')"
               accept=".jpg,.jpeg,.png"
             >
-              <i class="el-icon-upload"></i>
+              <i class="el-icon-upload" />
               <div class="el-upload__text">将结算银行卡<strong style="color: #409EFF">正面</strong>拖到此处，或<em>点击上传</em></div>
-              <div class="el-upload__tip" slot="tip">只能上传jpg/png文件，且不超过5MB；汇付小微进件必填</div>
+              <div slot="tip" class="el-upload__tip">只能上传jpg/png文件，且不超过5MB；汇付小微进件必填</div>
             </el-upload>
             <div v-if="form.settBankCardImg" class="ocr-preview">
               <el-image
@@ -738,7 +738,7 @@
                 fit="contain"
               >
                 <div slot="error" class="ocr-preview-error">
-                  <i class="el-icon-picture-outline"></i>
+                  <i class="el-icon-picture-outline" />
                 </div>
               </el-image>
               <div class="ocr-preview-label">结算银行卡正面预览</div>
@@ -1116,7 +1116,7 @@ export default {
     },
     getMerchantList() {
       getMerchant().then(res => {
-        if (res && res.code == 200) {
+        if (res && res.code === 200) {
           this.merchantList = res.data || []
         } else {
           this.merchantList = []
@@ -1347,12 +1347,12 @@ export default {
         if (data.licenceDateEnd) {
           // 尝试格式化日期，假设返回格式可能多样，这里做简单处理或者直接赋值如果格式匹配
           // 假设返回 yyyy年MM月dd日 或 yyyy-MM-dd
-          let dateStr = data.licenceDateEnd.replace(/年|月/g, '-').replace(/日/g, '')
+          const dateStr = data.licenceDateEnd.replace(/年|月/g, '-').replace(/日/g, '')
           // OCR 识别为「长期」时统一回填平台长期标识，watcher 会自动勾选「永久」
           if (dateStr.includes('长期')) {
-             this.form.corIdExaDate = '9999-12-31'
+            this.form.corIdExaDate = '9999-12-31'
           } else {
-             this.form.corIdExaDate = dateStr
+            this.form.corIdExaDate = dateStr
           }
         }
         if (data.regCapitalS) {
@@ -1362,45 +1362,41 @@ export default {
             this.form.corCapital = num
           }
         }
-      }
-      // 01: 身份证正面
-      else if (type === '01') {
+      } else if (type === '01') { // 01: 身份证正面
         if (data.fileBatchId) this.form.corLegIdFaceImgBatchNo = data.fileBatchId
         if (data.clientName) this.form.corLegName = data.clientName
         if (data.globalId) this.form.corLegIdNo = data.globalId
         if (data.address) this.form.corLegAddress = data.address
         // 身份证正面通常不包含有效期，只有出生日期 birthDate
-      }
-      // 02: 身份证反面
-      else if (type === '02') {
+      } else if (type === '02') { // 02: 身份证反面
         if (data.fileBatchId) this.form.corLegIdBackImgBatchNo = data.fileBatchId
         if (data.exDate) {
           // 身份证有效期通常是 "yyyy.MM.dd-yyyy.MM.dd" 或 "yyyy.MM.dd-长期"
           // 这里假设返回的是结束日期
           let dateStr = data.exDate.replace(/\./g, '-')
           if (dateStr.includes('长期')) {
-             // 如 "2010-01-01-长期"：开始日期取识别到的日期，截止日期用平台长期标识
-             const beginMatch = dateStr.match(/\d{4}-\d{2}-\d{2}/)
-             if (beginMatch) {
-               this.form.corLegIdEffectDate = beginMatch[0]
-             }
-             this.form.corLegIdExaDate = '9999-12-31'
+            // 如 "2010-01-01-长期"：开始日期取识别到的日期，截止日期用平台长期标识
+            const beginMatch = dateStr.match(/\d{4}-\d{2}-\d{2}/)
+            if (beginMatch) {
+              this.form.corLegIdEffectDate = beginMatch[0]
+            }
+            this.form.corLegIdExaDate = '9999-12-31'
           } else {
-             // 如果是范围，取后半部分
-             if (dateStr.includes('-')) {
-               const parts = dateStr.split('-')
-               if (parts.length > 1) {
-                 dateStr = parts[1]
-               }
-             }
-             this.form.corLegIdExaDate = dateStr
-             // 同时也可以尝试提取开始日期赋值给 corLegIdEffectDate
-             if (data.exDate.includes('-')) {
-                const parts = data.exDate.split('-')
-                if (parts.length > 0) {
-                   this.form.corLegIdEffectDate = parts[0].replace(/\./g, '-')
-                }
-             }
+            // 如果是范围，取后半部分
+            if (dateStr.includes('-')) {
+              const parts = dateStr.split('-')
+              if (parts.length > 1) {
+                dateStr = parts[1]
+              }
+            }
+            this.form.corLegIdExaDate = dateStr
+            // 同时也可以尝试提取开始日期赋值给 corLegIdEffectDate
+            if (data.exDate.includes('-')) {
+              const parts = data.exDate.split('-')
+              if (parts.length > 0) {
+                this.form.corLegIdEffectDate = parts[0].replace(/\./g, '-')
+              }
+            }
           }
         }
       }

@@ -107,7 +107,7 @@ function resolveLoginConfig() {
 }
 
 export default {
-  name: 'Login',
+  name: 'LoginPage',
   data() {
     return {
       config: resolveLoginConfig(),

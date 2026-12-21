@@ -285,7 +285,8 @@ function currentMonth() {
 import LossGuide from '../components/LossGuide.vue'
 
 export default {
-  name: 'StationLossMeter',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationLossMeter',
   components: { LossGuide },
   data() {
     return {

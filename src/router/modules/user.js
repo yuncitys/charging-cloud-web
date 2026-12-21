@@ -5,22 +5,22 @@
 // 用户管理
 
 export default [
-{
-      path: '/user/wxuserList',
-      component: () => import('@/views/user/wxuserList'),
-      name: 'wxuserList',
-      meta: {
-        title: '微信用户',
-        icon: 'el-icon-s-check',
-      }
-    },
-{
-      path: '/user/monthuserList',
-      component: () => import('@/views/user/monthuserList'),
-      name: 'monthuserList',
-      meta: {
-        title: '月卡用户',
-        icon: 'el-icon-s-check',
-      }
+  {
+    path: '/user/wxuserList',
+    component: () => import('@/views/user/wxuserList'),
+    name: 'wxuserList',
+    meta: {
+      title: '微信用户',
+      icon: 'el-icon-s-check'
     }
+  },
+  {
+    path: '/user/monthuserList',
+    component: () => import('@/views/user/monthuserList'),
+    name: 'monthuserList',
+    meta: {
+      title: '月卡用户',
+      icon: 'el-icon-s-check'
+    }
+  }
 ]

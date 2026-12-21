@@ -3,511 +3,410 @@
 import { filterDeviceProtocolOptionsByRule } from '@/utils/dictionary.js'
 import { createKwValidator, kwToWatts, wattsToKw } from '@/utils/powerUnit.js'
 
-
-
 export default {
 
-	data() {
+  data() {
+    return {
 
-		return {
+      allProtocolOptions: [],
 
-			allProtocolOptions: [],
+      equipmentTypeOptionsList: [],
 
-			equipmentTypeOptionsList: [],
+      brandOptionsList: []
 
-			brandOptionsList: []
+    }
+  },
 
-		}
+  created() {
+    this.loadDeviceTypeProductDicts()
+  },
 
-	},
+  computed: {
 
-	created() {
+    protocolOptions() {
+      return filterDeviceProtocolOptionsByRule(this.allProtocolOptions, this.formData.ruleId)
+    },
 
-		this.loadDeviceTypeProductDicts()
+    equipmentTypeOptions() {
+      return this.equipmentTypeOptionsList
+    },
 
-	},
+    brandOptions() {
+      return this.brandOptionsList
+    },
 
-	computed: {
+    isCarRule() {
+      return Number(this.formData.ruleId) === 2
+    },
 
-		protocolOptions() {
+    needsGunTemplate() {
+      return this.isCarRule && Number(this.formData.deviceForm) === 1
+    },
 
-			return filterDeviceProtocolOptionsByRule(this.allProtocolOptions, this.formData.ruleId)
+    /** 一体机 / 单车：同质字段；分体式在枪模板配置 */
 
-		},
+    showHomogeneousFields() {
+      return !this.needsGunTemplate
+    },
 
-		equipmentTypeOptions() {
+    /** 类型级电流输出：仅一体机（含单车），汽车分体式在枪模板逐枪配置 */
 
-			return this.equipmentTypeOptionsList
+    showElectricOutField() {
+      return !this.needsGunTemplate
+    },
 
-		},
+    drawerSize() {
+      return this.needsGunTemplate ? '960px' : '780px'
+    },
 
-		brandOptions() {
+    formRules() {
+      const rules = {
 
-			return this.brandOptionsList
+        ruleId: [{ required: true, message: '请选择归属系列', trigger: 'change' }],
 
-		},
+        deviceTypeName: [{ required: true, message: '请输入设备类型名称', trigger: ['blur', 'change'] }],
 
-		isCarRule() {
+        portCount: [
 
-			return Number(this.formData.ruleId) === 2
+          { required: true, message: '请输入端口数', trigger: ['blur', 'change'] },
 
-		},
+          { validator: this.checkPortCount, trigger: ['blur', 'change'] }
 
-		needsGunTemplate() {
+        ]
 
-			return this.isCarRule && Number(this.formData.deviceForm) === 1
+      }
 
-		},
+      if (this.showElectricOutField) {
+        rules.electricOut = [{ required: true, message: '请选择电流输出类型', trigger: 'change' }]
+      }
 
-		/** 一体机 / 单车：同质字段；分体式在枪模板配置 */
+      if (this.isCarRule) {
+        rules.deviceForm = [{ required: true, message: '请选择设备形态', trigger: 'change' }]
+      }
 
-		showHomogeneousFields() {
+      if (this.needsGunTemplate) {
+        rules.cabinetRatedPower = [
 
-			return !this.needsGunTemplate
+          { required: true, message: '请填写柜体额定功率', trigger: ['blur', 'change'] },
 
-		},
+          { validator: createKwValidator('请填写柜体额定功率', '请输入大于 0 的功率(kW)'), trigger: ['blur', 'change'] }
 
-		/** 类型级电流输出：仅一体机（含单车），汽车分体式在枪模板逐枪配置 */
+        ]
+      }
 
-		showElectricOutField() {
+      if (this.showHomogeneousFields) {
+        rules.chargingType = [{ required: true, message: '请选择充电速度', trigger: 'change' }]
 
-			return !this.needsGunTemplate
+        rules.defaultGunPower = [
 
-		},
+          { required: true, message: '请填写单枪默认功率', trigger: ['blur', 'change'] },
 
-		drawerSize() {
+          { validator: createKwValidator('请填写单枪默认功率', '请输入大于 0 的功率(kW)'), trigger: ['blur', 'change'] }
 
-			return this.needsGunTemplate ? '960px' : '780px'
+        ]
 
-		},
+        rules.defaultVoltage = [
 
-		formRules() {
+          { required: true, message: '请填写默认电压', trigger: ['blur', 'change'] },
 
-			const rules = {
+          { validator: this.checkPositiveDecimal, trigger: ['blur', 'change'] }
 
-				ruleId: [{ required: true, message: '请选择归属系列', trigger: 'change' }],
+        ]
 
-				deviceTypeName: [{ required: true, message: '请输入设备类型名称', trigger: ['blur', 'change'] }],
+        rules.defaultCurrent = [
 
-				portCount: [
+          { required: true, message: '请填写默认电流', trigger: ['blur', 'change'] },
 
-					{ required: true, message: '请输入端口数', trigger: ['blur', 'change'] },
+          { validator: this.checkPositiveDecimal, trigger: ['blur', 'change'] }
 
-					{ validator: this.checkPortCount, trigger: ['blur', 'change'] }
+        ]
+      }
 
-				]
+      rules.equipmentModel = [{ required: true, message: '请填写硬件型号', trigger: ['blur', 'change'] }]
 
-			}
+      rules.protocolCode = [{ required: true, message: '请选择接入协议', trigger: 'change' }]
 
-			if (this.showElectricOutField) {
+      return rules
+    }
 
-				rules.electricOut = [{ required: true, message: '请选择电流输出类型', trigger: 'change' }]
+  },
 
-			}
+  watch: {
 
-			if (this.isCarRule) {
+    'formData.ruleId'() {
+      const allowed = this.protocolOptions.map(item => item.value)
 
-				rules.deviceForm = [{ required: true, message: '请选择设备形态', trigger: 'change' }]
+      if (this.formData.protocolCode && !allowed.includes(this.formData.protocolCode)) {
+        this.patchForm({ protocolCode: '' })
+      }
+    },
 
-			}
+    'formData.deviceForm'(val) {
+      if (Number(val) === 1) {
+        this.patchForm({
+          electricOut: '',
+          chargingType: '',
+          defaultGunPower: '',
+          defaultVoltage: '',
+          defaultCurrent: ''
+        })
+      } else {
+        this.patchForm({ cabinetRatedPower: '' })
 
-			if (this.needsGunTemplate) {
+        this.gunTemplates = []
+      }
 
-				rules.cabinetRatedPower = [
+      this.syncGunTemplates()
 
-					{ required: true, message: '请填写柜体额定功率', trigger: ['blur', 'change'] },
+      this.$nextTick(() => {
+        if (this.$refs.formData) {
+          this.$refs.formData.clearValidate()
+        }
+      })
+    }
 
-					{ validator: createKwValidator('请填写柜体额定功率', '请输入大于 0 的功率(kW)'), trigger: ['blur', 'change'] }
+  },
 
-				]
+  methods: {
+    // 面板通过 .sync 回写父级 formData；父页自己持有 formData 时直接改本地对象
+    patchForm(partial) {
+      const next = Object.assign({}, this.formData, partial)
+      if (this.$listeners && this.$listeners['update:formData']) {
+        this.$emit('update:formData', next)
+        return
+      }
+      Object.keys(partial).forEach(key => {
+        this.$set(this.formData, key, partial[key])
+      })
+    },
 
-			}
+    loadDeviceTypeProductDicts() {
+      if (!this.$dict) return
 
-			if (this.showHomogeneousFields) {
+      this.$dict.getDeviceProtocolOptions().then(list => {
+        this.allProtocolOptions = list || []
+      })
 
-				rules.chargingType = [{ required: true, message: '请选择充电速度', trigger: 'change' }]
+      this.$dict.getTcecEquipmentTypeOptions().then(list => {
+        this.equipmentTypeOptionsList = list || []
+      })
 
-				rules.defaultGunPower = [
+      this.$dict.getDeviceBrandOptions().then(list => {
+        this.brandOptionsList = list || []
+      })
+    },
 
-					{ required: true, message: '请填写单枪默认功率', trigger: ['blur', 'change'] },
+    toFormPowerKw(wattsValue) {
+      return wattsToKw(wattsValue)
+    },
 
-					{ validator: createKwValidator('请填写单枪默认功率', '请输入大于 0 的功率(kW)'), trigger: ['blur', 'change'] }
+    toApiPower(kwValue) {
+      return kwToWatts(kwValue)
+    },
 
-				]
+    checkPortCount(rule, value, callback) {
+      if (value === '' || value === null || value === undefined) {
+        callback()
 
-				rules.defaultVoltage = [
+        return
+      }
 
-					{ required: true, message: '请填写默认电压', trigger: ['blur', 'change'] },
+      if (!(/(^[1-9]\d*$)/.test(value))) {
+        callback(new Error('请输入正整数'))
 
-					{ validator: this.checkPositiveDecimal, trigger: ['blur', 'change'] }
+        return
+      }
 
-				]
+      callback()
+    },
 
-				rules.defaultCurrent = [
+    checkPositiveNum(rule, value, callback) {
+      if (value === '' || value === null || value === undefined) {
+        callback()
 
-					{ required: true, message: '请填写默认电流', trigger: ['blur', 'change'] },
+        return
+      }
 
-					{ validator: this.checkPositiveDecimal, trigger: ['blur', 'change'] }
+      if (!(/(^[1-9]\d*$)/.test(value))) {
+        callback(new Error('请输入正整数'))
 
-				]
+        return
+      }
 
-			}
+      callback()
+    },
 
-			rules.equipmentModel = [{ required: true, message: '请填写硬件型号', trigger: ['blur', 'change'] }]
+    checkPositiveDecimal(rule, value, callback) {
+      if (value === '' || value === null || value === undefined) {
+        callback()
 
-			rules.protocolCode = [{ required: true, message: '请选择接入协议', trigger: 'change' }]
+        return
+      }
 
-			return rules
+      if (Number(value) <= 0) {
+        callback(new Error('请输入大于0的数值'))
 
-		}
+        return
+      }
 
-	},
+      callback()
+    },
 
-	watch: {
+    syncGunTemplates() {
+      if (!this.needsGunTemplate) {
+        this.gunTemplates = []
 
-		'formData.ruleId'() {
+        return
+      }
 
-			const allowed = this.protocolOptions.map(item => item.value)
+      const count = parseInt(this.formData.portCount, 10)
 
-			if (this.formData.protocolCode && !allowed.includes(this.formData.protocolCode)) {
+      if (!count || count <= 0) {
+        this.gunTemplates = []
 
-				this.formData.protocolCode = ''
+        return
+      }
 
-			}
+      const existing = {}
 
-		},
+      this.gunTemplates.forEach(row => { existing[row.gunNumber] = row })
 
-		'formData.deviceForm'(val) {
+      const rows = []
 
-			if (Number(val) === 1) {
+      for (let i = 1; i <= count; i++) {
+        rows.push(existing[i] || {
 
-				this.formData.electricOut = ''
+          gunNumber: i,
 
-				this.formData.chargingType = ''
+          electricOutType: '',
 
-				this.formData.defaultGunPower = ''
+          chargingType: '',
 
-				this.formData.defaultVoltage = ''
+          ratedPower: '',
 
-				this.formData.defaultCurrent = ''
+          defaultVoltage: '',
 
-			} else {
+          defaultCurrent: ''
 
-				this.formData.cabinetRatedPower = ''
+        })
+      }
 
-				this.gunTemplates = []
+      this.gunTemplates = rows
+    },
 
-			}
+    validateGunTemplates() {
+      if (!this.needsGunTemplate) {
+        return true
+      }
 
-			this.syncGunTemplates()
+      if (!this.gunTemplates.length) {
+        this.$message.error('请配置枪模板')
 
-			this.$nextTick(() => {
+        return false
+      }
 
-				if (this.$refs.formData) {
+      for (const row of this.gunTemplates) {
+        const label = row.gunNumber + '号枪'
 
-					this.$refs.formData.clearValidate()
+        if (row.electricOutType === '' || row.electricOutType == null) {
+          this.$message.error(label + '：请选择电流输出')
 
-				}
+          return false
+        }
 
-			})
+        if (row.chargingType === '' || row.chargingType == null) {
+          this.$message.error(label + '：请选择充电速度')
 
-		}
+          return false
+        }
 
-	},
+        if (row.ratedPower === '' || row.ratedPower == null || Number(row.ratedPower) <= 0) {
+          this.$message.error(label + '：请填写额定功率')
 
-	methods: {
+          return false
+        }
 
-		loadDeviceTypeProductDicts() {
+        if (row.defaultVoltage === '' || row.defaultVoltage == null || Number(row.defaultVoltage) <= 0) {
+          this.$message.error(label + '：请填写默认电压')
 
-			if (!this.$dict) return
+          return false
+        }
 
-			this.$dict.getDeviceProtocolOptions().then(list => {
+        if (row.defaultCurrent === '' || row.defaultCurrent == null || Number(row.defaultCurrent) <= 0) {
+          this.$message.error(label + '：请填写默认电流')
 
-				this.allProtocolOptions = list || []
+          return false
+        }
+      }
 
-			})
+      return true
+    },
 
-			this.$dict.getTcecEquipmentTypeOptions().then(list => {
+    buildGunTemplates() {
+      if (!this.needsGunTemplate || !this.gunTemplates.length) {
+        return null
+      }
+      return this.gunTemplates.map(row => ({
+        gunNumber: row.gunNumber,
+        electricOutType: Number(row.electricOutType),
+        chargingType: Number(row.chargingType),
+        ratedPower: this.toApiPower(row.ratedPower),
+        defaultVoltage: row.defaultVoltage,
+        defaultCurrent: row.defaultCurrent
+      }))
+    },
+    buildPayload() {
+      const payload = { ...this.formData }
+      payload.typeStatus = payload.typeStatus === '' || payload.typeStatus == null ? 1 : Number(payload.typeStatus)
+      if (payload.equipmentType === '' || payload.equipmentType == null) {
+        delete payload.equipmentType
+      } else {
+        payload.equipmentType = Number(payload.equipmentType)
+      }
+      payload.portCount = payload.portCount === '' || payload.portCount == null ? null : Number(payload.portCount)
+      if (this.needsGunTemplate) {
+        delete payload.electricOut
+        delete payload.chargingType
+        delete payload.defaultGunPower
+        delete payload.defaultVoltage
+        delete payload.defaultCurrent
+        payload.cabinetRatedPower = this.toApiPower(payload.cabinetRatedPower)
+        payload.gunTemplates = this.buildGunTemplates()
+      } else {
+        delete payload.cabinetRatedPower
+        delete payload.gunTemplates
+        payload.electricOut = Number(payload.electricOut)
+        payload.chargingType = Number(payload.chargingType)
+        payload.defaultGunPower = this.toApiPower(payload.defaultGunPower)
+      }
+      if (!this.isCarRule) {
+        payload.deviceForm = 0
+        delete payload.cabinetRatedPower
+      }
+      return payload
+    },
 
-				this.equipmentTypeOptionsList = list || []
+    submitForm(formName, submitFn, onSuccess) {
+      const formRef = this.$refs[formName] || (this.$refs.formPanel && this.$refs.formPanel.$refs[formName])
 
-			})
+      if (!formRef) return
 
-			this.$dict.getDeviceBrandOptions().then(list => {
+      formRef.validate(valid => {
+        if (!valid || !this.validateGunTemplates()) {
+          return
+        }
 
-				this.brandOptionsList = list || []
+        submitFn(this.buildPayload()).then(res => {
+          if (res.code === 200) {
+            onSuccess(res)
+          } else {
+            this.$message.error(res.msg)
+          }
+        })
+      })
+    }
 
-			})
-
-		},
-
-		toFormPowerKw(wattsValue) {
-			return wattsToKw(wattsValue)
-		},
-
-		toApiPower(kwValue) {
-			return kwToWatts(kwValue)
-		},
-
-		checkPortCount(rule, value, callback) {
-
-			if (value === '' || value === null || value === undefined) {
-
-				callback()
-
-				return
-
-			}
-
-			if (!(/(^[1-9]\d*$)/.test(value))) {
-
-				callback(new Error('请输入正整数'))
-
-				return
-
-			}
-
-			callback()
-
-		},
-
-		checkPositiveNum(rule, value, callback) {
-
-			if (value === '' || value === null || value === undefined) {
-
-				callback()
-
-				return
-
-			}
-
-			if (!(/(^[1-9]\d*$)/.test(value))) {
-
-				callback(new Error('请输入正整数'))
-
-				return
-
-			}
-
-			callback()
-
-		},
-
-		checkPositiveDecimal(rule, value, callback) {
-
-			if (value === '' || value === null || value === undefined) {
-
-				callback()
-
-				return
-
-			}
-
-			if (Number(value) <= 0) {
-
-				callback(new Error('请输入大于0的数值'))
-
-				return
-
-			}
-
-			callback()
-
-		},
-
-		syncGunTemplates() {
-
-			if (!this.needsGunTemplate) {
-
-				this.gunTemplates = []
-
-				return
-
-			}
-
-			const count = parseInt(this.formData.portCount, 10)
-
-			if (!count || count <= 0) {
-
-				this.gunTemplates = []
-
-				return
-
-			}
-
-			const existing = {}
-
-			this.gunTemplates.forEach(row => { existing[row.gunNumber] = row })
-
-			const rows = []
-
-			for (let i = 1; i <= count; i++) {
-
-				rows.push(existing[i] || {
-
-					gunNumber: i,
-
-					electricOutType: '',
-
-					chargingType: '',
-
-					ratedPower: '',
-
-					defaultVoltage: '',
-
-					defaultCurrent: ''
-
-				})
-
-			}
-
-			this.gunTemplates = rows
-
-		},
-
-		validateGunTemplates() {
-
-			if (!this.needsGunTemplate) {
-
-				return true
-
-			}
-
-			if (!this.gunTemplates.length) {
-
-				this.$message.error('请配置枪模板')
-
-				return false
-
-			}
-
-			for (const row of this.gunTemplates) {
-
-				const label = row.gunNumber + '号枪'
-
-				if (row.electricOutType === '' || row.electricOutType == null) {
-
-					this.$message.error(label + '：请选择电流输出')
-
-					return false
-
-				}
-
-				if (row.chargingType === '' || row.chargingType == null) {
-
-					this.$message.error(label + '：请选择充电速度')
-
-					return false
-
-				}
-
-				if (row.ratedPower === '' || row.ratedPower == null || Number(row.ratedPower) <= 0) {
-
-					this.$message.error(label + '：请填写额定功率')
-
-					return false
-
-				}
-
-				if (row.defaultVoltage === '' || row.defaultVoltage == null || Number(row.defaultVoltage) <= 0) {
-
-					this.$message.error(label + '：请填写默认电压')
-
-					return false
-
-				}
-
-				if (row.defaultCurrent === '' || row.defaultCurrent == null || Number(row.defaultCurrent) <= 0) {
-
-					this.$message.error(label + '：请填写默认电流')
-
-					return false
-
-				}
-
-			}
-
-			return true
-
-		},
-
-		buildGunTemplates() {
-			if (!this.needsGunTemplate || !this.gunTemplates.length) {
-				return null
-			}
-			return this.gunTemplates.map(row => ({
-				gunNumber: row.gunNumber,
-				electricOutType: Number(row.electricOutType),
-				chargingType: Number(row.chargingType),
-				ratedPower: this.toApiPower(row.ratedPower),
-				defaultVoltage: row.defaultVoltage,
-				defaultCurrent: row.defaultCurrent
-			}))
-		},
-		buildPayload() {
-			const payload = { ...this.formData }
-			payload.typeStatus = payload.typeStatus === '' || payload.typeStatus == null ? 1 : Number(payload.typeStatus)
-			if (payload.equipmentType === '' || payload.equipmentType == null) {
-				delete payload.equipmentType
-			} else {
-				payload.equipmentType = Number(payload.equipmentType)
-			}
-			payload.portCount = payload.portCount === '' || payload.portCount == null ? null : Number(payload.portCount)
-			if (this.needsGunTemplate) {
-				delete payload.electricOut
-				delete payload.chargingType
-				delete payload.defaultGunPower
-				delete payload.defaultVoltage
-				delete payload.defaultCurrent
-				payload.cabinetRatedPower = this.toApiPower(payload.cabinetRatedPower)
-				payload.gunTemplates = this.buildGunTemplates()
-			} else {
-				delete payload.cabinetRatedPower
-				delete payload.gunTemplates
-				payload.electricOut = Number(payload.electricOut)
-				payload.chargingType = Number(payload.chargingType)
-				payload.defaultGunPower = this.toApiPower(payload.defaultGunPower)
-			}
-			if (!this.isCarRule) {
-				payload.deviceForm = 0
-				delete payload.cabinetRatedPower
-			}
-			return payload
-		},
-
-		submitForm(formName, submitFn, onSuccess) {
-
-			const formRef = this.$refs[formName] || (this.$refs.formPanel && this.$refs.formPanel.$refs[formName])
-
-			if (!formRef) return
-
-			formRef.validate(valid => {
-
-				if (!valid || !this.validateGunTemplates()) {
-
-					return
-
-				}
-
-				submitFn(this.buildPayload()).then(res => {
-
-					if (res.code == 200) {
-
-						onSuccess(res)
-
-					} else {
-
-						this.$message.error(res.msg)
-
-					}
-
-				})
-
-			})
-
-		}
-
-	}
+  }
 
 }
 

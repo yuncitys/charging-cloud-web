@@ -291,66 +291,66 @@ export default {
 
 <style lang="scss" scoped>
 .kpis {
-	display: grid;
-	grid-template-columns: repeat(6, 1fr);
-	gap: 12px;
-	margin: 16px 0;
-	flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  flex: 0 0 auto;
 }
 .rank-head {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .p-meta {
-	font-family: var(--sc-mono);
-	font-size: 10px;
-	color: var(--sc-text-mute);
+  font-family: var(--sc-mono);
+  font-size: 10px;
+  color: var(--sc-text-mute);
 }
 .rank-tabs {
-	display: flex;
-	gap: 8px;
+  display: flex;
+  gap: 8px;
 
-	span {
-		font-size: 11px;
-		color: var(--sc-text-mute);
-		cursor: pointer;
-		padding: 2px 0;
+  span {
+    font-size: 11px;
+    color: var(--sc-text-mute);
+    cursor: pointer;
+    padding: 2px 0;
 
-		&.on {
-			color: var(--sc-accent);
-			border-bottom: 1px solid var(--sc-accent);
-		}
-	}
+    &.on {
+      color: var(--sc-accent);
+      border-bottom: 1px solid var(--sc-accent);
+    }
+  }
 }
 .pay-head {
-	display: flex;
-	justify-content: space-between;
-	padding: 8px 14px 0;
-	font-size: 11px;
-	color: var(--sc-text-dim);
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px 0;
+  font-size: 11px;
+  color: var(--sc-text-dim);
 
-	.mono {
-		font-family: var(--sc-mono);
-	}
+  .mono {
+    font-family: var(--sc-mono);
+  }
 }
 .sub-head {
-	padding: 8px 14px 2px;
-	font-size: 11px;
-	color: var(--sc-text-dim);
-	letter-spacing: 0.06em;
-	border-top: 1px solid var(--sc-hair-soft);
-	margin-top: 4px;
+  padding: 8px 14px 2px;
+  font-size: 11px;
+  color: var(--sc-text-dim);
+  letter-spacing: 0.06em;
+  border-top: 1px solid var(--sc-hair-soft);
+  margin-top: 4px;
 }
 .mini-chart {
-	position: relative;
+  position: relative;
 }
 /* 营销面板行高压缩一档，4 行 + 指标块才放得下 */
 ::v-deep .bl-row {
-	padding: 5px 0;
+  padding: 5px 0;
 }
 /* 排行真数据 10 行时压缩行高，避免面板裁掉最后一行 */
 ::v-deep .rank-row {
-	padding: 3px 0;
+  padding: 3px 0;
 }
 </style>

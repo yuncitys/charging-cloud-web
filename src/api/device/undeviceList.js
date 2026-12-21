@@ -64,8 +64,6 @@
 // 	})
 // }
 
-
-
 // // 启动单个端口
 // export function openOnePort(data) {
 // 	return request({
@@ -87,7 +85,6 @@
 // 		data
 // 	})
 // }
-
 
 // // 关闭单个端口
 // export function closePort(data) {
@@ -133,7 +130,6 @@
 // 	})
 // }
 
-
 // // 指令查询操作
 // export function queryDeviceToCommand(data) {
 // 	return request({
@@ -155,7 +151,6 @@
 // 		data
 // 	})
 // }
-
 
 // // 查询设备单个端口剩余时间/电量
 // export function queryOneProtStatus(data) {
@@ -200,7 +195,6 @@
 // 		data
 // 	})
 // }
-
 
 // // 添加设备
 // export function addDevice(data) {
@@ -290,7 +284,6 @@
 // 	})
 // }
 
-
 // // 查询经销商列表信息
 // export function findDealerList(data) {
 // 	return request({
@@ -357,7 +350,6 @@
 // 	})
 // }
 
-
 // // 批量分配设备
 // export function batchUpdateNetworkDot(data) {
 // 	return request({
@@ -414,7 +406,6 @@
 // 	})
 // }
 
-
 // // 添加收费方案
 // export function addDevicePrice(data) {
 // 	return request({
@@ -459,7 +450,6 @@
 // 	})
 // }
 
-
 // // 查询方案名称
 // export function findDevicePriceByPriceType(data) {
 // 	return request({
@@ -481,7 +471,6 @@
 // 		data
 // 	})
 // }
-
 
 // // 设备配置导出
 // export function downLoadDeviceCodes(data) {
@@ -505,7 +494,6 @@
 // 	})
 // }
 
-
 // // 设置参数
 // export function setParmDevice(data) {
 // 	return request({
@@ -527,7 +515,6 @@
 // 		data
 // 	})
 // }
-
 
 // // 查询设备操作指令
 // export function findDeviceCommandDetails(data) {

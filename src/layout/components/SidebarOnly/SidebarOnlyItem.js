@@ -38,7 +38,7 @@ export default {
 
       return h(
         'el-submenu',
-        { props: { index: 'sidebar-sub-' + String(item.id || item.title) } },
+        { props: { index: 'sidebar-sub-' + String(item.id || item.title) }},
         [...titleNodes, ...childNodes]
       )
     }
@@ -50,7 +50,7 @@ export default {
 
     return h(
       'el-menu-item',
-      { props: { index } },
+      { props: { index }},
       [
         h('div', { class: 'sidebar-only-item-inner' }, [
           item.icon ? h('i', { class: item.icon + ' sidebar-only-icon' }) : null,

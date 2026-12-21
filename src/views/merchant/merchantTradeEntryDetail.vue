@@ -75,13 +75,13 @@
               <div class="kv">
                 <div class="kv__label">营业执照</div>
                 <div class="kv__value" style="display:flex; align-items:center;">
-                  <el-image 
-                    v-if="merchantInfo.businessLicence" 
-                    :src="merchantInfo.businessLicence" 
+                  <el-image
+                    v-if="merchantInfo.businessLicence"
+                    :src="merchantInfo.businessLicence"
                     :preview-src-list="[merchantInfo.businessLicence]"
-                    style="width: 80px; height: 80px; border-radius: 4px;" 
-                    fit="contain">
-                  </el-image>
+                    style="width: 80px; height: 80px; border-radius: 4px;"
+                    fit="contain"
+                  />
                   <span v-else>-</span>
                 </div>
               </div>
@@ -269,7 +269,7 @@
 
           <el-divider content-position="left">进件信息</el-divider>
           <div v-if="!loading && !detail" style="text-align: center; color: #909399; padding: 40px 0;">
-            <i class="el-icon-document" style="font-size: 40px; margin-bottom: 10px;"></i>
+            <i class="el-icon-document" style="font-size: 40px; margin-bottom: 10px;" />
             <div>暂无进件资料</div>
           </div>
           <el-row v-else-if="detail" :gutter="20">
@@ -393,7 +393,9 @@ export default {
             this.merchantInfo = data
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        // 缓存损坏时忽略，继续走接口
+      }
       if (!this.merchantId) {
         this.detail = null
         return
@@ -469,7 +471,7 @@ export default {
     fetchDetail() {
       this.loading = true
       detailTradeEntryByMerchantId({ merchantId: this.merchantId }).then(res => {
-        if (res && res.code == 200) {
+        if (res && res.code === 200) {
           this.detail = res.data || null
         } else {
           this.detail = null

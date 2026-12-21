@@ -46,11 +46,11 @@
           </el-form-item>
 
           <el-form-item v-if="form.stationDimension === '0'" label="选择电站" prop="stationScopes">
-            <station-scope-picker station-scope="1" v-model="form.stationScopes" @input="validateStationField" />
+            <station-scope-picker v-model="form.stationScopes" station-scope="1" @input="validateStationField" />
           </el-form-item>
 
           <el-form-item v-else label="选择电站分组" prop="stationGroupScopes">
-            <station-scope-picker station-scope="2" v-model="form.stationGroupScopes" @input="validateStationField" />
+            <station-scope-picker v-model="form.stationGroupScopes" station-scope="2" @input="validateStationField" />
           </el-form-item>
 
           <el-form-item label="时间区间" prop="timeRange">

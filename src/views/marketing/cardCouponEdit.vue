@@ -52,16 +52,16 @@
             </el-form-item>
             <template v-if="form.cardCouponType !== '4'">
               <el-form-item label="使用限额" prop="useLimitType">
-              <el-radio-group v-model="form.useLimitType" @change="onUseLimitTypeChange">
-                <el-radio v-for="item in useLimitTypeOptions" :key="'ul'+item.value" :label="item.value">{{ item.label }}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item v-if="form.useLimitType === '1'" :label="'每日限额(' + dailyLimitUnit + ')'">
-              <el-input-number v-model="form.dailyLimitValue" :min="0.01" :precision="2" :step="1" />
-            </el-form-item>
-            <el-form-item v-if="form.useLimitType === '2'" :label="'每笔限额(' + orderLimitUnit + ')'">
-              <el-input-number v-model="form.orderLimitValue" :min="0.01" :max="orderLimitMax" :precision="2" :step="1" />
-            </el-form-item>
+                <el-radio-group v-model="form.useLimitType" @change="onUseLimitTypeChange">
+                  <el-radio v-for="item in useLimitTypeOptions" :key="'ul'+item.value" :label="item.value">{{ item.label }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+              <el-form-item v-if="form.useLimitType === '1'" :label="'每日限额(' + dailyLimitUnit + ')'">
+                <el-input-number v-model="form.dailyLimitValue" :min="0.01" :precision="2" :step="1" />
+              </el-form-item>
+              <el-form-item v-if="form.useLimitType === '2'" :label="'每笔限额(' + orderLimitUnit + ')'">
+                <el-input-number v-model="form.orderLimitValue" :min="0.01" :max="orderLimitMax" :precision="2" :step="1" />
+              </el-form-item>
             </template>
           </template>
           <el-form-item v-if="form.cardCouponType === '2'" label="满减门槛(元)">
@@ -79,9 +79,15 @@
             <el-input-number v-model="form.afterReceiveDay" :min="1" :max="3650" />
           </el-form-item>
           <el-form-item v-if="form.effectiveTimeType === '2'" label="起止日期">
-            <el-date-picker v-model="effectiveRange" type="daterange" range-separator="至"
-              start-placeholder="开始日期" end-placeholder="结束日期" value-format="yyyy-MM-dd HH:mm:ss"
-              @change="onEffectiveRangeChange" />
+            <el-date-picker
+              v-model="effectiveRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="yyyy-MM-dd HH:mm:ss"
+              @change="onEffectiveRangeChange"
+            />
           </el-form-item>
         </el-tab-pane>
 
@@ -123,6 +129,7 @@ import {
 } from './constants/cardCoupon'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'cardCouponEdit',
   data() {
     return {

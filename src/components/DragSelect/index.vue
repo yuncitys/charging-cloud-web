@@ -39,8 +39,10 @@ export default {
           // Detail see : https://github.com/RubaXa/Sortable/issues/1012
         },
         onEnd: evt => {
-          const targetRow = this.value.splice(evt.oldIndex, 1)[0]
-          this.value.splice(evt.newIndex, 0, targetRow)
+          const next = [...this.value]
+          const targetRow = next.splice(evt.oldIndex, 1)[0]
+          next.splice(evt.newIndex, 0, targetRow)
+          this.$emit('input', next)
         }
       })
     }

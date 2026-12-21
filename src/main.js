@@ -68,15 +68,15 @@ Vue.mixin({
       return isDark
     }
   },
+  created() {
+    // 判断是否是PC端
+    this.isPc = !this.$common.isMobile()
+  },
   methods: {
     /** 按当前页面/行/路由业态解析按钮权限码 */
     rulePerm(code, ruleId) {
       return resolveRulePermission(this, code, ruleId)
     }
-  },
-  created() {
-    // 判断是否是PC端
-    this.isPc = !this.$common.isMobile()
   }
 })
 

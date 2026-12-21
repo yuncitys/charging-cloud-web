@@ -7,7 +7,7 @@
 // - URL 可能跨 /finance /charge /card /iotCard /tradeEntry /payment /agent
 
 export default [
-    {
+  {
     path: '/tradeEntry/list',
     name: 'TradeEntryList',
     component: () => import('@/views/tradeEntry/index'),
@@ -286,7 +286,7 @@ export default [
       icon: 'el-icon-tickets'
     }
   },
-        {
+  {
     path: '/finance/settlementLedger',
     component: () => import('@/views/finance/settlementLedger/index'),
     name: 'settlementLedger',
@@ -353,7 +353,7 @@ export default [
       authFollow: '/agent/merchantList'
     }
   },
-    {
+  {
     path: '/iotCard/iotCardList',
     component: () => import('@/views/iotCard/iotCardList'),
     name: 'iotCardList',

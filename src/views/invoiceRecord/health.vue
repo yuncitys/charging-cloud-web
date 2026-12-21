@@ -12,7 +12,7 @@
     <div class="filter-container">
       <div class="filter-row">
         <el-button type="primary" icon="el-icon-refresh" :loading="loading" @click="load">重新体检</el-button>
-        <span class="generated-at" v-if="data.generatedAt">检查时间：{{ data.generatedAt }}</span>
+        <span v-if="data.generatedAt" class="generated-at">检查时间：{{ data.generatedAt }}</span>
       </div>
     </div>
 
@@ -30,7 +30,7 @@
       </div>
     </div>
 
-    <div class="table-card" v-loading="loading">
+    <div v-loading="loading" class="table-card">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="档案缺要素" name="missingElements" />
         <el-tab-pane label="渠道不可用" name="channelIssues" />
@@ -109,7 +109,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="empty-tip" v-if="!loading && !currentRows.length">这一类暂时没有问题</div>
+      <div v-if="!loading && !currentRows.length" class="empty-tip">这一类暂时没有问题</div>
     </div>
   </div>
 </template>
@@ -118,7 +118,8 @@
 import { getInvoiceHealth } from '@/api/invoice'
 
 export default {
-  name: 'InvoiceHealth',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'invoiceHealth',
   data() {
     return {
       loading: false,

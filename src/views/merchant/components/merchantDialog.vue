@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- <el-button style="margin: 15px 0;" type="primary" @click="openDialog">
-      {{ isEdit? '编辑':'新增' }} 
+      {{ isEdit? '编辑':'新增' }}
     </el-button> -->
     <el-drawer
       custom-class="merchant-form-drawer"
@@ -20,12 +20,12 @@
             <el-step title="经营属性" />
             <el-step title="开票设置" />
           </el-steps>
-          <el-form ref="form" v-show="currentStep === 1" :model="form" :rules="rules" label-width="120px" label-position="left" style="width: 680px; margin-left:80px;">
+          <el-form v-show="currentStep === 1" ref="form" :model="form" :rules="rules" label-width="120px" label-position="left" style="width: 680px; margin-left:80px;">
             <el-form-item label="商户名称" prop="name">
-              <el-input v-model="form.name" placeholder="中文,英文,数字(长度1-30字数),不可重复" :disabled="isDetail" maxlength="30"></el-input>
+              <el-input v-model="form.name" placeholder="中文,英文,数字(长度1-30字数),不可重复" :disabled="isDetail" maxlength="30" />
             </el-form-item>
             <el-form-item label="公司名称" prop="companyName">
-              <el-input v-model="form.companyName" placeholder="请输入公司名称" :disabled="isDetail"></el-input>
+              <el-input v-model="form.companyName" placeholder="请输入公司名称" :disabled="isDetail" />
             </el-form-item>
             <el-form-item label="归属地区" prop="areaPath">
               <el-cascader
@@ -41,14 +41,14 @@
               />
             </el-form-item>
             <el-form-item label="统一社会信用码" prop="socialCreditCode">
-              <el-input v-model="form.socialCreditCode" placeholder="请输入统一社会信用代码" :disabled="isDetail"></el-input>
+              <el-input v-model="form.socialCreditCode" placeholder="请输入统一社会信用代码" :disabled="isDetail" />
               <!-- <div style="color:#409EFF;margin-top:6px;">温馨提示：请认真核对营业执照上的18位编码</div> -->
             </el-form-item>
             <el-form-item label="商户管理员" prop="manageName">
-              <el-input v-model="form.manageName" placeholder="请输入租户管理员" :disabled="isDetail"></el-input>
+              <el-input v-model="form.manageName" placeholder="请输入租户管理员" :disabled="isDetail" />
             </el-form-item>
             <el-form-item label="联系方式" prop="contactInfo">
-              <el-input v-model="form.contactInfo" placeholder="请输入联系方式" :disabled="isDetail"></el-input>
+              <el-input v-model="form.contactInfo" placeholder="请输入联系方式" :disabled="isDetail" />
             </el-form-item>
             <el-form-item label="角色类型" prop="roleType">
               <el-select v-model="form.roleType" multiple filterable clearable placeholder="请选择角色类型" style="width: 100%;" :disabled="isDetail">
@@ -64,7 +64,8 @@
                   action=""
                   :show-file-list="false"
                   :http-request="handleBusinessUpload"
-                  accept=".jpg,.jpeg,.png">
+                  accept=".jpg,.jpeg,.png"
+                >
                   <el-button size="small" type="primary" :disabled="isDetail">上传图片</el-button>
                 </el-upload>
                 <el-image v-if="form.businessLicence" :src="form.businessLicence" style="width:80px;height:80px;" fit="contain">
@@ -167,16 +168,27 @@
               <el-input v-model="form.financeContactEmail" placeholder="收票/对账邮箱，如 finance@example.com" :disabled="isDetail" />
             </el-form-item>
             <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" placeholder="请输入备注" type="textarea" :disabled="isDetail"></el-input>
+              <el-input v-model="form.remark" placeholder="请输入备注" type="textarea" :disabled="isDetail" />
             </el-form-item>
           </el-form>
 
           <!-- 第 ③ 步：开票设置（SPEC 平台商户开票档案 §7.3）；票种只在这里维护 -->
           <el-form v-show="currentStep === 3" :model="invoiceProfileForm" label-width="120px" label-position="left" style="width: 680px; margin-left:80px;">
-            <el-alert v-if="invoiceProfileLoaded === false" type="warning" :closable="false" show-icon style="margin-bottom: 12px;"
-              title="该商户的开票档案读取失败，本次保存只会更新商户信息；请稍后到「发票管理 → 商户开票档案」维护。" />
-            <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px;"
-              title="可按商户维护开票信息（纳税人性质与税率）；保存后档案为「待审核/待补全」，审核通过前司机无法开票。渠道为平台级配置，无需在此重复维护。" />
+            <el-alert
+              v-if="invoiceProfileLoaded === false"
+              type="warning"
+              :closable="false"
+              show-icon
+              style="margin-bottom: 12px;"
+              title="该商户的开票档案读取失败，本次保存只会更新商户信息；请稍后到「发票管理 → 商户开票档案」维护。"
+            />
+            <el-alert
+              type="info"
+              :closable="false"
+              show-icon
+              style="margin-bottom: 16px;"
+              title="可按商户维护开票信息（纳税人性质与税率）；保存后档案为「待审核/待补全」，审核通过前司机无法开票。渠道为平台级配置，无需在此重复维护。"
+            />
             <el-form-item label="纳税人性质">
               <template slot="label">
                 纳税人性质
@@ -297,505 +309,498 @@
     </el-drawer>
   </div>
 </template>
-  
-<script>
-  import {
-    addMerchant,
-		updateMerchant
-	} from '@/api/merchant/merchant.js'
-  import { getByMerchant } from '@/api/merchant/invoiceProfile'
-  import invoiceProfileTaxMixin from '@/views/merchant/mixins/invoiceProfileTaxMixin'
-  import { getAreaSelector } from '@/api/area/index'
-  import { upload } from '@/api/upload/file'
-  export default {
-    mixins: [invoiceProfileTaxMixin],
-    props:{
-        row_data:{
-            type:Object
-        }
-	  },
-    computed: {
-      invoiceFormModel() {
-        return this.invoiceProfileForm
-      }
-    },
-  data() {
-      let checkPhone = (rule, value, callback) => {
-        if (!(/^(?:1[3-9]\d{9}|0\d{2,3}[-#]?\d{7,8}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.test(value))) {
-          callback(new Error('手机号码格式有误，请重填'))
-          return false;
-        } else {
-          callback()
-        }
-      };
-      let checkNameLength = (rule, value, callback) => {
-        if (value.length > 30) {
-          callback(new Error('中文,英文,数字(长度1-30字数),不可重复'))
-          return false;
-        } else {
-          callback()
-        }
-      };
-      let checkSocialCreditCodeLength = (rule, value, callback) => {
-        if (value.length < 18) {
-          callback(new Error('英文,数字(长度不能低于18位字数),不可重复'))
-          return false;
-        } else {
-          callback()
-        }
-      }
-      return {
-        cascaderKey: 1,
-        invoiceProfileForm: {},
-        invoiceProfileLoaded: true,
-        dialogVisible: false,
-        visibleStep: true,
-        rules: {
-					name: [{
-						required: true,
-						message: '请输入商户名称',
-						trigger: 'blur'
-					}, {
-						validator: checkNameLength,
-						trigger: 'blur'
-					}],
-					companyName: [{
-						required: true,
-						message: '请输入公司名称',
-						trigger: 'blur'
-					}],
-          areaPath: [{
-            type: 'array',
-            required: true,
-            message: '请选择归属地区',
-            trigger: 'change'
-          }],
-          socialCreditCode: [{
-						required: true,
-						message: '请输入统一社会信用代码',
-						trigger: 'blur'
-					}, {
-						validator: checkSocialCreditCodeLength,
-						trigger: 'blur'
-					}],
-          manageName: [{
-						required: true,
-						message: '请输入管理员名称',
-						trigger: 'blur'
-					}],
-          contactInfo: [{
-						required: true,
-						message: '请输入联系方式',
-						trigger: 'blur'
-					}, {
-						validator: checkPhone,
-						trigger: 'blur'
-					}],
-          roleType: [{
-						required: true,
-						validator: (rule, value, callback) => {
-              if (!Array.isArray(value) || value.length === 0) callback(new Error('请选择角色类型'))
-              else callback()
-            },
-						trigger: 'change'
-					}],
-          businessLicence: [{
-            required: false,
-            trigger: 'change'
-          }]
-        },
-        currentStep: 1,
-        isDetail: false,
-        isSave: false,
-        title: '新增',
-        areaOptions: [],
-        areaCascaderProps: {
-          value: 'id',
-          label: 'fullName',
-          children: 'children',
-          emitPath: true,
-          lazy: true,
-          lazyLoad: (node, resolve) => {
-            if (!node) {
-              resolve([])
-              return
-            }
-            this.loadAreaChildren(node, resolve)
-          }
-        },
-        roleTypeOptions: [],
-        form: {
-          id: '',
-          typq: 1,
-          name: '',
-          companyName: '',
-          provinceId: '',
-          regionId: '',
-          countyId: '',
-          areaPath: [],
-          socialCreditCode: '',
-          manageName: '',
-          contactInfo: '',
-          roleType: [],
-          invoiceType: 0,
-          displayName: '',
-          partnerType: null,
-          settleMode: null,
-          businessLicenceExpire: '',
-          financeContactName: '',
-          financeContactPhone: '',
-          financeContactEmail: '',
-          businessLicence: '',
-          businessLicenceExpire: '',
-          platformLogo: '',
-          displayName: '',
-          partnerType: null,
-          settleMode: null,
-          financeContactName: '',
-          financeContactPhone: '',
-          financeContactEmail: '',
-          remark: ''
-        },
-      };
-    },
-    methods: {
-      nextStep() {
-        const fs = ['name', 'companyName', 'areaPath', 'socialCreditCode', 'manageName', 'contactInfo', 'roleType']
-        const tasks = fs.map(f => new Promise(resolve => {
-          this.$refs['form'].validateField(f, (errorMessage) => {
-            resolve(errorMessage === '')
-          })
-        }))
-        Promise.all(tasks).then((results) => {
-          if (results.every(res => res)) {
-            this.currentStep = 2
-          }
-        })
-      },
-      prevStep() {
-        this.currentStep = 1
-      },
-      nextInvoiceStep() {
-        this.prefillInvoiceProfile()
-        this.loadInvoiceChannels().then(list => {
-          if (!this.invoiceProfileForm.channelId && list.length) {
-            this.invoiceProfileForm.channelId = list[0].id
-          }
-        })
-        this.loadInvoicePolicies()
-        this.currentStep = 3
-      },
-      prevInvoiceStep() {
-        this.currentStep = 2
-      },
-      defaultInvoiceProfile() {
-        const rawType = this.form ? this.form.invoiceType : ''
-        // 0=不开票 是合法取值，不能用 || 兜底，否则会被静默改成专票
-        const invoiceType = (rawType === 0 || rawType === '0' || rawType) ? Number(rawType) : 2
-        return {
-          taxpayerType: 2,
-          invoiceType,
-          channelId: null,
-          elecTaxRate: null,
-          elecTaxCode: '',
-          svcTaxRate: null,
-          svcTaxCode: '',
-          sellerBankName: '',
-          sellerBankAccount: '',
-          sellerAddress: '',
-          sellerTel: ''
-        }
-      },
-      /** 抬头/税号/电话从商户主体带出，保证与入驻主体一致（V11） */
-      prefillInvoiceProfile() {
-        const p = this.invoiceProfileForm
-        if (!p.sellerName) {
-          p.sellerName = this.form.companyName || this.form.name || ''
-        }
-        if (!p.sellerTaxNo) {
-          p.sellerTaxNo = this.form.socialCreditCode || ''
-        }
-        if (!p.sellerTel) {
-          p.sellerTel = this.form.contactInfo || ''
-        }
-      },
-      loadMerchantInvoiceProfile() {
-        this.invoiceProfileLoaded = true
-        if (!this.form.id) {
-          this.invoiceProfileForm = this.defaultInvoiceProfile()
-          return Promise.resolve()
-        }
-        return getByMerchant(this.form.id).then(res => {
-          const data = (res && res.data) || {}
-          const merged = this.defaultInvoiceProfile()
-          // prefill 返回的 null 字段不覆盖默认值（如 taxpayerType 为空时仍保留默认一般纳税人）
-          Object.keys(data || {}).forEach(k => {
-            if (data[k] !== null && data[k] !== undefined) {
-              merged[k] = data[k]
-            }
-          })
-          ;['taxpayerType', 'invoiceType', 'channelId', 'status', 'id'].forEach(k => {
-            if (merged[k] !== null && merged[k] !== undefined) merged[k] = Number(merged[k])
-          })
-          ;['elecTaxRate', 'svcTaxRate', 'levyRate'].forEach(k => {
-            if (merged[k] !== null && merged[k] !== undefined && merged[k] !== '') merged[k] = Number(merged[k])
-          })
-          this.invoiceProfileForm = merged
-          this.loadInvoicePolicies()
-        }).catch(() => {
-          // 读取失败时不要臆测票种：只保存商户本身，不下载发票种与档案
-          this.invoiceProfileLoaded = false
-          this.invoiceProfileForm = this.defaultInvoiceProfile()
-        })
-      },
-      loadDictOptions() {
-        this.$dict.getSelectorOptions('merchant_role_type').then(list => {
-          this.roleTypeOptions = list || []
-        })
-      },
-      handlePlatformLogoUpload(params) {
-        const file = params.file
-        const formData = new FormData()
-        formData.append('file', file)
-        upload('WebAnnexFile', formData).then(res => {
-          const url = res && res.data && (res.data.url || res.data)
-          this.form.platformLogo = url || res.data
-          this.$message.success('上传成功')
-        }).catch(() => {
-          this.$message.error('上传失败')
-        })
-      },
-      handleBusinessUpload(params) {
-        const file = params.file
-        const formData = new FormData()
-        formData.append('file', file)
-        upload('WebAnnexFile', formData).then(res => {
-          const url = res && res.data && (res.data.url || res.data)
-          this.form.businessLicence = url || res.data
-          this.$message.success('上传成功')
-        }).catch(() => {
-          this.$message.error('上传失败')
-        })
-      },
-      normalizeAreaList(res) {
-        const data = res && res.data
-        const list = Array.isArray(data) ? data : (data && Array.isArray(data.list) ? data.list : (Array.isArray(res) ? res : []))
-        return list.map(item => ({
-          ...item,
-          id: item && item.id != null ? String(item.id) : item.id
-        }))
-      },
-      loadAreaChildren(node, resolve) {
-        if (!node) {
-          resolve([])
-          return
-        }
-        const level = node.level
-        const parentId = level === 0 ? '-1' : (node.value != null ? String(node.value) : '')
-        getAreaSelector(parentId).then(res => {
-          const nodes = this.normalizeAreaList(res).map(item => ({
-            ...item,
-            leaf: level >= 2
-          }))
-          resolve(nodes)
-        }).catch(() => {
-          resolve([])
-        })
-      },
-      handleAreaPathChange(val) {
-        const path = Array.isArray(val) ? val.map(v => String(v)) : []
-        this.$set(this.form, 'areaPath', path)
-        this.form.provinceId = path[0] || ''
-        this.form.regionId = path[1] || ''
-        this.form.countyId = path[2] || ''
-        this.$refs['form'].validateField('areaPath')
-      },
-      normalizeAreaIdsInForm() {
-        this.form.provinceId = this.form.provinceId != null && this.form.provinceId !== '' ? String(this.form.provinceId) : ''
-        this.form.regionId = this.form.regionId != null && this.form.regionId !== '' ? String(this.form.regionId) : ''
-        this.form.countyId = this.form.countyId != null && this.form.countyId !== '' ? String(this.form.countyId) : ''
-      },
-      getProvinceList() {
-        return getAreaSelector('-1').then(res => {
-          this.areaOptions = this.normalizeAreaList(res).map(item => ({
-            ...item,
-            leaf: false
-          }))
-        }).catch(() => {
-          this.areaOptions = []
-        })
-      },
-      loadAreaOptionsForCurrentForm() {
-        const provinceId = this.form.provinceId
-        const regionId = this.form.regionId
-        const countyId = this.form.countyId
-        return getAreaSelector('-1').then(res => {
-          const provinces = this.normalizeAreaList(res)
-          provinces.forEach(p => { p.leaf = false })
-          this.areaOptions = provinces
-          if (!provinceId) return Promise.resolve()
-          const provinceNode = this.areaOptions.find(p => String(p.id) === String(provinceId))
-          if (!provinceNode) return Promise.resolve()
-          if (!regionId) return Promise.resolve()
-          return getAreaSelector(provinceId).then(res2 => {
-            const cities = this.normalizeAreaList(res2)
-            cities.forEach(c => { c.leaf = false })
-            this.$set(provinceNode, 'children', cities)
-            const cityNode = cities.find(c => String(c.id) === String(regionId))
-            if (!cityNode || !countyId) return Promise.resolve()
-            return getAreaSelector(regionId).then(res3 => {
-              const counties = this.normalizeAreaList(res3)
-              counties.forEach(a => { a.leaf = true })
-              this.$set(cityNode, 'children', counties)
-            })
-          })
-        }).catch(() => {
-          this.areaOptions = []
-        })
-      },
-      normalizeRoleType(val) {
-        if (Array.isArray(val)) return val
-        if (val === null || val === undefined || val === '') return []
-        if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean)
-        return []
-      },
-      openDialog(formData,isDetail) {
-        this.loadDictOptions()
-        this.dialogVisible = true;
-        this.areaOptions = []
-        
-        const defaultForm = {
-          id: '',
-          type: 1,
-          name: '',
-          companyName: '',
-          provinceId: '',
-          regionId: '',
-          countyId: '',
-          areaPath: [],
-          socialCreditCode: '',
-          manageName: '',
-          contactInfo: '',
-          roleType: [],
-          invoiceType: 0,
-          businessLicence: '',
-          remark: ''
-        }
 
-        if(formData == null){
-          this.isDetail = false
-          this.visibleStep = true
-          this.isSave = true
-          this.title = '新增'
-          this.currentStep = 1
-          this.form = { ...defaultForm }
-          this.invoiceProfileLoaded = true
-          this.invoiceProfileForm = this.defaultInvoiceProfile()
-          this.loadInvoiceChannels()
-          this.getProvinceList().then(() => {
-            this.cascaderKey++
-          })
-          this.$nextTick(() => {
-            this.$refs['form'] && this.$refs['form'].clearValidate()
-          })
-        } else if (!isDetail) {
-          this.title = '编辑'
-          this.currentStep = 1
-          this.isDetail = false
-          this.visibleStep = false
-          this.isSave = false
-          this.form = Object.assign({}, defaultForm, JSON.parse(JSON.stringify(formData)));
-          this.form.roleType = this.normalizeRoleType(this.form.roleType)
-          this.normalizeAreaIdsInForm()
-          const areaPath = [this.form.provinceId, this.form.regionId, this.form.countyId].filter(Boolean)
-          this.form.areaPath = areaPath
-          this.loadInvoiceChannels()
-          this.loadMerchantInvoiceProfile()
-          this.loadAreaOptionsForCurrentForm().then(() => {
-            this.cascaderKey++
-            this.$nextTick(() => {
-              this.$set(this.form, 'areaPath', areaPath)
-              this.$refs['form'] && this.$refs['form'].clearValidate()
-            })
-          })
-        } else {
-          this.title = '详情'
-          this.currentStep = 1
-          this.isDetail = true
-          this.visibleStep = false
-          this.isSave = false
-          this.form = Object.assign({}, defaultForm, JSON.parse(JSON.stringify(formData)));
-          this.form.roleType = this.normalizeRoleType(this.form.roleType)
-          this.normalizeAreaIdsInForm()
-          const areaPath = [this.form.provinceId, this.form.regionId, this.form.countyId].filter(Boolean)
-          this.form.areaPath = areaPath
-          this.loadInvoiceChannels()
-          this.loadMerchantInvoiceProfile()
-          this.loadAreaOptionsForCurrentForm().then(() => {
-            this.cascaderKey++
-            this.$nextTick(() => {
-              this.$set(this.form, 'areaPath', areaPath)
-            })
-          })
-        }
-      },
-      saveOrUpdate(){
-        let isValid = false;
-        this.$refs['form'].validate(valid => {
-					isValid = valid
-				})
-        let data = this.form
-        if (this.invoiceProfileLoaded === false) {
-          // 档案读取失败：只保存商户本身，不臆测票种、不下载档案
-          return this.saveMerchant(data, isValid)
-        }
-        // 票种只在第 ③ 步维护：商户表与档案共用一个来源
-        const profile = this.invoiceProfileForm
-        if (profile && profile.taxpayerType) {
-          data.invoiceType = Number(profile.invoiceType)
-          if (Number(profile.invoiceType) !== 0) {
-            this.prefillInvoiceProfile()
-            data.invoiceProfile = profile
-          }
-        }
-        return this.saveMerchant(data, isValid)
-      },
-      saveMerchant(data, isValid) {
-        if (isValid === false) return false
-        if (data.id) {
-          // 编辑时让后端把「经营属性」可选字段（含清空）显式同步
-          data.syncOptionalFields = true
-          return this.update(data)
-        }
-        return this.save(data)
-      },
-      save(data) {
-        addMerchant(data).then(res => {
-        	if (res.code == 200) {
-            this.dialogVisible = false;
-            this.$refs['form'].resetFields();
-            this.$emit('getLists')
-            this.$message.success(res.msg)
-        	} else {
-            this.dialogVisible = true;
-        		this.$message.error(res.msg)
-        	}
-        })
-      },
-      update(data) {
-        updateMerchant(data).then(res => {
-        	if (res.code == 200) {
-            this.dialogVisible = false;
-        		this.$message.success(res.msg)
-            this.$emit('getLists')
-        	} else {
-            this.dialogVisible = true;
-        		this.$message.error(res.msg)
-        	}
-        })
+<script>
+import {
+  addMerchant,
+  updateMerchant
+} from '@/api/merchant/merchant.js'
+import { getByMerchant } from '@/api/merchant/invoiceProfile'
+import invoiceProfileTaxMixin from '@/views/merchant/mixins/invoiceProfileTaxMixin'
+import { getAreaSelector } from '@/api/area/index'
+import { upload } from '@/api/upload/file'
+export default {
+  mixins: [invoiceProfileTaxMixin],
+  props: {
+    row_data: {
+      type: Object
+    }
+  },
+  data() {
+    const checkPhone = (rule, value, callback) => {
+      if (!(/^(?:1[3-9]\d{9}|0\d{2,3}[-#]?\d{7,8}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.test(value))) {
+        callback(new Error('手机号码格式有误，请重填'))
+        return false
+      } else {
+        callback()
       }
     }
-  };
+    const checkNameLength = (rule, value, callback) => {
+      if (value.length > 30) {
+        callback(new Error('中文,英文,数字(长度1-30字数),不可重复'))
+        return false
+      } else {
+        callback()
+      }
+    }
+    const checkSocialCreditCodeLength = (rule, value, callback) => {
+      if (value.length < 18) {
+        callback(new Error('英文,数字(长度不能低于18位字数),不可重复'))
+        return false
+      } else {
+        callback()
+      }
+    }
+    return {
+      cascaderKey: 1,
+      invoiceProfileForm: {},
+      invoiceProfileLoaded: true,
+      dialogVisible: false,
+      visibleStep: true,
+      rules: {
+        name: [{
+          required: true,
+          message: '请输入商户名称',
+          trigger: 'blur'
+        }, {
+          validator: checkNameLength,
+          trigger: 'blur'
+        }],
+        companyName: [{
+          required: true,
+          message: '请输入公司名称',
+          trigger: 'blur'
+        }],
+        areaPath: [{
+          type: 'array',
+          required: true,
+          message: '请选择归属地区',
+          trigger: 'change'
+        }],
+        socialCreditCode: [{
+          required: true,
+          message: '请输入统一社会信用代码',
+          trigger: 'blur'
+        }, {
+          validator: checkSocialCreditCodeLength,
+          trigger: 'blur'
+        }],
+        manageName: [{
+          required: true,
+          message: '请输入管理员名称',
+          trigger: 'blur'
+        }],
+        contactInfo: [{
+          required: true,
+          message: '请输入联系方式',
+          trigger: 'blur'
+        }, {
+          validator: checkPhone,
+          trigger: 'blur'
+        }],
+        roleType: [{
+          required: true,
+          validator: (rule, value, callback) => {
+            if (!Array.isArray(value) || value.length === 0) callback(new Error('请选择角色类型'))
+            else callback()
+          },
+          trigger: 'change'
+        }],
+        businessLicence: [{
+          required: false,
+          trigger: 'change'
+        }]
+      },
+      currentStep: 1,
+      isDetail: false,
+      isSave: false,
+      title: '新增',
+      areaOptions: [],
+      areaCascaderProps: {
+        value: 'id',
+        label: 'fullName',
+        children: 'children',
+        emitPath: true,
+        lazy: true,
+        lazyLoad: (node, resolve) => {
+          if (!node) {
+            resolve([])
+            return
+          }
+          this.loadAreaChildren(node, resolve)
+        }
+      },
+      roleTypeOptions: [],
+      form: {
+        id: '',
+        typq: 1,
+        name: '',
+        companyName: '',
+        provinceId: '',
+        regionId: '',
+        countyId: '',
+        areaPath: [],
+        socialCreditCode: '',
+        manageName: '',
+        contactInfo: '',
+        roleType: [],
+        invoiceType: 0,
+        businessLicence: '',
+        businessLicenceExpire: '',
+        platformLogo: '',
+        displayName: '',
+        partnerType: null,
+        settleMode: null,
+        financeContactName: '',
+        financeContactPhone: '',
+        financeContactEmail: '',
+        remark: ''
+      }
+    }
+  },
+  computed: {
+    invoiceFormModel() {
+      return this.invoiceProfileForm
+    }
+  },
+  methods: {
+    nextStep() {
+      const fs = ['name', 'companyName', 'areaPath', 'socialCreditCode', 'manageName', 'contactInfo', 'roleType']
+      const tasks = fs.map(f => new Promise(resolve => {
+        this.$refs['form'].validateField(f, (errorMessage) => {
+          resolve(errorMessage === '')
+        })
+      }))
+      Promise.all(tasks).then((results) => {
+        if (results.every(res => res)) {
+          this.currentStep = 2
+        }
+      })
+    },
+    prevStep() {
+      this.currentStep = 1
+    },
+    nextInvoiceStep() {
+      this.prefillInvoiceProfile()
+      this.loadInvoiceChannels().then(list => {
+        if (!this.invoiceProfileForm.channelId && list.length) {
+          this.invoiceProfileForm.channelId = list[0].id
+        }
+      })
+      this.loadInvoicePolicies()
+      this.currentStep = 3
+    },
+    prevInvoiceStep() {
+      this.currentStep = 2
+    },
+    defaultInvoiceProfile() {
+      const rawType = this.form ? this.form.invoiceType : ''
+      // 0=不开票 是合法取值，不能用 || 兜底，否则会被静默改成专票
+      const invoiceType = (rawType === 0 || rawType === '0' || rawType) ? Number(rawType) : 2
+      return {
+        taxpayerType: 2,
+        invoiceType,
+        channelId: null,
+        elecTaxRate: null,
+        elecTaxCode: '',
+        svcTaxRate: null,
+        svcTaxCode: '',
+        sellerBankName: '',
+        sellerBankAccount: '',
+        sellerAddress: '',
+        sellerTel: ''
+      }
+    },
+    /** 抬头/税号/电话从商户主体带出，保证与入驻主体一致（V11） */
+    prefillInvoiceProfile() {
+      const p = this.invoiceProfileForm
+      if (!p.sellerName) {
+        p.sellerName = this.form.companyName || this.form.name || ''
+      }
+      if (!p.sellerTaxNo) {
+        p.sellerTaxNo = this.form.socialCreditCode || ''
+      }
+      if (!p.sellerTel) {
+        p.sellerTel = this.form.contactInfo || ''
+      }
+    },
+    loadMerchantInvoiceProfile() {
+      this.invoiceProfileLoaded = true
+      if (!this.form.id) {
+        this.invoiceProfileForm = this.defaultInvoiceProfile()
+        return Promise.resolve()
+      }
+      return getByMerchant(this.form.id).then(res => {
+        const data = (res && res.data) || {}
+        const merged = this.defaultInvoiceProfile()
+        // prefill 返回的 null 字段不覆盖默认值（如 taxpayerType 为空时仍保留默认一般纳税人）
+        Object.keys(data || {}).forEach(k => {
+          if (data[k] !== null && data[k] !== undefined) {
+            merged[k] = data[k]
+          }
+        })
+        ;['taxpayerType', 'invoiceType', 'channelId', 'status', 'id'].forEach(k => {
+          if (merged[k] !== null && merged[k] !== undefined) merged[k] = Number(merged[k])
+        })
+        ;['elecTaxRate', 'svcTaxRate', 'levyRate'].forEach(k => {
+          if (merged[k] !== null && merged[k] !== undefined && merged[k] !== '') merged[k] = Number(merged[k])
+        })
+        this.invoiceProfileForm = merged
+        this.loadInvoicePolicies()
+      }).catch(() => {
+        // 读取失败时不要臆测票种：只保存商户本身，不下载发票种与档案
+        this.invoiceProfileLoaded = false
+        this.invoiceProfileForm = this.defaultInvoiceProfile()
+      })
+    },
+    loadDictOptions() {
+      this.$dict.getSelectorOptions('merchant_role_type').then(list => {
+        this.roleTypeOptions = list || []
+      })
+    },
+    handlePlatformLogoUpload(params) {
+      const file = params.file
+      const formData = new FormData()
+      formData.append('file', file)
+      upload('WebAnnexFile', formData).then(res => {
+        const url = res && res.data && (res.data.url || res.data)
+        this.form.platformLogo = url || res.data
+        this.$message.success('上传成功')
+      }).catch(() => {
+        this.$message.error('上传失败')
+      })
+    },
+    handleBusinessUpload(params) {
+      const file = params.file
+      const formData = new FormData()
+      formData.append('file', file)
+      upload('WebAnnexFile', formData).then(res => {
+        const url = res && res.data && (res.data.url || res.data)
+        this.form.businessLicence = url || res.data
+        this.$message.success('上传成功')
+      }).catch(() => {
+        this.$message.error('上传失败')
+      })
+    },
+    normalizeAreaList(res) {
+      const data = res && res.data
+      const list = Array.isArray(data) ? data : (data && Array.isArray(data.list) ? data.list : (Array.isArray(res) ? res : []))
+      return list.map(item => ({
+        ...item,
+        id: item && item.id != null ? String(item.id) : item.id
+      }))
+    },
+    loadAreaChildren(node, resolve) {
+      if (!node) {
+        resolve([])
+        return
+      }
+      const level = node.level
+      const parentId = level === 0 ? '-1' : (node.value != null ? String(node.value) : '')
+      getAreaSelector(parentId).then(res => {
+        const nodes = this.normalizeAreaList(res).map(item => ({
+          ...item,
+          leaf: level >= 2
+        }))
+        resolve(nodes)
+      }).catch(() => {
+        resolve([])
+      })
+    },
+    handleAreaPathChange(val) {
+      const path = Array.isArray(val) ? val.map(v => String(v)) : []
+      this.$set(this.form, 'areaPath', path)
+      this.form.provinceId = path[0] || ''
+      this.form.regionId = path[1] || ''
+      this.form.countyId = path[2] || ''
+      this.$refs['form'].validateField('areaPath')
+    },
+    normalizeAreaIdsInForm() {
+      this.form.provinceId = this.form.provinceId != null && this.form.provinceId !== '' ? String(this.form.provinceId) : ''
+      this.form.regionId = this.form.regionId != null && this.form.regionId !== '' ? String(this.form.regionId) : ''
+      this.form.countyId = this.form.countyId != null && this.form.countyId !== '' ? String(this.form.countyId) : ''
+    },
+    getProvinceList() {
+      return getAreaSelector('-1').then(res => {
+        this.areaOptions = this.normalizeAreaList(res).map(item => ({
+          ...item,
+          leaf: false
+        }))
+      }).catch(() => {
+        this.areaOptions = []
+      })
+    },
+    loadAreaOptionsForCurrentForm() {
+      const provinceId = this.form.provinceId
+      const regionId = this.form.regionId
+      const countyId = this.form.countyId
+      return getAreaSelector('-1').then(res => {
+        const provinces = this.normalizeAreaList(res)
+        provinces.forEach(p => { p.leaf = false })
+        this.areaOptions = provinces
+        if (!provinceId) return Promise.resolve()
+        const provinceNode = this.areaOptions.find(p => String(p.id) === String(provinceId))
+        if (!provinceNode) return Promise.resolve()
+        if (!regionId) return Promise.resolve()
+        return getAreaSelector(provinceId).then(res2 => {
+          const cities = this.normalizeAreaList(res2)
+          cities.forEach(c => { c.leaf = false })
+          this.$set(provinceNode, 'children', cities)
+          const cityNode = cities.find(c => String(c.id) === String(regionId))
+          if (!cityNode || !countyId) return Promise.resolve()
+          return getAreaSelector(regionId).then(res3 => {
+            const counties = this.normalizeAreaList(res3)
+            counties.forEach(a => { a.leaf = true })
+            this.$set(cityNode, 'children', counties)
+          })
+        })
+      }).catch(() => {
+        this.areaOptions = []
+      })
+    },
+    normalizeRoleType(val) {
+      if (Array.isArray(val)) return val
+      if (val === null || val === undefined || val === '') return []
+      if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean)
+      return []
+    },
+    openDialog(formData, isDetail) {
+      this.loadDictOptions()
+      this.dialogVisible = true
+      this.areaOptions = []
+
+      const defaultForm = {
+        id: '',
+        type: 1,
+        name: '',
+        companyName: '',
+        provinceId: '',
+        regionId: '',
+        countyId: '',
+        areaPath: [],
+        socialCreditCode: '',
+        manageName: '',
+        contactInfo: '',
+        roleType: [],
+        invoiceType: 0,
+        businessLicence: '',
+        remark: ''
+      }
+
+      if (formData == null) {
+        this.isDetail = false
+        this.visibleStep = true
+        this.isSave = true
+        this.title = '新增'
+        this.currentStep = 1
+        this.form = { ...defaultForm }
+        this.invoiceProfileLoaded = true
+        this.invoiceProfileForm = this.defaultInvoiceProfile()
+        this.loadInvoiceChannels()
+        this.getProvinceList().then(() => {
+          this.cascaderKey++
+        })
+        this.$nextTick(() => {
+          this.$refs['form'] && this.$refs['form'].clearValidate()
+        })
+      } else if (!isDetail) {
+        this.title = '编辑'
+        this.currentStep = 1
+        this.isDetail = false
+        this.visibleStep = false
+        this.isSave = false
+        this.form = Object.assign({}, defaultForm, JSON.parse(JSON.stringify(formData)))
+        this.form.roleType = this.normalizeRoleType(this.form.roleType)
+        this.normalizeAreaIdsInForm()
+        const areaPath = [this.form.provinceId, this.form.regionId, this.form.countyId].filter(Boolean)
+        this.form.areaPath = areaPath
+        this.loadInvoiceChannels()
+        this.loadMerchantInvoiceProfile()
+        this.loadAreaOptionsForCurrentForm().then(() => {
+          this.cascaderKey++
+          this.$nextTick(() => {
+            this.$set(this.form, 'areaPath', areaPath)
+            this.$refs['form'] && this.$refs['form'].clearValidate()
+          })
+        })
+      } else {
+        this.title = '详情'
+        this.currentStep = 1
+        this.isDetail = true
+        this.visibleStep = false
+        this.isSave = false
+        this.form = Object.assign({}, defaultForm, JSON.parse(JSON.stringify(formData)))
+        this.form.roleType = this.normalizeRoleType(this.form.roleType)
+        this.normalizeAreaIdsInForm()
+        const areaPath = [this.form.provinceId, this.form.regionId, this.form.countyId].filter(Boolean)
+        this.form.areaPath = areaPath
+        this.loadInvoiceChannels()
+        this.loadMerchantInvoiceProfile()
+        this.loadAreaOptionsForCurrentForm().then(() => {
+          this.cascaderKey++
+          this.$nextTick(() => {
+            this.$set(this.form, 'areaPath', areaPath)
+          })
+        })
+      }
+    },
+    saveOrUpdate() {
+      let isValid = false
+      this.$refs['form'].validate(valid => {
+        isValid = valid
+      })
+      const data = this.form
+      if (this.invoiceProfileLoaded === false) {
+        // 档案读取失败：只保存商户本身，不臆测票种、不下载档案
+        return this.saveMerchant(data, isValid)
+      }
+      // 票种只在第 ③ 步维护：商户表与档案共用一个来源
+      const profile = this.invoiceProfileForm
+      if (profile && profile.taxpayerType) {
+        data.invoiceType = Number(profile.invoiceType)
+        if (Number(profile.invoiceType) !== 0) {
+          this.prefillInvoiceProfile()
+          data.invoiceProfile = profile
+        }
+      }
+      return this.saveMerchant(data, isValid)
+    },
+    saveMerchant(data, isValid) {
+      if (isValid === false) return false
+      if (data.id) {
+        // 编辑时让后端把「经营属性」可选字段（含清空）显式同步
+        data.syncOptionalFields = true
+        return this.update(data)
+      }
+      return this.save(data)
+    },
+    save(data) {
+      addMerchant(data).then(res => {
+        if (res.code === 200) {
+          this.dialogVisible = false
+          this.$refs['form'].resetFields()
+          this.$emit('getLists')
+          this.$message.success(res.msg)
+        } else {
+          this.dialogVisible = true
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    update(data) {
+      updateMerchant(data).then(res => {
+        if (res.code === 200) {
+          this.dialogVisible = false
+          this.$message.success(res.msg)
+          this.$emit('getLists')
+        } else {
+          this.dialogVisible = true
+          this.$message.error(res.msg)
+        }
+      })
+    }
+  }
+}
 </script>
 
 <style lang="scss" scoped>

@@ -161,7 +161,8 @@ import { page as getPage, save, toggle } from '@/api/merchant/invoiceTaxPolicy'
 import { parseTime } from '@/utils/index'
 
 export default {
-  name: 'InvoiceTaxPolicy',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'invoiceTaxPolicy',
   data() {
     return {
       listLoading: false,

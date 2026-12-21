@@ -59,118 +59,147 @@
       class="monitor-stage"
       :class="{ 'is-fullscreen': isFullscreen }"
     >
-    <div class="summary-strip">
-      <div class="summary-power">
-        <div class="summary-metric">
-          <span class="summary-metric__label">额定功率</span>
-          <div class="summary-metric__value">
-            <span class="summary-metric__num">{{ dispPowerNum(summary.ratedPowerKw) }}</span>
-            <span v-if="hasPower(summary.ratedPowerKw)" class="summary-metric__unit">kW</span>
-          </div>
-        </div>
-        <div class="summary-metric">
-          <span class="summary-metric__label">实时功率</span>
-          <div class="summary-metric__value">
-            <span class="summary-metric__num">{{ dispPowerNum(summary.realtimePowerKw) }}</span>
-            <span v-if="hasPower(summary.realtimePowerKw)" class="summary-metric__unit">kW</span>
-          </div>
-        </div>
-      </div>
-      <div class="summary-strip__divider" />
-      <div class="status-bar">
-        <div
-          v-for="tab in statusTabs"
-          :key="'tab-' + String(tab.value)"
-          class="status-chip"
-          :class="['status-chip--' + tab.tone, { 'is-active': isTabActive(tab.value) }]"
-          @click="onTabChange(tab.value)"
-        >
-          <div class="status-chip__body">
-            <div class="status-chip__row">
-              <span class="status-chip__name">{{ tab.name }}</span>
-              <el-tooltip
-                v-if="tab.tone === 'occupy'"
-                effect="dark"
-                content="占用分为插枪未充与充完未拔；插枪未充：启动充电前的插枪占用；充完未拔：充电结束后仍插枪未拔的占用。"
-                placement="top"
-              >
-                <i class="el-icon-question status-chip__help" @click.stop />
-              </el-tooltip>
-              <span
-                v-else-if="tab.tone === 'fault' || tab.tone === 'offline'"
-                class="status-chip__detail"
-                @click.stop="openExceptionDrawer(tab.tone)"
-              >详情<i class="el-icon-arrow-right" /></span>
+      <div class="summary-strip">
+        <div class="summary-power">
+          <div class="summary-metric">
+            <span class="summary-metric__label">额定功率</span>
+            <div class="summary-metric__value">
+              <span class="summary-metric__num">{{ dispPowerNum(summary.ratedPowerKw) }}</span>
+              <span v-if="hasPower(summary.ratedPowerKw)" class="summary-metric__unit">kW</span>
             </div>
-            <span class="status-chip__num">{{ tabCount(tab.countKey) }}</span>
           </div>
-          <i
-            class="el-icon-check status-chip__check"
-            :class="{ 'is-on': isTabActive(tab.value) }"
-          />
-        </div>
-      </div>
-    </div>
-
-    <div v-if="!hasStation" class="empty-hint">请选择站点后查看监控</div>
-    <el-card
-      v-else
-      class="content-card"
-      shadow="never"
-      v-loading="loading && !piles.length"
-    >
-      <div slot="header" class="content-card__head">
-        <div class="content-card__left">
-          <span class="content-card__station">{{ selectedStationName }}</span>
-          <el-radio-group v-model="viewMode" size="small" class="content-card__tabs">
-            <el-radio-button label="thumb">实时缩略</el-radio-button>
-            <el-radio-button label="detail">实时详情</el-radio-button>
-          </el-radio-group>
-        </div>
-        <el-button
-          type="primary"
-          size="mini"
-          class="content-card__fullscreen"
-          :icon="isFullscreen ? 'el-icon-close' : 'el-icon-full-screen'"
-          @click="toggleFullscreen"
-        >
-          {{ isFullscreen ? '退出全屏' : '全屏展示' }}
-        </el-button>
-      </div>
-      <div v-if="viewMode === 'thumb'" class="pile-grid">
-        <el-card
-          v-for="pile in displayPiles"
-          :key="pile.deviceCode"
-          class="pile-card"
-          :class="{ 'pile-card--wide': isWidePile(pile) }"
-          shadow="never"
-        >
-          <div slot="header" class="pile-card__head">
-            <span>桩 {{ disp(pile.deviceCode) }}</span>
+          <div class="summary-metric">
+            <span class="summary-metric__label">实时功率</span>
+            <div class="summary-metric__value">
+              <span class="summary-metric__num">{{ dispPowerNum(summary.realtimePowerKw) }}</span>
+              <span v-if="hasPower(summary.realtimePowerKw)" class="summary-metric__unit">kW</span>
+            </div>
           </div>
-          <div class="gun-row">
-            <div
-              v-for="gun in sortedGuns(pile)"
-              :key="gunKey(gun)"
-              class="gun-col"
-              :class="'gun-col--' + statusTone(gun)"
-            >
-              <div class="gun-col__status">
-                <span class="gun-col__title">
-                  <span>{{ gunTitle(gun) }}</span>
-                  <span v-if="gun.parkingNo" class="gun-col__parking"> · 车位 {{ gun.parkingNo }}</span>
-                </span>
-                <span>{{ statusText(gun) }}</span>
+        </div>
+        <div class="summary-strip__divider" />
+        <div class="status-bar">
+          <div
+            v-for="tab in statusTabs"
+            :key="'tab-' + String(tab.value)"
+            class="status-chip"
+            :class="['status-chip--' + tab.tone, { 'is-active': isTabActive(tab.value) }]"
+            @click="onTabChange(tab.value)"
+          >
+            <div class="status-chip__body">
+              <div class="status-chip__row">
+                <span class="status-chip__name">{{ tab.name }}</span>
+                <el-tooltip
+                  v-if="tab.tone === 'occupy'"
+                  effect="dark"
+                  content="占用分为插枪未充与充完未拔；插枪未充：启动充电前的插枪占用；充完未拔：充电结束后仍插枪未拔的占用。"
+                  placement="top"
+                >
+                  <i class="el-icon-question status-chip__help" @click.stop />
+                </el-tooltip>
+                <span
+                  v-else-if="tab.tone === 'fault' || tab.tone === 'offline'"
+                  class="status-chip__detail"
+                  @click.stop="openExceptionDrawer(tab.tone)"
+                >详情<i class="el-icon-arrow-right" /></span>
               </div>
-              <div class="gun-col__body">
-                <div v-for="row in cardFields(gun)" :key="row.label" class="gun-kv">
-                  <span>{{ row.label }}</span>
-                  <span>{{ row.value }}</span>
+              <span class="status-chip__num">{{ tabCount(tab.countKey) }}</span>
+            </div>
+            <i
+              class="el-icon-check status-chip__check"
+              :class="{ 'is-on': isTabActive(tab.value) }"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div v-if="!hasStation" class="empty-hint">请选择站点后查看监控</div>
+      <el-card
+        v-else
+        v-loading="loading && !piles.length"
+        class="content-card"
+        shadow="never"
+      >
+        <div slot="header" class="content-card__head">
+          <div class="content-card__left">
+            <span class="content-card__station">{{ selectedStationName }}</span>
+            <el-radio-group v-model="viewMode" size="small" class="content-card__tabs">
+              <el-radio-button label="thumb">实时缩略</el-radio-button>
+              <el-radio-button label="detail">实时详情</el-radio-button>
+            </el-radio-group>
+          </div>
+          <el-button
+            type="primary"
+            size="mini"
+            class="content-card__fullscreen"
+            :icon="isFullscreen ? 'el-icon-close' : 'el-icon-full-screen'"
+            @click="toggleFullscreen"
+          >
+            {{ isFullscreen ? '退出全屏' : '全屏展示' }}
+          </el-button>
+        </div>
+        <div v-if="viewMode === 'thumb'" class="pile-grid">
+          <el-card
+            v-for="pile in displayPiles"
+            :key="pile.deviceCode"
+            class="pile-card"
+            :class="{ 'pile-card--wide': isWidePile(pile) }"
+            shadow="never"
+          >
+            <div slot="header" class="pile-card__head">
+              <span>桩 {{ disp(pile.deviceCode) }}</span>
+            </div>
+            <div class="gun-row">
+              <div
+                v-for="gun in sortedGuns(pile)"
+                :key="gunKey(gun)"
+                class="gun-col"
+                :class="'gun-col--' + statusTone(gun)"
+              >
+                <div class="gun-col__status">
+                  <span class="gun-col__title">
+                    <span>{{ gunTitle(gun) }}</span>
+                    <span v-if="gun.parkingNo" class="gun-col__parking"> · 车位 {{ gun.parkingNo }}</span>
+                  </span>
+                  <span>{{ statusText(gun) }}</span>
+                </div>
+                <div class="gun-col__body">
+                  <div v-for="row in cardFields(gun)" :key="row.label" class="gun-kv">
+                    <span>{{ row.label }}</span>
+                    <span>{{ row.value }}</span>
+                  </div>
+                </div>
+                <div class="gun-actions">
+                  <el-button size="mini" class="gun-action-btn" @click="openEvents(gun)">状态日志</el-button>
+                  <el-dropdown trigger="click" class="gun-action-dropdown" @command="cmd => onMoreCommand(cmd, gun)">
+                    <el-button size="mini" class="gun-action-btn">
+                      更多操作<i class="el-icon-arrow-down el-icon--right" />
+                    </el-button>
+                    <el-dropdown-menu slot="dropdown">
+                      <el-dropdown-item v-if="isCharging(gun)" command="stop">停止充电</el-dropdown-item>
+                      <el-dropdown-item command="more">设备详情</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </el-dropdown>
                 </div>
               </div>
-              <div class="gun-actions">
+            </div>
+          </el-card>
+        </div>
+
+        <div v-else class="detail-list">
+          <el-card
+            v-for="gun in flatGuns"
+            :key="gunKey(gun)"
+            class="detail-card"
+            shadow="never"
+          >
+            <div slot="header" class="detail-card__head">
+              <div>
+                <span class="detail-card__code">{{ detailGunTitle(gun) }}</span>
+                <el-tag size="mini" :type="statusTagType(gun)" class="detail-card__tag">{{ statusText(gun) }}</el-tag>
+              </div>
+              <div class="detail-card__actions">
                 <el-button size="mini" class="gun-action-btn" @click="openEvents(gun)">状态日志</el-button>
-                <el-dropdown trigger="click" class="gun-action-dropdown" @command="cmd => onMoreCommand(cmd, gun)">
+                <el-dropdown trigger="click" @command="cmd => onMoreCommand(cmd, gun)">
                   <el-button size="mini" class="gun-action-btn">
                     更多操作<i class="el-icon-arrow-down el-icon--right" />
                   </el-button>
@@ -181,54 +210,25 @@
                 </el-dropdown>
               </div>
             </div>
-          </div>
-        </el-card>
-      </div>
-
-      <div v-else class="detail-list">
-        <el-card
-          v-for="gun in flatGuns"
-          :key="gunKey(gun)"
-          class="detail-card"
-          shadow="never"
-        >
-          <div slot="header" class="detail-card__head">
-            <div>
-              <span class="detail-card__code">{{ detailGunTitle(gun) }}</span>
-              <el-tag size="mini" :type="statusTagType(gun)" class="detail-card__tag">{{ statusText(gun) }}</el-tag>
-            </div>
-            <div class="detail-card__actions">
-              <el-button size="mini" class="gun-action-btn" @click="openEvents(gun)">状态日志</el-button>
-              <el-dropdown trigger="click" @command="cmd => onMoreCommand(cmd, gun)">
-                <el-button size="mini" class="gun-action-btn">
-                  更多操作<i class="el-icon-arrow-down el-icon--right" />
-                </el-button>
-                <el-dropdown-menu slot="dropdown">
-                  <el-dropdown-item v-if="isCharging(gun)" command="stop">停止充电</el-dropdown-item>
-                  <el-dropdown-item command="more">设备详情</el-dropdown-item>
-                </el-dropdown-menu>
-              </el-dropdown>
-            </div>
-          </div>
-          <div class="detail-grid">
-            <div class="detail-grid__col">
-              <div v-for="row in detailLeftFields(gun)" :key="row.label" class="detail-grid__item">
-                <span class="detail-grid__label">{{ row.label }}</span>
-                <span class="detail-grid__value">{{ row.value }}</span>
+            <div class="detail-grid">
+              <div class="detail-grid__col">
+                <div v-for="row in detailLeftFields(gun)" :key="row.label" class="detail-grid__item">
+                  <span class="detail-grid__label">{{ row.label }}</span>
+                  <span class="detail-grid__value">{{ row.value }}</span>
+                </div>
+              </div>
+              <div class="detail-grid__col">
+                <div v-for="row in detailRightFields(gun)" :key="row.label" class="detail-grid__item">
+                  <span class="detail-grid__label">{{ row.label }}</span>
+                  <span class="detail-grid__value">{{ row.value }}</span>
+                </div>
               </div>
             </div>
-            <div class="detail-grid__col">
-              <div v-for="row in detailRightFields(gun)" :key="row.label" class="detail-grid__item">
-                <span class="detail-grid__label">{{ row.label }}</span>
-                <span class="detail-grid__value">{{ row.value }}</span>
-              </div>
-            </div>
-          </div>
-        </el-card>
-      </div>
+          </el-card>
+        </div>
 
-      <div v-if="!loading && !piles.length" class="empty-hint">暂无符合条件的汽车桩</div>
-    </el-card>
+        <div v-if="!loading && !piles.length" class="empty-hint">暂无符合条件的汽车桩</div>
+      </el-card>
     </div>
 
     <gun-status-event-dialog ref="eventDialog" />
@@ -250,7 +250,8 @@ const FAIL_TOAST_MS = 30000
 const MISSING = '-'
 
 export default {
-  name: 'StationMonitor',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationMonitor',
   components: { GunStatusEventDialog, ExceptionLogDrawer },
   data() {
     return {

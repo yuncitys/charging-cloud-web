@@ -44,7 +44,8 @@ const MARKER_ICON = 'https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png'
 const FALLBACK_MAP_KEY = '87331a23c6a4e734969f8621bc166eff'
 
 export default {
-  name: 'StationMap',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationMap',
   data() {
     return {
       query: {

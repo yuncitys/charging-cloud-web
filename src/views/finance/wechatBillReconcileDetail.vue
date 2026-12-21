@@ -92,7 +92,8 @@
 import { getUserDetail, getLinePage } from '@/api/finance/wechatBillReconcile.js'
 
 export default {
-  name: 'WechatBillReconcileDetail',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'wechatBillReconcileDetail',
   data() {
     return {
       userOpenid: '',

@@ -1,68 +1,68 @@
 import request from '@/utils/request'
 
 export function getReportsStatistics(data) {
-	return request({
-		url: '/api/web/reports/statistics',
-		method: 'post',
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-		},
-		transformRequest: [
-			function(data) {
-				var ret = ''
-				for (var it in data) {
-					ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-				}
-				ret = ret.substring(0, ret.lastIndexOf('&'))
-				return ret
-			}
-		],
-		data
-	})
+  return request({
+    url: '/api/web/reports/statistics',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data
+  })
 }
 
 //  查询设备
 export function getDeviceStatistics(data) {
-	return request({
-		url: '/api/web/reports/device',
-		method: 'post',
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-		},
-		transformRequest: [
-			function(data) {
-				var ret = ''
-				for (var it in data) {
-					ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-				}
-				ret = ret.substring(0, ret.lastIndexOf('&'))
-				return ret
-			}
-		],
-		data
-	})
+  return request({
+    url: '/api/web/reports/device',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data
+  })
 }
 
 // 导出报表信息
 export function exportDeviceReport(data) {
-	return request({
-		url: '/api/web/reports/export',
-		method: 'post',
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-		},
-		transformRequest: [
-			function(data) {
-				var ret = ''
-				for (var it in data) {
-					ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-				}
-				ret = ret.substring(0, ret.lastIndexOf('&'))
-				return ret
-			}
-		],
-		data
-	})
+  return request({
+    url: '/api/web/reports/export',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data
+  })
 }
 
 // 兼容老页面导入别名
@@ -71,24 +71,24 @@ export const getList = getReportsStatistics
 
 // 查询经销商列表信息
 export function findDealerList(data) {
-	return request({
-		url: '/api/web/device/findDealerList',
-		method: 'post',
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-		},
-		transformRequest: [
-			function(data) {
-				var ret = ''
-				for (var it in data) {
-					ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-				}
-				ret = ret.substring(0, ret.lastIndexOf('&'))
-				return ret
-			}
-		],
-		data
-	})
+  return request({
+    url: '/api/web/device/findDealerList',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data
+  })
 }
 
 // 充电趋势详情
@@ -97,7 +97,7 @@ export function chargingTrendList(data) {
     url: '/api/web/reports/chargingTrend/list',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -119,7 +119,7 @@ export function chargingTrendSummary(data) {
     url: '/api/web/reports/chargingTrend/summary',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -137,24 +137,24 @@ export function chargingTrendSummary(data) {
 
 // 导出充电趋势详情
 export function exportChargingTrendList(data) {
-	return request({
-		url: '/api/web/reports/chargingTrend/export',
-		method: 'post',
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-		},
-		transformRequest: [
-			function(data) {
-				var ret = ''
-				for (var it in data) {
-					ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-				}
-				ret = ret.substring(0, ret.lastIndexOf('&'))
-				return ret
-			}
-		],
-		data
-	})
+  return request({
+    url: '/api/web/reports/chargingTrend/export',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
+    ],
+    data
+  })
 }
 
 // 充电趋势曲线
@@ -163,7 +163,7 @@ export function chargingTrend(data) {
     url: '/api/web/reports/chargingTrend/statistics',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -185,7 +185,7 @@ export function chargingStationSection(data) {
     url: '/api/web/reports/chargingStationSection',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -207,7 +207,7 @@ export function chargingStationSectionSummary(data) {
     url: '/api/web/reports/chargingStationSection/summary',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -228,7 +228,7 @@ export function exportChargingStationStatistics(data) {
     url: '/api/web/reports/chargingStationSection/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -250,7 +250,7 @@ export function chargingStationSingle(data) {
     url: '/api/web/reports/chargingStationSingle',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -270,7 +270,7 @@ export function exportChargingStationSingle(data) {
     url: '/api/web/reports/chargingStationSingle/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -292,7 +292,7 @@ export function chargingStationFund(data) {
     url: '/api/web/reports/chargingStationFund',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -312,7 +312,7 @@ export function exportChargingStationFund(data) {
     url: '/api/web/reports/chargingStationFund/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -328,14 +328,13 @@ export function exportChargingStationFund(data) {
   })
 }
 
-
 // 交易趋势
 export function chargingUserTradingCurve(data) {
   return request({
     url: '/api/web/reports/chargingUserTradingCurve',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -357,7 +356,7 @@ export function chargingUserTradingSection(data) {
     url: '/api/web/reports/chargingUserTradingSection',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -377,7 +376,7 @@ export function exportChargingUserTradingSection(data) {
     url: '/api/web/reports/chargingUserTradingSection/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -399,7 +398,7 @@ export function chargingUserTradingSingle(data) {
     url: '/api/web/reports/chargingUserTradingSingle',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -419,7 +418,7 @@ export function exportChargingUserTradingSingle(data) {
     url: '/api/web/reports/chargingUserTradingSingle/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -435,14 +434,13 @@ export function exportChargingUserTradingSingle(data) {
   })
 }
 
-
 // 用户充电明细
 export function chargingUserChargeSingle(data) {
   return request({
     url: '/api/web/reports/chargingUserChargeSingle',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -462,7 +460,7 @@ export function exportChargingUserChargeSingle(data) {
     url: '/api/web/reports/chargingUserChargeSingle/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -484,7 +482,7 @@ export function chargingUserChargeSection(data) {
     url: '/api/web/reports/chargingUserChargeSection',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -506,7 +504,7 @@ export function chargingUserChargeSectionSummary(data) {
     url: '/api/web/reports/chargingUserChargeSection/summary',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -527,7 +525,7 @@ export function exportChargingUserChargeSection(data) {
     url: '/api/web/reports/chargingUserChargeSection/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -549,7 +547,7 @@ export function chargingUserChargeCurve(data) {
     url: '/api/web/reports/chargingUserChargeCurve',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -565,14 +563,13 @@ export function chargingUserChargeCurve(data) {
   })
 }
 
-
 // 分账明细
 export function chargingOrderSplitSingle(data) {
   return request({
     url: '/api/web/reports/chargingOrderSplitSingle',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -592,7 +589,7 @@ export function exportChargingOrderSplitSingle(data) {
     url: '/api/web/reports/chargingOrderSplitSingle/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -614,7 +611,7 @@ export function chargingOrderSplitSection(data) {
     url: '/api/web/reports/chargingOrderSplitSection',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -634,7 +631,7 @@ export function exportChargingOrderSplitSection(data) {
     url: '/api/web/reports/chargingOrderSplitSection/export',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -656,7 +653,7 @@ export function chargingOrderSplitCurve(data) {
     url: '/api/web/reports/chargingOrderSplitCurve',
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {
@@ -678,7 +675,7 @@ function postForm(url, data) {
     url,
     method: 'post',
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
       function(data) {

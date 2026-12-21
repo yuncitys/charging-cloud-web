@@ -1,9 +1,9 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-form class="form left" ref="form" :model="searchForm" :inline="true" label-width="auto">
+      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
         <el-form-item label="">
-          <el-input v-model="searchForm.stationName" placeholder="电站名称" clearable @keyup.enter.native="search"></el-input>
+          <el-input v-model="searchForm.stationName" placeholder="电站名称" clearable @keyup.enter.native="search" />
         </el-form-item>
         <el-form-item label="">
           <el-select v-model="searchForm.merchantId" clearable placeholder="归属商户" style="width: 220px">
@@ -30,43 +30,43 @@
         </el-form-item>
       </el-form>
       <el-tabs v-model="activeName" type="card" @tab-click="handleTabClick">
-        <el-tab-pane v-for="item in ruleIdList" :key="item.id" :label="item.title" :name="item.id"></el-tab-pane>
+        <el-tab-pane v-for="item in ruleIdList" :key="item.id" :label="item.title" :name="item.id" />
       </el-tabs>
 
       <el-table
-        v-loading="listLoading"
+        id="tableBox"
         :key="tableKey"
+        v-loading="listLoading"
         :data="list"
         element-loading-text="拼命加载中......"
         fit
         highlight-current-row
         style="width: 100%;"
         align="center"
-        id="tableBox"
         @selection-change="onSelectionChange"
       >
         <el-table-column type="selection" width="100" align="center" />
         <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
+          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
         </el-table-column>
-        <el-table-column prop="stationName" label="电站名称" align="center" width="280" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="merchantName" label="归属商户" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="stationName" label="电站名称" align="center" width="280" show-overflow-tooltip />
+        <el-table-column prop="merchantName" label="归属商户" align="center" show-overflow-tooltip />
         <el-table-column prop="collectFlag" label="是否收取抽成" align="center">
           <template slot-scope="scope">
-            <el-tag type="success" v-if="scope.row.collectFlag == '1'">{{ formatYesNo('1') }}</el-tag>
-            <el-tag type="info" v-else>{{ formatYesNo('0') }}</el-tag>
+            <el-tag v-if="scope.row.collectFlag == '1'" type="success">{{ formatYesNo('1') }}</el-tag>
+            <el-tag v-else type="info">{{ formatYesNo('0') }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="powerCommissionText" label="电费抽成" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="serviceCommissionText" label="服务费抽成" align="center" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="updateUser" label="修改用户" align="center" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="powerCommissionText" label="电费抽成" align="center" show-overflow-tooltip />
+        <el-table-column prop="serviceCommissionText" label="服务费抽成" align="center" show-overflow-tooltip />
+        <el-table-column prop="updateUser" label="修改用户" align="center" show-overflow-tooltip />
         <el-table-column prop="updateTime" label="修改时间" align="center" show-overflow-tooltip>
           <template slot-scope="scope">
             <span>{{ scope.row.updateTime | formatDate }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
-          <template v-slot="{row}">
+          <template #default="{row}">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
               size="mini"
@@ -108,39 +108,39 @@
             <div class="drawer-station-label">电站名称</div>
             <div class="drawer-station-name">{{ editDialog.form.stationName || '—' }}</div>
           </div>
-        <el-form-item label="是否收取抽成" prop="collectFlag">
-          <el-radio-group v-model="editDialog.form.collectFlag">
-            <el-radio v-for="item in yesNoOptions" :key="'csef'+item.value" :label="item.value">{{ item.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="editDialog.form.collectFlag == '1'" label="电费抽成" prop="powerRate">
-          <div class="flex" style="gap: 10px;">
-            <el-select v-model="editDialog.form.powerRateType" style="width: 120px">
-              <!-- <el-option :value="'0'" label="度数" /> -->
-              <el-option :value="'1'" label="折扣" />
-            </el-select>
-            <el-input v-model="editDialog.form.powerRate" placeholder="请输入数值" type="number">
-              <template slot="append">
-                <span v-if="editDialog.form.powerRateType == '1'">%</span>
-                <span v-else>元/度</span>
-              </template>
-            </el-input>
-          </div>
-        </el-form-item>
-        <el-form-item v-if="editDialog.form.collectFlag == '1'" label="服务费抽成" prop="serviceRate">
-          <div class="flex" style="gap: 10px;">
-            <el-select v-model="editDialog.form.serviceRateType" style="width: 120px">
-              <!-- <el-option :value="'0'" label="度数" /> -->
-              <el-option :value="'1'" label="折扣" />
-            </el-select>
-            <el-input v-model="editDialog.form.serviceRate" placeholder="请输入数值" type="number">
-              <template slot="append">
-                <span v-if="editDialog.form.serviceRateType == '1'">%</span>
-                <span v-else>元/度</span>
-              </template>
-            </el-input>
-          </div>
-        </el-form-item>
+          <el-form-item label="是否收取抽成" prop="collectFlag">
+            <el-radio-group v-model="editDialog.form.collectFlag">
+              <el-radio v-for="item in yesNoOptions" :key="'csef'+item.value" :label="item.value">{{ item.label }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="editDialog.form.collectFlag == '1'" label="电费抽成" prop="powerRate">
+            <div class="flex" style="gap: 10px;">
+              <el-select v-model="editDialog.form.powerRateType" style="width: 120px">
+                <!-- <el-option :value="'0'" label="度数" /> -->
+                <el-option :value="'1'" label="折扣" />
+              </el-select>
+              <el-input v-model="editDialog.form.powerRate" placeholder="请输入数值" type="number">
+                <template slot="append">
+                  <span v-if="editDialog.form.powerRateType == '1'">%</span>
+                  <span v-else>元/度</span>
+                </template>
+              </el-input>
+            </div>
+          </el-form-item>
+          <el-form-item v-if="editDialog.form.collectFlag == '1'" label="服务费抽成" prop="serviceRate">
+            <div class="flex" style="gap: 10px;">
+              <el-select v-model="editDialog.form.serviceRateType" style="width: 120px">
+                <!-- <el-option :value="'0'" label="度数" /> -->
+                <el-option :value="'1'" label="折扣" />
+              </el-select>
+              <el-input v-model="editDialog.form.serviceRate" placeholder="请输入数值" type="number">
+                <template slot="append">
+                  <span v-if="editDialog.form.serviceRateType == '1'">%</span>
+                  <span v-else>元/度</span>
+                </template>
+              </el-input>
+            </div>
+          </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:save'))"
@@ -166,40 +166,40 @@
     >
       <div class="commission-strategy-drawer-body">
         <div class="batch-selected-hint">已选择站点：{{ selectedIds.length }} 个</div>
-      <el-form ref="batchForm" :model="batchDialog.form" :rules="editRules" label-position="left" label-width="120px">
-        <el-form-item label="是否收取抽成" prop="collectFlag">
-          <el-radio-group v-model="batchDialog.form.collectFlag">
-            <el-radio v-for="item in yesNoOptions" :key="'csbf'+item.value" :label="item.value">{{ item.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="batchDialog.form.collectFlag == '1'" label="电费抽成" prop="powerRate">
-          <div class="flex" style="gap: 10px;">
-            <el-select v-model="batchDialog.form.powerRateType" style="width: 120px">
-              <!-- <el-option :value="'0'" label="度数" /> -->
-              <el-option :value="'1'" label="折扣" />
-            </el-select>
-            <el-input v-model="batchDialog.form.powerRate" placeholder="请输入数值" type="number">
-              <template slot="append">
-                <span v-if="batchDialog.form.powerRateType == '1'">%</span>
-                <span v-else>元/度</span>
-              </template>
-            </el-input>
-          </div>
-        </el-form-item>
-        <el-form-item v-if="batchDialog.form.collectFlag == '1'" label="服务费抽成" prop="serviceRate">
-          <div class="flex" style="gap: 10px;">
-            <el-select v-model="batchDialog.form.serviceRateType" style="width: 120px">
-              <!-- <el-option :value="'0'" label="度数" /> -->
-              <el-option :value="'1'" label="折扣" />
-            </el-select>
-            <el-input v-model="batchDialog.form.serviceRate" placeholder="请输入数值" type="number">
-              <template slot="append">
-                <span v-if="batchDialog.form.serviceRateType == '1'">%</span>
-                <span v-else>元/度</span>
-              </template>
-            </el-input>
-          </div>
-        </el-form-item>
+        <el-form ref="batchForm" :model="batchDialog.form" :rules="editRules" label-position="left" label-width="120px">
+          <el-form-item label="是否收取抽成" prop="collectFlag">
+            <el-radio-group v-model="batchDialog.form.collectFlag">
+              <el-radio v-for="item in yesNoOptions" :key="'csbf'+item.value" :label="item.value">{{ item.label }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="batchDialog.form.collectFlag == '1'" label="电费抽成" prop="powerRate">
+            <div class="flex" style="gap: 10px;">
+              <el-select v-model="batchDialog.form.powerRateType" style="width: 120px">
+                <!-- <el-option :value="'0'" label="度数" /> -->
+                <el-option :value="'1'" label="折扣" />
+              </el-select>
+              <el-input v-model="batchDialog.form.powerRate" placeholder="请输入数值" type="number">
+                <template slot="append">
+                  <span v-if="batchDialog.form.powerRateType == '1'">%</span>
+                  <span v-else>元/度</span>
+                </template>
+              </el-input>
+            </div>
+          </el-form-item>
+          <el-form-item v-if="batchDialog.form.collectFlag == '1'" label="服务费抽成" prop="serviceRate">
+            <div class="flex" style="gap: 10px;">
+              <el-select v-model="batchDialog.form.serviceRateType" style="width: 120px">
+                <!-- <el-option :value="'0'" label="度数" /> -->
+                <el-option :value="'1'" label="折扣" />
+              </el-select>
+              <el-input v-model="batchDialog.form.serviceRate" placeholder="请输入数值" type="number">
+                <template slot="append">
+                  <span v-if="batchDialog.form.serviceRateType == '1'">%</span>
+                  <span v-else>元/度</span>
+                </template>
+              </el-input>
+            </div>
+          </el-form-item>
           <el-form-item class="drawer-form-actions" label-width="0">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:commissionStrategy:batchSave'))"
@@ -214,7 +214,7 @@
       </div>
     </el-drawer>
   </div>
-  </template>
+</template>
 
 <script>
 import { getList, getByStationId as getInfo, saveOrUpdate, batchSaveOrUpdate } from '@/api/finance/commissionStrategy'
@@ -224,6 +224,12 @@ import { getRuleIdTabs, getDefaultRuleIdTabName } from '@/utils/ruleIdTabs'
 import { formatDictLabel } from '@/utils/dictionary'
 export default {
   name: 'CommissionStrategy',
+  filters: {
+    formatDate: function(time) {
+      if (!time) return ''
+      return parseTime(time)
+    }
+  },
   data() {
     return {
       activeName: getDefaultRuleIdTabName(),
@@ -277,12 +283,6 @@ export default {
   computed: {
     ruleIdList() {
       return getRuleIdTabs()
-    }
-  },
-  filters: {
-    formatDate: function(time) {
-      if (!time) return ''
-      return parseTime(time)
     }
   },
   created() {

@@ -12,6 +12,7 @@ import 'dropzone/dist/dropzone.css'
 Dropzone.autoDiscover = false
 
 export default {
+  name: 'FileDropzone',
   props: {
     id: {
       type: String,
