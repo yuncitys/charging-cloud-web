@@ -10,6 +10,7 @@ import adminDashboard from './admin'
 import editorDashboard from './editor'
 
 export default {
+  // eslint-disable-next-line vue/multi-word-component-names -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'Dashboard',
   components: { adminDashboard, editorDashboard },
   data() {
@@ -26,7 +27,7 @@ export default {
     // if (!this.roles.includes('admin')) {
     //   this.currentRole = 'editorDashboard'
     // }
-		this.currentRole='adminDashboard'
+    this.currentRole = 'adminDashboard'
   }
 }
 </script>

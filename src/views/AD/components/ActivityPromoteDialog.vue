@@ -99,8 +99,8 @@ export default {
 
 <style scoped>
 .form-tip {
-	color: #909399;
-	font-size: 12px;
-	line-height: 1.5;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

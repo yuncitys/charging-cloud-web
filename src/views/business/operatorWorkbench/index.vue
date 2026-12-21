@@ -2,202 +2,202 @@
   <div class="app-container operator-workbench-page">
     <!-- 首屏：充电数据 + 异常并重（无顶栏筛选；DataScope 按登录身份收口） -->
     <div v-if="canView || canAlerts" class="wb-row wb-row--primary">
-    <!-- 充电数据（对齐商户端数据 Tab） -->
-    <div v-if="canView" class="wb-block wb-block--hero wb-charge" v-loading="blocks.overview.loading">
-      <div class="wb-block__head">
-        <span class="wb-block__title">充电数据</span>
-        <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
-          <div slot="content">{{ CHARGE_DATA_TIP }}</div>
-          <i class="el-icon-question wb-col-help wb-head-help" />
-        </el-tooltip>
-        <span class="wb-block__sync" :title="overviewMeta.hoverTitle">{{ overviewMeta.syncShort }}</span>
-        <el-radio-group v-model="dayKey" size="mini" class="wb-day-toggle" @change="loadOverview">
-          <el-radio-button label="today">今</el-radio-button>
-          <el-radio-button label="yesterday">昨</el-radio-button>
-        </el-radio-group>
-        <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/business/businessStatistics')">
-          电站报表 <i class="el-icon-arrow-right" />
-        </el-link>
-      </div>
-      <div v-if="blocks.overview.error" class="wb-error">
-        <span>{{ blocks.overview.error }}</span>
-        <el-button size="mini" type="primary" @click="loadOverview">重试</el-button>
-      </div>
-      <template v-else>
-        <div class="wb-charge__hero">
-          <div class="wb-charge__label">充电电量（度）</div>
-          <div class="wb-charge__val">{{ num(overview.totalDegree) }}</div>
+      <!-- 充电数据（对齐商户端数据 Tab） -->
+      <div v-if="canView" v-loading="blocks.overview.loading" class="wb-block wb-block--hero wb-charge">
+        <div class="wb-block__head">
+          <span class="wb-block__title">充电数据</span>
+          <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
+            <div slot="content">{{ CHARGE_DATA_TIP }}</div>
+            <i class="el-icon-question wb-col-help wb-head-help" />
+          </el-tooltip>
+          <span class="wb-block__sync" :title="overviewMeta.hoverTitle">{{ overviewMeta.syncShort }}</span>
+          <el-radio-group v-model="dayKey" size="mini" class="wb-day-toggle" @change="loadOverview">
+            <el-radio-button label="today">今</el-radio-button>
+            <el-radio-button label="yesterday">昨</el-radio-button>
+          </el-radio-group>
+          <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/business/businessStatistics')">
+            电站报表 <i class="el-icon-arrow-right" />
+          </el-link>
         </div>
-        <div class="wb-cards wb-cards--4">
-          <div class="wb-card">
-            <div class="wb-card__label">订单数量（个）</div>
-            <div class="wb-card__value">{{ int(overview.orderCount) }}</div>
-          </div>
-          <div class="wb-card">
-            <div class="wb-card__label">订单金额（元）</div>
-            <div class="wb-card__value">{{ money(overview.orderTotalAmount) }}</div>
-          </div>
-          <div class="wb-card">
-            <div class="wb-card__label">订单电费（元）</div>
-            <div class="wb-card__value">{{ money(overview.electricFee) }}</div>
-          </div>
-          <div class="wb-card">
-            <div class="wb-card__label">订单服务费（元）</div>
-            <div class="wb-card__value">{{ money(overview.serviceFee) }}</div>
-          </div>
+        <div v-if="blocks.overview.error" class="wb-error">
+          <span>{{ blocks.overview.error }}</span>
+          <el-button size="mini" type="primary" @click="loadOverview">重试</el-button>
         </div>
-        <div class="wb-hourly">
-          <div class="wb-hourly__title">充电电量今日及昨日趋势（度）</div>
-          <div class="wb-hourly__legend">
-            <span><i class="wb-hourly__dot wb-hourly__dot--today" />今日</span>
-            <span><i class="wb-hourly__dot wb-hourly__dot--yesterday" />昨日</span>
+        <template v-else>
+          <div class="wb-charge__hero">
+            <div class="wb-charge__label">充电电量（度）</div>
+            <div class="wb-charge__val">{{ num(overview.totalDegree) }}</div>
           </div>
-          <div v-if="hourlyCategories.length" class="wb-hourly__chart">
-            <div
-              v-for="(cat, idx) in hourlyCategories"
-              :key="cat"
-              class="wb-hourly__col"
-              :title="hourlyTip(idx)"
-            >
-              <div class="wb-hourly__bars">
-                <div class="wb-hourly__bar wb-hourly__bar--today" :style="{ height: hourlyBarHeight(overview.todaySeries, idx) }" />
-                <div class="wb-hourly__bar wb-hourly__bar--yesterday" :style="{ height: hourlyBarHeight(overview.yesterdaySeries, idx) }" />
-              </div>
-              <div v-if="idx % 2 === 0" class="wb-hourly__lbl">{{ cat }}</div>
+          <div class="wb-cards wb-cards--4">
+            <div class="wb-card">
+              <div class="wb-card__label">订单数量（个）</div>
+              <div class="wb-card__value">{{ int(overview.orderCount) }}</div>
+            </div>
+            <div class="wb-card">
+              <div class="wb-card__label">订单金额（元）</div>
+              <div class="wb-card__value">{{ money(overview.orderTotalAmount) }}</div>
+            </div>
+            <div class="wb-card">
+              <div class="wb-card__label">订单电费（元）</div>
+              <div class="wb-card__value">{{ money(overview.electricFee) }}</div>
+            </div>
+            <div class="wb-card">
+              <div class="wb-card__label">订单服务费（元）</div>
+              <div class="wb-card__value">{{ money(overview.serviceFee) }}</div>
             </div>
           </div>
-          <div v-else class="wb-card__sub">暂无分时数据</div>
-          <div class="wb-card__sub wb-hourly__note">上方数字随「今 / 昨」切换；曲线固定对比今日与昨日。今日大约每 15 分钟更新。</div>
-        </div>
-      </template>
-    </div>
+          <div class="wb-hourly">
+            <div class="wb-hourly__title">充电电量今日及昨日趋势（度）</div>
+            <div class="wb-hourly__legend">
+              <span><i class="wb-hourly__dot wb-hourly__dot--today" />今日</span>
+              <span><i class="wb-hourly__dot wb-hourly__dot--yesterday" />昨日</span>
+            </div>
+            <div v-if="hourlyCategories.length" class="wb-hourly__chart">
+              <div
+                v-for="(cat, idx) in hourlyCategories"
+                :key="cat"
+                class="wb-hourly__col"
+                :title="hourlyTip(idx)"
+              >
+                <div class="wb-hourly__bars">
+                  <div class="wb-hourly__bar wb-hourly__bar--today" :style="{ height: hourlyBarHeight(overview.todaySeries, idx) }" />
+                  <div class="wb-hourly__bar wb-hourly__bar--yesterday" :style="{ height: hourlyBarHeight(overview.yesterdaySeries, idx) }" />
+                </div>
+                <div v-if="idx % 2 === 0" class="wb-hourly__lbl">{{ cat }}</div>
+              </div>
+            </div>
+            <div v-else class="wb-card__sub">暂无分时数据</div>
+            <div class="wb-card__sub wb-hourly__note">上方数字随「今 / 昨」切换；曲线固定对比今日与昨日。今日大约每 15 分钟更新。</div>
+          </div>
+        </template>
+      </div>
 
-    <!-- 异常预警 -->
-    <div v-if="canAlerts" class="wb-block wb-block--hero" v-loading="blocks.alerts.loading">
-      <div class="wb-block__head">
-        <span class="wb-block__title">异常预警<span v-if="alertTotal > 0" class="wb-block__badge">{{ alertTotal }}</span></span>
-        <span class="wb-block__sync" :title="alertBlockMeta.hoverTitle">{{ alertBlockMeta.syncShort }}</span>
-        <el-button class="wb-block__btn" size="mini" icon="el-icon-setting" @click="openConfig">预警设置</el-button>
-        <el-button size="mini" icon="el-icon-view" @click="openDismissed">已忽略</el-button>
-        <el-button size="mini" icon="el-icon-close" :disabled="!alertSelection.length" @click="openBatchDismiss">
-          批量忽略<template v-if="alertSelection.length">（{{ alertSelection.length }}）</template>
-        </el-button>
-        <el-link class="wb-block__link wb-block__link--inline" type="primary" :underline="false" @click="go('/device/faultMonitor')">
-          故障监控 <i class="el-icon-arrow-right" />
-        </el-link>
+      <!-- 异常预警 -->
+      <div v-if="canAlerts" v-loading="blocks.alerts.loading" class="wb-block wb-block--hero">
+        <div class="wb-block__head">
+          <span class="wb-block__title">异常预警<span v-if="alertTotal > 0" class="wb-block__badge">{{ alertTotal }}</span></span>
+          <span class="wb-block__sync" :title="alertBlockMeta.hoverTitle">{{ alertBlockMeta.syncShort }}</span>
+          <el-button class="wb-block__btn" size="mini" icon="el-icon-setting" @click="openConfig">预警设置</el-button>
+          <el-button size="mini" icon="el-icon-view" @click="openDismissed">已忽略</el-button>
+          <el-button size="mini" icon="el-icon-close" :disabled="!alertSelection.length" @click="openBatchDismiss">
+            批量忽略<template v-if="alertSelection.length">（{{ alertSelection.length }}）</template>
+          </el-button>
+          <el-link class="wb-block__link wb-block__link--inline" type="primary" :underline="false" @click="go('/device/faultMonitor')">
+            故障监控 <i class="el-icon-arrow-right" />
+          </el-link>
+        </div>
+        <div v-if="blocks.alerts.error" class="wb-error">
+          <span>{{ blocks.alerts.error }}</span>
+          <el-button size="mini" type="primary" @click="loadAlerts">重试</el-button>
+        </div>
+        <template v-else>
+          <el-table :data="alerts" size="small" max-height="280" style="width: 100%" empty-text="暂无预警" @selection-change="onAlertSelectionChange">
+            <el-table-column type="selection" width="45" align="center" />
+            <el-table-column label="站点" prop="stationName" min-width="160" show-overflow-tooltip />
+            <el-table-column label="预警类型" width="120" align="center">
+              <template slot-scope="scope">
+                <el-tag size="small" :type="alertMeta(scope.row.alertType).tag">{{ alertMeta(scope.row.alertType).label }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="说明" min-width="260">
+              <template slot-scope="scope">{{ alertDesc(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="140" align="center">
+              <template slot-scope="scope">
+                <el-button type="text" size="small" @click="goAlert(scope.row)">去处理</el-button>
+                <el-button type="text" size="small" @click="openDismiss(scope.row)">忽略</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            class="wb-pagination"
+            background
+            layout="total, sizes, prev, pager, next"
+            :total="alertTotal"
+            :current-page="alertPage"
+            :page-size="alertLimit"
+            :page-sizes="[20, 50, 100]"
+            @size-change="onAlertSizeChange"
+            @current-change="onAlertPageChange"
+          />
+        </template>
       </div>
-      <div v-if="blocks.alerts.error" class="wb-error">
-        <span>{{ blocks.alerts.error }}</span>
-        <el-button size="mini" type="primary" @click="loadAlerts">重试</el-button>
-      </div>
-      <template v-else>
-        <el-table :data="alerts" size="small" max-height="280" style="width: 100%" empty-text="暂无预警" @selection-change="onAlertSelectionChange">
-          <el-table-column type="selection" width="45" align="center" />
-          <el-table-column label="站点" prop="stationName" min-width="160" show-overflow-tooltip />
-          <el-table-column label="预警类型" width="120" align="center">
-            <template slot-scope="scope">
-              <el-tag size="small" :type="alertMeta(scope.row.alertType).tag">{{ alertMeta(scope.row.alertType).label }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="说明" min-width="260">
-            <template slot-scope="scope">{{ alertDesc(scope.row) }}</template>
-          </el-table-column>
-          <el-table-column label="操作" width="140" align="center">
-            <template slot-scope="scope">
-              <el-button type="text" size="small" @click="goAlert(scope.row)">去处理</el-button>
-              <el-button type="text" size="small" @click="openDismiss(scope.row)">忽略</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <el-pagination
-          class="wb-pagination"
-          background
-          layout="total, sizes, prev, pager, next"
-          :total="alertTotal"
-          :current-page="alertPage"
-          :page-size="alertLimit"
-          :page-sizes="[20, 50, 100]"
-          @size-change="onAlertSizeChange"
-          @current-change="onAlertPageChange"
-        />
-      </template>
-    </div>
     </div>
 
     <!-- 次区：终端 + 充电用户 -->
     <div v-if="canView" class="wb-row">
-    <!-- 终端状态（实时枪口六态） -->
-    <div v-if="canView" class="wb-block" v-loading="blocks.terminal.loading">
-      <div class="wb-block__head">
-        <span class="wb-block__title">终端状态</span>
-        <span class="wb-block__sync" :title="terminalMeta.hoverTitle">{{ terminalMeta.syncShort }}</span>
-        <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/device/faultMonitor')">
-          异常明细 <i class="el-icon-arrow-right" />
-        </el-link>
-        <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/device/stationMonitor')">
-          电站监控 <i class="el-icon-arrow-right" />
-        </el-link>
-      </div>
-      <div v-if="blocks.terminal.error" class="wb-error">
-        <span>{{ blocks.terminal.error }}</span>
-        <el-button size="mini" type="primary" @click="loadTerminal">重试</el-button>
-      </div>
-      <div v-else class="wb-term">
-        <div v-for="col in terminalColumns" :key="col.key" class="wb-term__col">
-          <div class="wb-term__title">{{ col.title }}</div>
-          <div class="wb-term__grid">
-            <div v-for="st in TERMINAL_STATES" :key="st.key" class="wb-card wb-term__item">
-              <div class="wb-card__label">{{ st.label }}</div>
-              <div class="wb-card__value" :class="st.cls">{{ int(terminal[col.key] && terminal[col.key][st.key]) }}</div>
+      <!-- 终端状态（实时枪口六态） -->
+      <div v-if="canView" v-loading="blocks.terminal.loading" class="wb-block">
+        <div class="wb-block__head">
+          <span class="wb-block__title">终端状态</span>
+          <span class="wb-block__sync" :title="terminalMeta.hoverTitle">{{ terminalMeta.syncShort }}</span>
+          <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/device/faultMonitor')">
+            异常明细 <i class="el-icon-arrow-right" />
+          </el-link>
+          <el-link class="wb-block__link" type="primary" :underline="false" @click="go('/device/stationMonitor')">
+            电站监控 <i class="el-icon-arrow-right" />
+          </el-link>
+        </div>
+        <div v-if="blocks.terminal.error" class="wb-error">
+          <span>{{ blocks.terminal.error }}</span>
+          <el-button size="mini" type="primary" @click="loadTerminal">重试</el-button>
+        </div>
+        <div v-else class="wb-term">
+          <div v-for="col in terminalColumns" :key="col.key" class="wb-term__col">
+            <div class="wb-term__title">{{ col.title }}</div>
+            <div class="wb-term__grid">
+              <div v-for="st in TERMINAL_STATES" :key="st.key" class="wb-card wb-term__item">
+                <div class="wb-card__label">{{ st.label }}</div>
+                <div class="wb-card__value" :class="st.cls">{{ int(terminal[col.key] && terminal[col.key][st.key]) }}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- 充电用户（卡片内今/昨；约每 15 分钟同步） -->
-    <div v-if="canView" class="wb-block" v-loading="blocks.chargeUser.loading">
-      <div class="wb-block__head">
-        <span class="wb-block__title">充电用户</span>
-        <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
-          <div slot="content">{{ CHARGE_USER_TIP }}</div>
-          <i class="el-icon-question wb-col-help wb-head-help" />
-        </el-tooltip>
-        <span class="wb-block__sync" :title="chargeUserMeta.hoverTitle">{{ chargeUserMeta.syncShort }}</span>
-        <el-radio-group v-model="chargeUserDayKey" size="mini" class="wb-day-toggle" @change="loadChargeUser">
-          <el-radio-button label="today">今</el-radio-button>
-          <el-radio-button label="yesterday">昨</el-radio-button>
-        </el-radio-group>
-        <el-link class="wb-block__link" type="primary" :underline="false" @click="openChargeUserAnalysis">
-          用户分析 <i class="el-icon-data-line" />
-        </el-link>
-      </div>
-      <div v-if="blocks.chargeUser.error" class="wb-error">
-        <span>{{ blocks.chargeUser.error }}</span>
-        <el-button size="mini" type="primary" @click="loadChargeUser">重试</el-button>
-      </div>
-      <div v-else class="wb-cu">
-        <div class="wb-cu__cards">
-          <div class="wb-card">
-            <div class="wb-card__label">充电用户数</div>
-            <div class="wb-card__value">{{ int(chargeUser.chargeUserCount) }}</div>
+      <!-- 充电用户（卡片内今/昨；约每 15 分钟同步） -->
+      <div v-if="canView" v-loading="blocks.chargeUser.loading" class="wb-block">
+        <div class="wb-block__head">
+          <span class="wb-block__title">充电用户</span>
+          <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
+            <div slot="content">{{ CHARGE_USER_TIP }}</div>
+            <i class="el-icon-question wb-col-help wb-head-help" />
+          </el-tooltip>
+          <span class="wb-block__sync" :title="chargeUserMeta.hoverTitle">{{ chargeUserMeta.syncShort }}</span>
+          <el-radio-group v-model="chargeUserDayKey" size="mini" class="wb-day-toggle" @change="loadChargeUser">
+            <el-radio-button label="today">今</el-radio-button>
+            <el-radio-button label="yesterday">昨</el-radio-button>
+          </el-radio-group>
+          <el-link class="wb-block__link" type="primary" :underline="false" @click="openChargeUserAnalysis">
+            用户分析 <i class="el-icon-data-line" />
+          </el-link>
+        </div>
+        <div v-if="blocks.chargeUser.error" class="wb-error">
+          <span>{{ blocks.chargeUser.error }}</span>
+          <el-button size="mini" type="primary" @click="loadChargeUser">重试</el-button>
+        </div>
+        <div v-else class="wb-cu">
+          <div class="wb-cu__cards">
+            <div class="wb-card">
+              <div class="wb-card__label">充电用户数</div>
+              <div class="wb-card__value">{{ int(chargeUser.chargeUserCount) }}</div>
+            </div>
+            <div class="wb-card">
+              <div class="wb-card__label">新增充电用户数</div>
+              <div class="wb-card__value">{{ int(chargeUser.newChargeUserCount) }}</div>
+            </div>
           </div>
-          <div class="wb-card">
-            <div class="wb-card__label">新增充电用户数</div>
-            <div class="wb-card__value">{{ int(chargeUser.newChargeUserCount) }}</div>
+          <div class="wb-cu__ring">
+            <div class="wb-ring" :style="chargeUserRingStyle">
+              <div class="wb-ring__inner">{{ chargeUserNewPercent }}%</div>
+            </div>
+            <div class="wb-cu__ring-text">
+              <div class="wb-card__label">新增占比</div>
+              <div class="wb-card__sub">新增 ÷ 充电用户</div>
+            </div>
           </div>
         </div>
-        <div class="wb-cu__ring">
-          <div class="wb-ring" :style="chargeUserRingStyle">
-            <div class="wb-ring__inner">{{ chargeUserNewPercent }}%</div>
-          </div>
-          <div class="wb-cu__ring-text">
-            <div class="wb-card__label">新增占比</div>
-            <div class="wb-card__sub">新增 ÷ 充电用户</div>
-          </div>
-        </div>
       </div>
-    </div>
     </div>
 
     <!-- 用户分析抽屉：昨日|本月对照卡 + 近 30 日趋势 + 本月按站 Top；范围按登录 DataScope -->
@@ -363,7 +363,7 @@
     </el-drawer>
 
     <!-- 财务：累计总收入 / 今日收入 / 可提现 -->
-    <div v-if="canFinance" class="wb-block" v-loading="blocks.finance.loading">
+    <div v-if="canFinance" v-loading="blocks.finance.loading" class="wb-block">
       <div class="wb-block__head">
         <span class="wb-block__title">财务</span>
         <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
@@ -396,7 +396,7 @@
     </div>
 
     <!-- 营销：有权限即展示，数据全 0 也显示 -->
-    <div v-if="canMarketing" class="wb-block" v-loading="blocks.marketing.loading">
+    <div v-if="canMarketing" v-loading="blocks.marketing.loading" class="wb-block">
       <div class="wb-block__head">
         <span class="wb-block__title">营销</span>
         <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
@@ -546,7 +546,7 @@
     </el-drawer>
 
     <!-- 电站电量 Top10（今/昨） -->
-    <div v-if="canView" class="wb-block" v-loading="blocks.stationTop.loading">
+    <div v-if="canView" v-loading="blocks.stationTop.loading" class="wb-block">
       <div class="wb-block__head">
         <span class="wb-block__title">电站电量前 10</span>
         <span class="wb-block__sync" :title="stationTopBlockMeta.hoverTitle">{{ stationTopBlockMeta.syncShort }}</span>
@@ -618,7 +618,7 @@
 
     <!-- 车队充电（企业车队限额命中与停充，实时） -->
     <div v-if="canFleet" class="wb-row">
-      <div class="wb-block" v-loading="blocks.fleet.loading">
+      <div v-loading="blocks.fleet.loading" class="wb-block">
         <div class="wb-block__head">
           <span class="wb-block__title">车队充电</span>
           <el-tooltip effect="dark" placement="top" popper-class="wb-tip-popper">
@@ -800,7 +800,8 @@ function newBlock() {
 }
 
 export default {
-  name: 'OperatorWorkbench',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'operatorWorkbench',
   data() {
     return {
       searchForm: { periodType: 'TODAY', merchantId: null },
@@ -1360,7 +1361,7 @@ export default {
       }
     },
     go(path, query) {
-      this.$router.push({ path, query: query || {} })
+      this.$router.push({ path, query: query || {}})
     },
     goAlert(row) {
       const query = { stationId: row.stationId }

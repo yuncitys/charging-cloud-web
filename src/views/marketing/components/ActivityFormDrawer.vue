@@ -84,7 +84,7 @@
 
       <!-- 定向发放 -->
       <el-form v-else-if="activityType === '3'" ref="formRef" :model="form" :rules="directionalRules" label-width="100px" label-position="top">
-        <activity-initiator-fields :form="form" @initiator-change="onInitiatorChange" />
+        <activity-initiator-fields :form.sync="form" @initiator-change="onInitiatorChange" />
         <el-form-item v-if="showMerchantField" label="归属商户" prop="activityInitiatorId">
           <el-select v-model="form.activityInitiatorId" filterable placeholder="请选择商户" style="width: 100%;" @change="onMerchantSelectChange">
             <el-option v-for="m in merchantOptions" :key="m.id" :label="m.name || m.merchantName" :value="String(m.id)" />
@@ -113,13 +113,13 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="发放用户" prop="userScopes">
-          <user-scope-picker ref="scopePicker" :user-scope="form.userScope" v-model="form.userScopes" />
+          <user-scope-picker ref="scopePicker" v-model="form.userScopes" :user-scope="form.userScope" />
         </el-form-item>
       </el-form>
 
       <!-- 充电领取 -->
       <el-form v-else-if="activityType === '4'" ref="formRef" :model="form" :rules="chargeRules" label-width="100px" label-position="top">
-        <activity-initiator-fields :form="form" @initiator-change="onInitiatorChange" />
+        <activity-initiator-fields :form.sync="form" @initiator-change="onInitiatorChange" />
         <el-form-item v-if="showMerchantField" label="归属商户" prop="activityInitiatorId">
           <el-select v-model="form.activityInitiatorId" filterable placeholder="请选择商户" style="width: 100%;" @change="onMerchantSelectChange">
             <el-option v-for="m in merchantOptions" :key="m.id" :label="m.name || m.merchantName" :value="String(m.id)" />
@@ -171,10 +171,10 @@
         <el-form-item v-if="form.stationScope !== '3'" label="选择电站" prop="stationScopes">
           <station-scope-picker
             ref="stationPicker"
+            v-model="form.stationScopes"
             :station-scope="form.stationScope"
             :merchant-id="chargeStationMerchantId"
             :disabled="stationScopePickerDisabled"
-            v-model="form.stationScopes"
           />
         </el-form-item>
         <el-form-item label="用户维度" prop="userScope">
@@ -183,13 +183,13 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="form.userScope !== '3'" label="发放用户" prop="userScopes">
-          <user-scope-picker ref="scopePicker" :user-scope="form.userScope" v-model="form.userScopes" />
+          <user-scope-picker ref="scopePicker" v-model="form.userScopes" :user-scope="form.userScope" />
         </el-form-item>
       </el-form>
 
       <!-- 扫码领取 -->
       <el-form v-else-if="activityType === '5'" ref="formRef" :model="form" :rules="scanRules" label-width="100px" label-position="top">
-        <activity-initiator-fields :form="form" @initiator-change="onInitiatorChange" />
+        <activity-initiator-fields :form.sync="form" @initiator-change="onInitiatorChange" />
         <el-form-item v-if="showMerchantField" label="归属商户" prop="activityInitiatorId">
           <el-select v-model="form.activityInitiatorId" filterable placeholder="请选择商户" style="width: 100%;" @change="onMerchantSelectChange">
             <el-option v-for="m in merchantOptions" :key="m.id" :label="m.name || m.merchantName" :value="String(m.id)" />
@@ -239,13 +239,13 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="form.userScope !== '3'" label="适用用户范围设置" prop="userScopes">
-          <user-scope-picker ref="scopePicker" :user-scope="form.userScope" v-model="form.userScopes" />
+          <user-scope-picker ref="scopePicker" v-model="form.userScopes" :user-scope="form.userScope" />
         </el-form-item>
       </el-form>
 
       <!-- 券码兑换 -->
       <el-form v-else-if="activityType === '6'" ref="formRef" :model="form" :rules="exchangeRules" label-width="100px" label-position="top">
-        <activity-initiator-fields :form="form" @initiator-change="onInitiatorChange" />
+        <activity-initiator-fields :form.sync="form" @initiator-change="onInitiatorChange" />
         <el-form-item v-if="showMerchantField" label="归属商户" prop="activityInitiatorId">
           <el-select v-model="form.activityInitiatorId" filterable placeholder="请选择商户" style="width: 100%;" @change="onMerchantSelectChange">
             <el-option v-for="m in merchantOptions" :key="m.id" :label="m.name || m.merchantName" :value="String(m.id)" />
@@ -280,7 +280,7 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="form.userScope !== '3'" label="适用用户范围设置" prop="userScopes">
-          <user-scope-picker ref="scopePicker" :user-scope="form.userScope" v-model="form.userScopes" />
+          <user-scope-picker ref="scopePicker" v-model="form.userScopes" :user-scope="form.userScope" />
         </el-form-item>
       </el-form>
     </div>
@@ -316,8 +316,8 @@ import '../styles/marketing.scss'
 
 export default {
   name: 'ActivityFormDrawer',
-  mixins: [marketingMerchantMixin],
   components: { RewardEditor, RechargeTierEditor, UserScopePicker, StationScopePicker, UploadFile, ActivityInitiatorFields },
+  mixins: [marketingMerchantMixin],
   props: {
     visible: { type: Boolean, default: false },
     activityType: { type: String, required: true },
@@ -568,7 +568,7 @@ export default {
         }
       })
     },
-        loadDictOptions() {
+    loadDictOptions() {
       loadLimitTypeOptions().then(list => { this.limitTypeOptions = list || [] })
       loadSendTypeOptions().then(list => { this.sendTypeOptions = list || [] })
       loadActivityUserScopeOptions().then(list => { this.activityUserScopeOptions = list || [] })

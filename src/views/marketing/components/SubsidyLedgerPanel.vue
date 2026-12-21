@@ -137,9 +137,6 @@ export default {
     canBatchPage() { return hasMarketingPerm(MARKETING_PERMS.subsidyBatchPage) },
     canConfirmOffline() { return hasMarketingPerm(MARKETING_PERMS.subsidyConfirmOffline) }
   },
-  created() {
-    this.loadDictOptions()
-  },
   watch: {
     periodId: {
       immediate: true,
@@ -154,6 +151,9 @@ export default {
       this.resetQueriesFromProps()
       this.loadActive()
     }
+  },
+  created() {
+    this.loadDictOptions()
   },
   methods: {
     resetQueriesFromProps() {

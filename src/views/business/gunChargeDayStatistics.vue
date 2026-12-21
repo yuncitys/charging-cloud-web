@@ -137,6 +137,7 @@ import { caliberForPage, buildGunSummaryCardItems } from './statsCaliberCopy.js'
 import './styles/statsNestedTable.css'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'gunChargeDayStatistics',
   components: { StatsSummaryCards, StatsCaliberDialog, DownGunChargeDayStatistics, StatsTimeRangeFilter },
   data() {
@@ -186,19 +187,19 @@ export default {
     },
     getMerchantList() {
       getMerchant().then(res => {
-        this.merchantList = res.code == 200 ? (res.data || []) : []
+        this.merchantList = res.code === 200 ? (res.data || []) : []
       }).catch(() => { this.merchantList = [] })
     },
     getStationList() {
       getChargingStationList(0).then(res => {
-        this.chargingStationList = res.code == 200 ? (res.data || []) : []
+        this.chargingStationList = res.code === 200 ? (res.data || []) : []
       }).catch(() => { this.chargingStationList = [] })
     },
     getList() {
       this.listLoading = true
       gunChargeDayStatisticsList(this.buildQuery()).then(res => {
         this.listLoading = false
-        if (res.code == 200) {
+        if (res.code === 200) {
           this.total = res.count
           this.list = res.data || []
           this.tableKey += 1
@@ -209,7 +210,7 @@ export default {
     },
     getSummary() {
       gunChargeDayStatisticsSummary(this.buildQuery()).then(res => {
-        this.summary = res.code == 200 && res.data ? res.data : {}
+        this.summary = res.code === 200 && res.data ? res.data : {}
       }).catch(() => { this.summary = {} })
     },
     onTimeChange() {

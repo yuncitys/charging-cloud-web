@@ -22,7 +22,8 @@ import MerchantInfoPanel from './components/MerchantInfoPanel.vue'
  * 该页返回全平台商户的税号/邮箱，禁止授给商户(role_type=3)/站点(4) 角色。</p>
  */
 export default {
-  name: 'PlatformInvoiceMerchantInfo',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'platformInvoiceMerchant',
   components: { MerchantInfoPanel },
   computed: {
     allowed() {

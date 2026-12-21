@@ -598,219 +598,219 @@ export default {
 
 <style scoped>
 .cf-form {
-	padding-top: 4px;
+  padding-top: 4px;
 }
 .cf-section {
-	margin-bottom: 8px;
-	padding: 0 0 8px;
+  margin-bottom: 8px;
+  padding: 0 0 8px;
 }
 .cf-section__title {
-	margin: 6px 0 16px;
-	padding-left: 9px;
-	border-left: 3px solid #07b161;
-	font-size: 14px;
-	font-weight: 600;
-	color: #1f2d3d;
-	line-height: 1.2;
+  margin: 6px 0 16px;
+  padding-left: 9px;
+  border-left: 3px solid #07b161;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2d3d;
+  line-height: 1.2;
 }
 .cf-inline-tip {
-	margin-left: 10px;
-	color: #909399;
-	font-size: 12px;
+  margin-left: 10px;
+  color: #909399;
+  font-size: 12px;
 }
 .cf-tip {
-	margin-top: 6px;
-	color: #909399;
-	font-size: 12px;
-	line-height: 1.6;
+  margin-top: 6px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 /* 素材上传 */
 .cf-media {
-	display: flex;
-	gap: 16px;
-	width: 100%;
+  display: flex;
+  gap: 16px;
+  width: 100%;
 }
 .cf-media__box {
-	position: relative;
-	flex: 0 0 58%;
-	border-radius: 8px;
-	overflow: hidden;
-	background: #f5f7fa;
-	border: 1px dashed #dcdfe6;
-	cursor: pointer;
-	transition: border-color 0.2s;
-	align-self: flex-start;
+  position: relative;
+  flex: 0 0 58%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f5f7fa;
+  border: 1px dashed #dcdfe6;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  align-self: flex-start;
 }
 .cf-media__spacer {
-	width: 100%;
+  width: 100%;
 }
 .cf-media__box:hover {
-	border-color: #07b161;
+  border-color: #07b161;
 }
 .cf-media__box.is-empty {
-	background: #fafbfc;
+  background: #fafbfc;
 }
 .cf-media__box img,
 .cf-media__box video {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .cf-media__placeholder {
-	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	color: #a8abb2;
-	font-size: 13px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #a8abb2;
+  font-size: 13px;
 }
 .cf-media__placeholder i {
-	font-size: 26px;
+  font-size: 26px;
 }
 .cf-media__mask {
-	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	background: rgba(0, 0, 0, 0.42);
-	opacity: 0;
-	transition: opacity 0.2s;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 .cf-media__box:hover .cf-media__mask {
-	opacity: 1;
+  opacity: 1;
 }
 .cf-media__loading {
-	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: rgba(255, 255, 255, 0.72);
-	color: #07b161;
-	font-size: 24px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  color: #07b161;
+  font-size: 24px;
 }
 .cf-media__input {
-	display: none;
+  display: none;
 }
 .cf-media__side {
-	flex: 1;
-	min-width: 0;
-	font-size: 12px;
-	color: #909399;
-	line-height: 1.7;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.7;
 }
 .cf-media__side p {
-	margin: 0 0 6px;
+  margin: 0 0 6px;
 }
 .cf-media__side-title {
-	color: #606266;
-	font-size: 13px;
-	font-weight: 600;
+  color: #606266;
+  font-size: 13px;
+  font-weight: 600;
 }
 .cf-media__side-ok {
-	color: #529b2e;
+  color: #529b2e;
 }
 .cf-media__side-hint {
-	color: #a8abb2;
+  color: #a8abb2;
 }
 
 /* 展示位多选 */
 .cf-chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .cf-chip {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 7px 12px;
-	border: 1px solid #dcdfe6;
-	border-radius: 6px;
-	cursor: pointer;
-	font-size: 13px;
-	color: #606266;
-	background: #fff;
-	transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #606266;
+  background: #fff;
+  transition: all 0.2s;
 }
 .cf-chip:hover {
-	border-color: #07b161;
-	color: #07b161;
+  border-color: #07b161;
+  color: #07b161;
 }
 .cf-chip.is-active {
-	border-color: #07b161;
-	background: #f0faf5;
-	color: #07b161;
+  border-color: #07b161;
+  background: #f0faf5;
+  color: #07b161;
 }
 .cf-chip i {
-	font-size: 12px;
+  font-size: 12px;
 }
 .cf-chip__name {
-	font-weight: 500;
+  font-weight: 500;
 }
 .cf-chip__meta {
-	color: #a8abb2;
-	font-size: 12px;
+  color: #a8abb2;
+  font-size: 12px;
 }
 .cf-chip.is-active .cf-chip__meta {
-	color: #55b184;
+  color: #55b184;
 }
 
 .cf-quick {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>
 
 <style>
 /* 抽屉：内容区可滚动，底部按钮固定，与项目其它抽屉风格一致 */
 .content-form-drawer {
-	display: flex;
-	flex-direction: column;
+  display: flex;
+  flex-direction: column;
 }
 .content-form-drawer .el-drawer__body {
-	flex: 1;
-	overflow-y: auto;
-	padding: 0 20px 16px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 16px;
 }
 .content-form-drawer__body {
-	padding-top: 8px;
+  padding-top: 8px;
 }
 .content-form-drawer__footer {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 10px;
-	padding: 12px 20px;
-	border-top: 1px solid #ebeef5;
-	background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid #ebeef5;
+  background: #fff;
 }
 .content-form-drawer__footer-tip {
-	margin-right: auto;
-	color: #909399;
-	font-size: 12px;
+  margin-right: auto;
+  color: #909399;
+  font-size: 12px;
 }
 .content-form-drawer .el-form-item {
-	margin-bottom: 18px;
+  margin-bottom: 18px;
 }
 </style>

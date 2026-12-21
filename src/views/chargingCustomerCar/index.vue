@@ -166,28 +166,28 @@
           <div class="preview-tips" style="text-align: left; margin-bottom: 10px; font-weight: bold; color: #409EFF;">
             解析成功，共 {{ previewData.length }} 条数据，请确认：
           </div>
-            <el-table :data="pagedPreviewData" border size="mini" stripe>
-              <el-table-column label="车牌号码" prop="plateNumber" width="120" align="center" />
-              <el-table-column label="车辆VIN" prop="vinCode" min-width="160" align="center" />
-              <el-table-column label="用途" prop="purposeName" width="100" align="center" />
-              <el-table-column label="产权" prop="propertyRightName" width="100" align="center" />
-            </el-table>
-            
-            <div class="preview-pagination" style="margin-top: 15px; text-align: right;">
-              <el-pagination
-                small
-                layout="prev, pager, next"
-                :current-page.sync="importQuery.page"
-                :page-size="importQuery.limit"
-                :total="previewData.length"
-              />
-            </div>
+          <el-table :data="pagedPreviewData" border size="mini" stripe>
+            <el-table-column label="车牌号码" prop="plateNumber" width="120" align="center" />
+            <el-table-column label="车辆VIN" prop="vinCode" min-width="160" align="center" />
+            <el-table-column label="用途" prop="purposeName" width="100" align="center" />
+            <el-table-column label="产权" prop="propertyRightName" width="100" align="center" />
+          </el-table>
 
-            <div style="margin-top: 30px; text-align: right;">
-              <el-button @click="resetImport">重新上传</el-button>
-              <el-button type="primary" :loading="batchSaving" @click="confirmImport">确定导入</el-button>
-            </div>
+          <div class="preview-pagination" style="margin-top: 15px; text-align: right;">
+            <el-pagination
+              small
+              layout="prev, pager, next"
+              :current-page.sync="importQuery.page"
+              :page-size="importQuery.limit"
+              :total="previewData.length"
+            />
           </div>
+
+          <div style="margin-top: 30px; text-align: right;">
+            <el-button @click="resetImport">重新上传</el-button>
+            <el-button type="primary" :loading="batchSaving" @click="confirmImport">确定导入</el-button>
+          </div>
+        </div>
       </div>
     </el-drawer>
 
@@ -216,6 +216,11 @@ export default {
   name: 'ChargingCustomerCar',
   components: {
     downloadProgress
+  },
+  filters: {
+    formatDate(v) {
+      return v ? parseTime(v) : ''
+    }
   },
   data() {
     return {
@@ -248,7 +253,7 @@ export default {
         plateNumber: '',
         vinCode: '',
         driverLicencePage: '',
-        carType: '2',//车辆类型：1-C端、2-机构、3-内部
+        carType: '2', // 车辆类型：1-C端、2-机构、3-内部
         purpose: '1',
         propertyRight: '1',
         isDefault: 0,
@@ -295,11 +300,6 @@ export default {
       if (this.drawerMode === 'edit') return this.hasPerm(':charging:customer:car:edit')
       if (this.drawerMode === 'create') return this.hasPerm(':charging:customer:car:add')
       return false
-    }
-  },
-  filters: {
-    formatDate(v) {
-      return v ? parseTime(v) : ''
     }
   },
   created() {
@@ -393,7 +393,7 @@ export default {
         plateNumber: '',
         vinCode: '',
         driverLicencePage: '',
-        carType: '2',//车辆类型：1-C端、2-机构、3-内部
+        carType: '2', // 车辆类型：1-C端、2-机构、3-内部
         purpose: '1',
         propertyRight: '1',
         isDefault: 0,

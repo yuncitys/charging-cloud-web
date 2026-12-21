@@ -43,6 +43,7 @@
 import ThemePicker from '@/components/ThemePicker'
 
 export default {
+  name: 'LayoutSettings',
   components: { ThemePicker },
   data() {
     return {}

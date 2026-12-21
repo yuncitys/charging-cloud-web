@@ -165,7 +165,7 @@
 
         <div v-if="selectedTemplateId" v-loading="templateDetailLoading" class="station-pricing-schedule__template-preview">
           <div class="station-pricing-schedule__template-title">计费模板详情</div>
-          <div class="price-item" v-for="(item, index) in previewData.priceTier" :key="'tier_' + index">
+          <div v-for="(item, index) in previewData.priceTier" :key="'tier_' + index" class="price-item">
             <el-input disabled :value="item.periodTypeName" class="price-item__period-tag" />
             <el-input class="price-input" size="medium" type="number" :value="item.powerPrice" disabled>
               <template slot="prepend">电费</template>
@@ -260,7 +260,7 @@
 
         <div v-loading="detailTemplateLoading" class="station-pricing-schedule__template-preview">
           <div class="station-pricing-schedule__section-title">规则模板详情</div>
-          <div class="price-item" v-for="(item, index) in detailPreviewData.priceTier" :key="'detail_tier_' + index">
+          <div v-for="(item, index) in detailPreviewData.priceTier" :key="'detail_tier_' + index" class="price-item">
             <div class="station-pricing-schedule__detail-value">{{ item.periodTypeName }}</div>
             <div class="station-pricing-schedule__detail-value">电费：{{ item.powerPrice }} 元/度</div>
             <div class="station-pricing-schedule__detail-value">服务费：{{ item.serviceFee }} 元/度</div>
@@ -384,7 +384,8 @@ function buildEmptyPreviewData() {
 }
 
 export default {
-  name: 'StationPricingScheduleList',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationPricingScheduleList',
   components: {
     SelectTime
   },

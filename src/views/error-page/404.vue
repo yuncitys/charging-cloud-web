@@ -20,19 +20,19 @@
 <script>
 
 export default {
-  name: 'Page404',
+  name: 'ErrorPage404',
   computed: {
     message() {
       return '站长说不能进入这个页面	...'
     }
   },
   methods: {
-  	BackHome() {
-  		this.$router.push({
-			path:'/'
-		})
-  	}
-  },
+    BackHome() {
+      this.$router.push({
+        path: '/'
+      })
+    }
+  }
 }
 </script>
 

@@ -1,126 +1,129 @@
 <template>
-	<div style="display: inline-block;"	>
-		<el-button type="primary" @click="onShowInfo" size='mini' >
+  <div style="display: inline-block;">
+    <el-button type="primary" size="mini" @click="onShowInfo">
       详情
-		</el-button>
-		<el-dialog :visible.sync="showInfo" title="物联卡详情" @close="showInfo = false" :append-to-body="true">
-			<div style="display: flex;">
-				<el-row>
-					<el-col :xs="24"  :lg="12">
-						<div>
-							<el-form ref="cardInfo" :model="cardInfo" label-position="left" label-width="100px"
-								style="width: 300px; margin-left:50px;">
-								<el-form-item :label="'卡状态：'" prop="cardStatus">
-								<el-tag>{{ $dict.formatIotCardStatus(cardInfo.cardStatus) }}</el-tag>
-								</el-form-item>
-								<el-form-item :label="'卡 ICCID 号'" prop="iccid">
-									<el-input v-model="cardInfo.iccid" disabled=""></el-input>
-								</el-form-item>
-								<el-form-item :label="'卡 IMSI 号'" prop="imsi">
-									<el-input v-model="cardInfo.imsi" disabled="">
-									</el-input>
-								</el-form-item>
-								<el-form-item :label="'卡 msisdn'" prop="msisdn">
-									<el-input v-model="cardInfo.msisdn" disabled="">
-									</el-input>
-								</el-form-item>
-								<el-form-item :label="'套餐可用流量'" prop="packageCanUsage">
-									<el-input v-model="cardInfo.packageCanUsage" disabled="">
-										<template slot="append">M</template>
-									</el-input>
-								</el-form-item>
-								<el-form-item :label="'套餐已用流量'" prop="packageHasUsage">
-									<el-input v-model="cardInfo.packageHasUsage" disabled="">
-										<template slot="append">M</template>
-									</el-input>
-								</el-form-item>
-								<el-form-item :label="'剩余周期'" prop="leftPeriod">
-									<el-input v-model="cardInfo.leftPeriod" disabled="">
-									</el-input>
-								</el-form-item>
-							</el-form>
-						</div>
-					</el-col>
-					<el-col :xs="24"  :lg="12">
-						<div class="left10">
-							<el-form ref="cardInfo" :model="cardInfo" label-position="left" label-width="100px"
-								style="width: 300px; margin-left:50px;">
-							<el-form-item :label="'计费时间'" prop="cardFeeTime">
-								<el-input v-model="cardInfo.cardFeeTime" disabled="">
-								</el-input>
-							</el-form-item>
-							<el-form-item :label="'到期时间'" prop="cardEndTime">
-								<el-input v-model="cardInfo.cardEndTime" disabled="">
-								</el-input>
-							</el-form-item>
-							<el-form-item :label="'本期开始时间'" prop="periodStartTime">
-								<el-input v-model="cardInfo.periodStartTime" disabled="">
-								</el-input>
-							</el-form-item>
-							<el-form-item :label="'本期结束时间'" prop="periodEndTime">
-								<el-input v-model="cardInfo.periodEndTime" disabled="">
-								</el-input>
-							</el-form-item>
-							</el-form>
-						</div>
-					</el-col>
-				</el-row>
-			</div>
-		</el-dialog>
-	</div>
+    </el-button>
+    <el-dialog :visible.sync="showInfo" title="物联卡详情" :append-to-body="true" @close="showInfo = false">
+      <div style="display: flex;">
+        <el-row>
+          <el-col :xs="24" :lg="12">
+            <div>
+              <el-form
+                ref="cardInfo"
+                :model="cardInfo"
+                label-position="left"
+                label-width="100px"
+                style="width: 300px; margin-left:50px;"
+              >
+                <el-form-item :label="'卡状态：'" prop="cardStatus">
+                  <el-tag>{{ $dict.formatIotCardStatus(cardInfo.cardStatus) }}</el-tag>
+                </el-form-item>
+                <el-form-item :label="'卡 ICCID 号'" prop="iccid">
+                  <el-input v-model="cardInfo.iccid" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'卡 IMSI 号'" prop="imsi">
+                  <el-input v-model="cardInfo.imsi" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'卡 msisdn'" prop="msisdn">
+                  <el-input v-model="cardInfo.msisdn" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'套餐可用流量'" prop="packageCanUsage">
+                  <el-input v-model="cardInfo.packageCanUsage" disabled="">
+                    <template slot="append">M</template>
+                  </el-input>
+                </el-form-item>
+                <el-form-item :label="'套餐已用流量'" prop="packageHasUsage">
+                  <el-input v-model="cardInfo.packageHasUsage" disabled="">
+                    <template slot="append">M</template>
+                  </el-input>
+                </el-form-item>
+                <el-form-item :label="'剩余周期'" prop="leftPeriod">
+                  <el-input v-model="cardInfo.leftPeriod" disabled="" />
+                </el-form-item>
+              </el-form>
+            </div>
+          </el-col>
+          <el-col :xs="24" :lg="12">
+            <div class="left10">
+              <el-form
+                ref="cardInfo"
+                :model="cardInfo"
+                label-position="left"
+                label-width="100px"
+                style="width: 300px; margin-left:50px;"
+              >
+                <el-form-item :label="'计费时间'" prop="cardFeeTime">
+                  <el-input v-model="cardInfo.cardFeeTime" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'到期时间'" prop="cardEndTime">
+                  <el-input v-model="cardInfo.cardEndTime" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'本期开始时间'" prop="periodStartTime">
+                  <el-input v-model="cardInfo.periodStartTime" disabled="" />
+                </el-form-item>
+                <el-form-item :label="'本期结束时间'" prop="periodEndTime">
+                  <el-input v-model="cardInfo.periodEndTime" disabled="" />
+                </el-form-item>
+              </el-form>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+    </el-dialog>
+  </div>
 </template>
 
 <script>
-	import {
-		info
-	} from '@/api/iotCard/iotCard.js'
-	export default {
-		props: {
-			row_data: {
-				type: Object,
-				default: function() {
-					return null
-				}
-			}
-		},
-		data() {
-			return {
-				showInfo: false,
-				cardInfo: {},
-			}
-		},
-		mounted() {
+import {
+  info
+} from '@/api/iotCard/iotCard.js'
+export default {
+  props: {
+    row_data: {
+      type: Object,
+      default: function() {
+        return null
+      }
+    }
+  },
+  data() {
+    return {
+      showInfo: false,
+      cardInfo: {}
+    }
+  },
+  mounted() {
 
-		},
-		methods: {
-			onShowInfo(){
-				this.$dict.getSelector('iot_card_status')
-        		this.getInfo()
-			},
-			//获取卡详情
-			getInfo(){
-				const identify = this.row_data.msisdn
-				if (identify === '' || identify === undefined){
-					this.$message.error('msisdn不能为空');
-					return;
-				}
-				let data = {
-					identify: identify
-				}
-				info(data).then(res => {
-					if (res.code == 200) {
-						let cardInfo= res.data
-						this.cardInfo = cardInfo
-						this.showInfo = true
-					} else {
-						this.showInfo = false
-						this.$message.error(res.msg)
-					}
-				})
-			}
-		},
-		created() {
+  },
+  created() {
 
-		},
-	}
+  },
+  methods: {
+    onShowInfo() {
+      this.$dict.getSelector('iot_card_status')
+      this.getInfo()
+    },
+    // 获取卡详情
+    getInfo() {
+      const identify = this.row_data.msisdn
+      if (identify === '' || identify === undefined) {
+        this.$message.error('msisdn不能为空')
+        return
+      }
+      const data = {
+        identify: identify
+      }
+      info(data).then(res => {
+        if (res.code === 200) {
+          const cardInfo = res.data
+          this.cardInfo = cardInfo
+          this.showInfo = true
+        } else {
+          this.showInfo = false
+          this.$message.error(res.msg)
+        }
+      })
+    }
+  }
+}
 </script>

@@ -5,6 +5,6 @@ const codeUrl = base.VUE_APP_DOWNLOAD ? `${base.VUE_APP_DOWNLOAD}/weixin/minipro
 // 服务接口网关
 const APIURl = base.VUE_BASE_API || 'http://127.0.0.1:8868'
 export default {
-	codeUrl,
+  codeUrl,
   APIURl
 }

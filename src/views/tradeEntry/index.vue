@@ -40,15 +40,15 @@
     </div>
 
     <el-table
-      v-loading="listLoading"
+      id="tableBox"
       :key="tableKey"
+      v-loading="listLoading"
       :data="list"
       element-loading-text="拼命加载中......"
       fit
       highlight-current-row
       style="width: 100%;"
       align="center"
-      id="tableBox"
     >
       <el-table-column label="ID" prop="id" align="center" width="80">
         <template slot-scope="{row}">
@@ -310,10 +310,10 @@ export default {
       this.$router.push('/tradeEntry/detail/' + row.id)
     },
     hasMoreActions(row) {
-      return (this.canAuditEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:audit'))
-        || (this.canSubmitEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:submit'))
-        || (this.canEditEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:edit'))
-        || this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:cancel')
+      return (this.canAuditEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:audit')) ||
+        (this.canSubmitEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:submit')) ||
+        (this.canEditEntry(row) && this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:edit')) ||
+        this.btnAuthen.permsVerifAuthention(':payment:tradeMerchant:cancel')
     },
     handleMoreCommand(command, row) {
       switch (command) {
@@ -367,10 +367,10 @@ export default {
         this.$confirm(
           isLocal ? '确认通过该进件资料的平台审核？通过后将自动生成商户号并生效。' : '确认通过该进件资料的平台审核？通过后方可提交至支付渠道。',
           '平台审核', {
-          confirmButtonText: '审核通过',
-          cancelButtonText: '取消',
-          type: 'success'
-        }).then(() => {
+            confirmButtonText: '审核通过',
+            cancelButtonText: '取消',
+            type: 'success'
+          }).then(() => {
           this.$set(row, '_auditing', true)
           auditTradeEntry(row.id, { approved: true }).then(res => {
             this.$set(row, '_auditing', false)

@@ -82,8 +82,7 @@ function dayStr(offset) {
 }
 
 export default {
-  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致
-  name: 'chargingFleetHitLog',
+  name: 'ChargingFleetHitLog',
   data() {
     return {
       dateRange: [dayStr(-6), dayStr(0)],

@@ -6,7 +6,7 @@ const Link = Quill.import('formats/link')
 const ATTRIBUTES = ['height', 'width']
 
 class Video extends BlockEmbed {
-  static create (value) {
+  static create(value) {
     const node = super.create(value)
     // 添加video标签所需的属性
     node.setAttribute('controls', 'controls')
@@ -14,7 +14,7 @@ class Video extends BlockEmbed {
     node.setAttribute('src', this.sanitize(value))
     return node
   }
-  static formats (domNode) {
+  static formats(domNode) {
     return ATTRIBUTES.reduce((formats, attribute) => {
       if (domNode.hasAttribute(attribute)) {
         formats[attribute] = domNode.getAttribute(attribute)
@@ -23,15 +23,15 @@ class Video extends BlockEmbed {
     }, {})
   }
 
-  static sanitize (url) {
-    return Link.sanitize(url) // eslint-disable-line import/no-named-as-default-member
+  static sanitize(url) {
+    return Link.sanitize(url)
   }
 
-  static value (domNode) {
+  static value(domNode) {
     return domNode.getAttribute('src')
   }
 
-  format (name, value) {
+  format(name, value) {
     if (ATTRIBUTES.indexOf(name) > -1) {
       if (value) {
         this.domNode.setAttribute(name, value)
@@ -42,12 +42,12 @@ class Video extends BlockEmbed {
       super.format(name, value)
     }
   }
-  html () {
+  html() {
     const { video } = this.value()
     return `<a href="${video}">${video}</a>`
   }
 }
-Video.blotName = 'video' //不用iframe，直接替换掉原来，如果需要也可以保留原来的，这里用个新的blot
+Video.blotName = 'video' // 不用iframe，直接替换掉原来，如果需要也可以保留原来的，这里用个新的blot
 Video.className = 'ql-video'
 Video.tagName = 'video' // 用video标签替换iframe
 export default Video

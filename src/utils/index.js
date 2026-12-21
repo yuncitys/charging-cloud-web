@@ -3,8 +3,8 @@
  */
 // 判断是否为移动端
 export function isMobile() {
-  let flag = navigator.userAgent.match(/(phone|pad|pod|iPhone|iPod|ios|iPad|Android|Mobile|BlackBerry|IEMobile|MQQBrowser|JUC|Fennec|wOSBrowser|BrowserNG|WebOS|Symbian|Windows Phone)/i)
-  return flag;
+  const flag = navigator.userAgent.match(/(phone|pad|pod|iPhone|iPod|ios|iPad|Android|Mobile|BlackBerry|IEMobile|MQQBrowser|JUC|Fennec|wOSBrowser|BrowserNG|WebOS|Symbian|Windows Phone)/i)
+  return flag
 }
 
 /*
@@ -68,7 +68,7 @@ export function parseTime(time, cFormat) {
   return time_str
 }
 
-//获取当前时间
+// 获取当前时间
 export function getNowTime() {
   var date = new Date()
   var y = date.getFullYear()
@@ -80,65 +80,63 @@ export function getNowTime() {
   return `${y}${m}${d}${hh}${mm}${ss}`
 }
 
-//获取两个时间差
+// 获取两个时间差
 export function numTime(end_time, now_time, str) {
-  if (end_time === undefined || end_time === ''){
-    return false;
+  if (end_time === undefined || end_time === '') {
+    return false
   }
-  if (now_time === undefined || now_time === ''){
-    return false;
+  if (now_time === undefined || now_time === '') {
+    return false
   }
   // direct_time格式为yyyy-mm-dd hh:mm:ss 指定时间
-  var now_time = Date.parse(new Date(now_time)); //指定时间的时间戳
-  var end_time = Date.parse(new Date(end_time)); //指定时间的时间戳
+  now_time = Date.parse(new Date(now_time)) // 指定时间的时间戳
+  end_time = Date.parse(new Date(end_time)) // 指定时间的时间戳
   // console.log(now_time,end_time)
   if (end_time < now_time) {
     //  截止时间已过
     return false
   } else {
-    //计算相差天数
-    var time_dis = end_time - now_time;
-    var days = Math.floor(time_dis / (24 * 3600 * 1000));
-    //计算出小时数
-    var leave1 = time_dis % (24 * 3600 * 1000); //计算天数后剩余的毫秒数
-    var hours = Math.floor(leave1 / (3600 * 1000));
-    //计算相差分钟数
-    var leave2 = leave1 % (3600 * 1000); //计算小时数后剩余的毫秒数
-    var minutes = Math.floor(leave2 / (60 * 1000));
-    //计算相差秒数
-    var leave3 = leave2 % (60 * 1000); //计算小时数后剩余的毫秒数
-    var second = leave3 / 1000;
+    // 计算相差天数
+    var time_dis = end_time - now_time
+    var days = Math.floor(time_dis / (24 * 3600 * 1000))
+    // 计算出小时数
+    var leave1 = time_dis % (24 * 3600 * 1000) // 计算天数后剩余的毫秒数
+    var hours = Math.floor(leave1 / (3600 * 1000))
+    // 计算相差分钟数
+    var leave2 = leave1 % (3600 * 1000) // 计算小时数后剩余的毫秒数
+    var minutes = Math.floor(leave2 / (60 * 1000))
+    // 计算相差秒数
+    var leave3 = leave2 % (60 * 1000) // 计算小时数后剩余的毫秒数
+    var second = leave3 / 1000
     // return days+"天"+hours+"小时"+minutes+"分"+second+"秒";
     hours = hours + ''
     minutes = minutes + ''
     second = second + ''
-    hours = hours.padStart(2, "0")
-    minutes = minutes.padStart(2, "0")
-    second = second.padStart(2, "0")
-    if (str == 0) {
-      let minutess = parseInt(days) * 60 * 60 + parseInt(hours * 60) + parseInt(minutes)
+    hours = hours.padStart(2, '0')
+    minutes = minutes.padStart(2, '0')
+    second = second.padStart(2, '0')
+    if (str === 0) {
+      const minutess = parseInt(days) * 60 * 60 + parseInt(hours * 60) + parseInt(minutes)
       // return hours +'小时'+minutes+ "分钟";
-      return minutess + "分钟";
+      return minutess + '分钟'
     } else {
-      let hourss = parseInt(days) * 24 + parseInt(hours)
-      return hourss + ":" + minutes + ":" + second;
+      const hourss = parseInt(days) * 24 + parseInt(hours)
+      return hourss + ':' + minutes + ':' + second
     }
   }
 }
 
-//秒转时分秒
+// 秒转时分秒
 export function formatSeconds(value) {
   value = value > 0 ? value : 0
-  let result = parseInt(value)
-  let h = Math.floor(result / 3600) < 10 ? '0' + Math.floor(result / 3600) : Math.floor(result / 3600);
-  let m = Math.floor((result / 60 % 60)) < 10 ? '0' + Math.floor((result / 60 % 60)) : Math.floor((result / 60 % 60));
-  let s = Math.floor((result % 60)) < 10 ? '0' + Math.floor((result % 60)) : Math.floor((result % 60));
-
-  let res = '';
-  res += `${h}小时`;
-  res += `${m}分钟`;
+  const result = parseInt(value)
+  const h = Math.floor(result / 3600) < 10 ? '0' + Math.floor(result / 3600) : Math.floor(result / 3600)
+  const m = Math.floor((result / 60 % 60)) < 10 ? '0' + Math.floor((result / 60 % 60)) : Math.floor((result / 60 % 60))
+  let res = ''
+  res += `${h}小时`
+  res += `${m}分钟`
   // res += `${s}秒`;
-  return res;
+  return res
 }
 
 /**
@@ -344,7 +342,7 @@ export function getTime(type) {
 export function debounce(func, wait, immediate) {
   let timeout, args, context, timestamp, result
 
-  const later = function () {
+  const later = function() {
     // 据上一次触发时间间隔
     const last = +new Date() - timestamp
 
@@ -361,7 +359,7 @@ export function debounce(func, wait, immediate) {
     }
   }
 
-  return function (...args) {
+  return function(...args) {
     context = this
     timestamp = +new Date()
     const callNow = immediate && !timeout
@@ -451,38 +449,38 @@ export function removeClass(ele, cls) {
  * threshold = 右侧操作区实际宽度(~290px) + "更多"按钮宽度(~80px) ≈ 370px
  */
 export function disassembleArr(arr, topOffsetWidth) {
-  const RIGHT_RESERVE = 370   // 右侧区域预留宽度
-  let lists = [];
-  let index = 0;
-  let width = 0;
-  let list = arr.map((item) => {
-    let len = item.title.length;
+  const RIGHT_RESERVE = 370 // 右侧区域预留宽度
+  let lists = []
+  let index = 0
+  let width = 0
+  const list = arr.map((item) => {
+    const len = item.title.length
     return 94 + ((len - 2) * 14)
-  });
+  })
   for (let i = 0; i < list.length; i++) {
-    width += list[i];
+    width += list[i]
     if ((width + RIGHT_RESERVE) > Number(topOffsetWidth)) {
-      index = i;
-      break;
+      index = i
+      break
     }
-  };
-  if(index === 0){
+  }
+  if (index === 0) {
     index = list.length
   }
-  lists = splitArray(arr, index);
-  return lists;
+  lists = splitArray(arr, index)
+  return lists
 }
 
 function splitArray(arr, idx) {
-  let match = [];
-  let unmatch = [];
+  const match = []
+  const unmatch = []
   arr.forEach((item, index) => {
     if (index < idx) {
-      match.push(item);
+      match.push(item)
     } else {
-      unmatch.push(item);
+      unmatch.push(item)
     }
-  });
+  })
 
-  return [match, unmatch];
+  return [match, unmatch]
 }

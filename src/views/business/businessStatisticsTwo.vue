@@ -7,14 +7,21 @@
         :end.sync="listQuery.endTime"
         @change="onTimeChange"
       />
-      <el-select style="width: 200px;margin-right: 20px ;" class="filter-item" v-model="listQuery.merchantId" filterable clearable @change="handleFilter()"
-        placeholder="请选择商户">
-          <el-option
-            v-for="item in merchantList"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id">
-          </el-option>
+      <el-select
+        v-model="listQuery.merchantId"
+        style="width: 200px;margin-right: 20px ;"
+        class="filter-item"
+        filterable
+        clearable
+        placeholder="请选择商户"
+        @change="handleFilter()"
+      >
+        <el-option
+          v-for="item in merchantList"
+          :key="item.id"
+          :label="item.name"
+          :value="item.id"
+        />
       </el-select>
       <!-- <el-select style="width: 200px;margin-right: 20px ;" class="filter-item" v-model="listQuery.chargingStationIds" multiple filterable clearable
         placeholder="请选择充电站">
@@ -25,12 +32,12 @@
             :value="item.id">
           </el-option>
       </el-select> -->
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleFilter" icon="el-icon-search">
+      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
         查询
       </el-button>
 
       <div class="report-header">
-          <div class="title-section">
+        <div class="title-section">
           <span class="title">充电趋势</span>
           <StatsCaliberDialog :intro="caliber.intro" :fields="caliber.fields" />
         </div>
@@ -78,7 +85,7 @@
         </div>
       </div>
       <el-row class="borRadduis10" style="background:#fff;padding:16px 16px 0;margin-bottom:32px;">
-        <charging-trend-line-chart :chart-data="lineChartData"></charging-trend-line-chart>
+        <charging-trend-line-chart :chart-data="lineChartData" />
       </el-row>
 
       <div class="report-header">
@@ -87,14 +94,23 @@
         </div>
         <!-- 靠右的导出按钮 -->
         <!-- <el-button type="primary" icon="el-icon-download" class="export-button">导出</el-button> -->
-        <DownChargingTrendStatistics :queryData="listQuery" />
+        <DownChargingTrendStatistics :query-data="listQuery" />
       </div>
 
-      <el-table v-loading="listLoading" :key="tableKey" :data="chargingTrendList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{scope.$index+(page - 1) * limit + 1}} </span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox"
+        :key="tableKey"
+        v-loading="listLoading"
+        :data="chargingTrendList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="时间" prop="datetime" align="center" min-width="110" :show-overflow-tooltip="isPc" />
         </el-table-column>
@@ -122,111 +138,113 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="listQuery.page" :page-sizes="[10,20,30, 50]" :page-size="listQuery.limit"
-      		:total="total" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <el-pagination
+          :current-page="listQuery.page"
+          :page-sizes="[10,20,30, 50]"
+          :page-size="listQuery.limit"
+          :total="total"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script>
-  import ChargingTrendLineChart from './components/ChargingTrendLineChart'
-  import DownChargingTrendStatistics from './components/DownChargingTrendStatistics'
-  import StatsCaliberDialog from './components/StatsCaliberDialog.vue'
-  import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
-  import { caliberForPage } from './statsCaliberCopy.js'
-  import './styles/statsNestedTable.css'
-  import {
-    chargingTrend,
-    chargingTrendList,
-    chargingTrendSummary
-  } from '@/api/business/businessStatistics.js'
-  import { getMerchant } from '@/api/merchant/merchant.js'
-  import {
-    getChargingStationList
-  } from '@/api/netWorkDot/netWorkDotList.js'
+import ChargingTrendLineChart from './components/ChargingTrendLineChart'
+import DownChargingTrendStatistics from './components/DownChargingTrendStatistics'
+import StatsCaliberDialog from './components/StatsCaliberDialog.vue'
+import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
+import { caliberForPage } from './statsCaliberCopy.js'
+import './styles/statsNestedTable.css'
+import {
+  chargingTrend,
+  chargingTrendList,
+  chargingTrendSummary
+} from '@/api/business/businessStatistics.js'
+import { getMerchant } from '@/api/merchant/merchant.js'
+import {
+  getChargingStationList
+} from '@/api/netWorkDot/netWorkDotList.js'
 
-  export default {
-    name: 'chargingTrendStatistics',
-    components: {
-      ChargingTrendLineChart,
-      DownChargingTrendStatistics,
-      StatsCaliberDialog,
-      StatsTimeRangeFilter
-    },
-    data() {
-      const range = defaultRangeForTimeType(3)
-      return {
-        caliber: caliberForPage('charge'),
-        lineChartData: {
-          totalPower: [],
-          orderCount: [],
-          datetime: [],
-          actualPrice: [],
-          realityPayMoney: [],
-          electricityPrice: [],
-          servicePrice: []
-        },
-        summaryTotal: {
-          actualPrice: 0,
-          realityPayMoney: 0,
-          electricityPrice: 0,
-          servicePrice: 0,
-          totalPower: 0,
-          totalChargeNumber: 0,
-          totalChargeDurations: 0,
-          merchantReceiptTotal: 0
-        },
+export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'businessStatisticsTwo',
+  components: {
+    ChargingTrendLineChart,
+    DownChargingTrendStatistics,
+    StatsCaliberDialog,
+    StatsTimeRangeFilter
+  },
+  data() {
+    const range = defaultRangeForTimeType(3)
+    return {
+      caliber: caliberForPage('charge'),
+      lineChartData: {
+        totalPower: [],
+        orderCount: [],
+        datetime: [],
+        actualPrice: [],
+        realityPayMoney: [],
+        electricityPrice: [],
+        servicePrice: []
+      },
+      summaryTotal: {
+        actualPrice: 0,
+        realityPayMoney: 0,
+        electricityPrice: 0,
+        servicePrice: 0,
+        totalPower: 0,
+        totalChargeNumber: 0,
+        totalChargeDurations: 0,
+        merchantReceiptTotal: 0
+      },
+      page: 1,
+      limit: 10,
+      total: 10,
+      tableKey: 0,
+      listLoading: false,
+      chargingTrendList: [],
+      listQuery: {
+        timeType: 3,
+        startTime: range[0],
+        endTime: range[1],
+        merchantId: '',
+        chargingStationIds: '',
         page: 1,
-        limit: 10,
-        total: 10,
-        tableKey: 0,
-        listLoading: false,
-        chargingTrendList: [],
-        listQuery: {
-        	timeType: 3,
-        	startTime: range[0],
-        	endTime: range[1],
-        	merchantId: '',
-        	chargingStationIds: '',
-        	page: 1,
-        	limit: 10,
-        },
-        merchantList: [],
-        chargingStationList: [],
-      }
-    },
-    methods: {
-      getChargingTrendSummary() {
-        const listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingTrendSummary(listQuery).then(res => {
-          if (res.code == 200 && res.data) {
-            this.summaryTotal = {
-              actualPrice: Number(res.data.actualPrice) || 0,
-              realityPayMoney: Number(res.data.realityPayMoney) || 0,
-              electricityPrice: Number(res.data.electricityPrice) || 0,
-              servicePrice: Number(res.data.servicePrice) || 0,
-              totalPower: Number(res.data.totalPower) || 0,
-              totalChargeNumber: Number(res.data.totalChargeNumber) || 0,
-              totalChargeDurations: Number(res.data.totalChargeDurations) || 0,
-              merchantReceiptTotal: Number(res.data.merchantReceiptTotal) || 0
-            }
-          } else {
-            this.$message.error(res.msg || '合计统计失败')
-            this.summaryTotal = {
-              actualPrice: 0,
-              realityPayMoney: 0,
-              electricityPrice: 0,
-              servicePrice: 0,
-              totalPower: 0,
-              totalChargeNumber: 0,
-              totalChargeDurations: 0,
-              merchantReceiptTotal: 0
-            }
+        limit: 10
+      },
+      merchantList: [],
+      chargingStationList: []
+    }
+  },
+  created() {
+    this.getMerchantList()
+    this.getChargingStationList()
+    this.getChargingTrend()
+    this.getChargingTrendList()
+    this.getChargingTrendSummary()
+  },
+  methods: {
+    getChargingTrendSummary() {
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingTrendSummary(listQuery).then(res => {
+        if (res.code === 200 && res.data) {
+          this.summaryTotal = {
+            actualPrice: Number(res.data.actualPrice) || 0,
+            realityPayMoney: Number(res.data.realityPayMoney) || 0,
+            electricityPrice: Number(res.data.electricityPrice) || 0,
+            servicePrice: Number(res.data.servicePrice) || 0,
+            totalPower: Number(res.data.totalPower) || 0,
+            totalChargeNumber: Number(res.data.totalChargeNumber) || 0,
+            totalChargeDurations: Number(res.data.totalChargeDurations) || 0,
+            merchantReceiptTotal: Number(res.data.merchantReceiptTotal) || 0
           }
-        }).catch(() => {
-          this.$message.error('合计统计失败')
+        } else {
+          this.$message.error(res.msg || '合计统计失败')
           this.summaryTotal = {
             actualPrice: 0,
             realityPayMoney: 0,
@@ -237,132 +255,137 @@
             totalChargeDurations: 0,
             merchantReceiptTotal: 0
           }
-        })
-      },
-      /**
+        }
+      }).catch(() => {
+        this.$message.error('合计统计失败')
+        this.summaryTotal = {
+          actualPrice: 0,
+          realityPayMoney: 0,
+          electricityPrice: 0,
+          servicePrice: 0,
+          totalPower: 0,
+          totalChargeNumber: 0,
+          totalChargeDurations: 0,
+          merchantReceiptTotal: 0
+        }
+      })
+    },
+    /**
        * 金额格式化，保留两位小数并添加千分位分隔
        * @param {number|string} value 原始数值
        * @returns {string}
        */
-      formatMoney(value) {
-        return this.formatNumber(value, 2)
-      },
-      /**
+    formatMoney(value) {
+      return this.formatNumber(value, 2)
+    },
+    /**
        * 通用数字格式化，可控制小数位并添加千分位分隔
        * @param {number|string} value 原始数值
        * @param {number} fractionDigits 小数位，默认 0
        * @returns {string}
        */
-      formatNumber(value, fractionDigits = 0) {
-        if (value === null || value === undefined || value === '') return '-'
-        const num = Number(value)
-        if (Number.isNaN(num)) return value
-        const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
-        const parts = fixed.split('.')
-        const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-        return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
-      },
-      onTimeChange() {
-        this.handleFilter()
-      },
-      getMerchantList() {
-        getMerchant().then(res => {
-          if (res.code == 200) {
-            this.merchantList = res.data || []
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.merchantList = []
-        })
-      },
-      getChargingStationList() {
-      	getChargingStationList(0).then(res => {
-      		if (res.code == 200) {
-      			this.chargingStationList = res.data;
-      		} else {
-      			this.$message.error(res.msg)
-      		}
-      	})
-      },
-      getChargingTrend() {
-        let listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingTrend(listQuery).then(res => {
-          if (res.code == 200) {
-            //曲线
-            let chargingTrendStatistics = res.data;
-            console.log("chargingTrendStatistics：",chargingTrendStatistics)
-            let lineChartData = {
-              totalPower: [],
-              orderCount: [],
-              datetime: [],
-              actualPrice: [],
-              realityPayMoney: [],
-              electricityPrice: [],
-              servicePrice: []
-            }
-            if (chargingTrendStatistics.length != 0) {
-              chargingTrendStatistics.forEach((item, index) => {
-                lineChartData.totalPower.push(item.totalPower)
-                lineChartData.orderCount.push(item.totalChargeNumber)
-                lineChartData.datetime.push(item.datetime)
-                const receivable = item.orderTotalAmount != null ? item.orderTotalAmount : 0
-                const received = item.userActualPayTotal != null ? item.userActualPayTotal : 0
-                const elec = item.electricityFee != null ? item.electricityFee : (item.electricityPrice != null ? item.electricityPrice : 0)
-                const svc = item.serviceFee != null ? item.serviceFee : (item.servicePrice != null ? item.servicePrice : 0)
-                lineChartData.actualPrice.push(receivable)
-                lineChartData.realityPayMoney.push(received)
-                lineChartData.electricityPrice.push(elec)
-                lineChartData.servicePrice.push(svc)
-              })
-            }
-            this.lineChartData = lineChartData
-
-            this.$forceUpdate()
-          }
-        })
-      },
-      getChargingTrendList() {
-        this.listLoading = true
-        let listQuery = JSON.parse(JSON.stringify(this.listQuery))
-        chargingTrendList(listQuery).then(res => {
-          this.listLoading = false
-          if (res.code == 200) {
-            this.total = res.count
-            this.chargingTrendList = res.data
-            this.tableKey += 1
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.listLoading = false
-        })
-      },
-      handleFilter() {
-      	this.listQuery.page = 1
-        this.listQuery.limit = 10
-      	this.getChargingTrend()
-        this.getChargingTrendList()
-        this.getChargingTrendSummary()
-      },
-      handleSizeChange(val) {
-      	this.listQuery.limit = val
-      	this.getChargingTrendList()
-      },
-      handleCurrentChange(val) {
-      	this.listQuery.page = val
-      	this.getChargingTrendList()
-      },
+    formatNumber(value, fractionDigits = 0) {
+      if (value === null || value === undefined || value === '') return '-'
+      const num = Number(value)
+      if (Number.isNaN(num)) return value
+      const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
+      const parts = fixed.split('.')
+      const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
     },
-    created() {
-      this.getMerchantList()
-      this.getChargingStationList()
+    onTimeChange() {
+      this.handleFilter()
+    },
+    getMerchantList() {
+      getMerchant().then(res => {
+        if (res.code === 200) {
+          this.merchantList = res.data || []
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.merchantList = []
+      })
+    },
+    getChargingStationList() {
+      getChargingStationList(0).then(res => {
+        if (res.code === 200) {
+          this.chargingStationList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    getChargingTrend() {
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingTrend(listQuery).then(res => {
+        if (res.code === 200) {
+          // 曲线
+          const chargingTrendStatistics = res.data
+          console.log('chargingTrendStatistics：', chargingTrendStatistics)
+          const lineChartData = {
+            totalPower: [],
+            orderCount: [],
+            datetime: [],
+            actualPrice: [],
+            realityPayMoney: [],
+            electricityPrice: [],
+            servicePrice: []
+          }
+          if (chargingTrendStatistics.length !== 0) {
+            chargingTrendStatistics.forEach((item, index) => {
+              lineChartData.totalPower.push(item.totalPower)
+              lineChartData.orderCount.push(item.totalChargeNumber)
+              lineChartData.datetime.push(item.datetime)
+              const receivable = item.orderTotalAmount != null ? item.orderTotalAmount : 0
+              const received = item.userActualPayTotal != null ? item.userActualPayTotal : 0
+              const elec = item.electricityFee != null ? item.electricityFee : (item.electricityPrice != null ? item.electricityPrice : 0)
+              const svc = item.serviceFee != null ? item.serviceFee : (item.servicePrice != null ? item.servicePrice : 0)
+              lineChartData.actualPrice.push(receivable)
+              lineChartData.realityPayMoney.push(received)
+              lineChartData.electricityPrice.push(elec)
+              lineChartData.servicePrice.push(svc)
+            })
+          }
+          this.lineChartData = lineChartData
+
+          this.$forceUpdate()
+        }
+      })
+    },
+    getChargingTrendList() {
+      this.listLoading = true
+      const listQuery = JSON.parse(JSON.stringify(this.listQuery))
+      chargingTrendList(listQuery).then(res => {
+        this.listLoading = false
+        if (res.code === 200) {
+          this.total = res.count
+          this.chargingTrendList = res.data
+          this.tableKey += 1
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.listLoading = false
+      })
+    },
+    handleFilter() {
+      this.listQuery.page = 1
+      this.listQuery.limit = 10
       this.getChargingTrend()
       this.getChargingTrendList()
       this.getChargingTrendSummary()
     },
+    handleSizeChange(val) {
+      this.listQuery.limit = val
+      this.getChargingTrendList()
+    },
+    handleCurrentChange(val) {
+      this.listQuery.page = val
+      this.getChargingTrendList()
+    }
   }
-
+}
 
 </script>
 

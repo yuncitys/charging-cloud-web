@@ -51,82 +51,82 @@ export default {
 
 <style lang="scss" scoped>
 .flow {
-	display: flex;
-	flex-direction: column;
-	padding: 12px 14px 4px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 4px;
 
-	.sum {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		font-size: 11px;
-		color: var(--sc-text-dim);
-		margin-bottom: 7px;
+  .sum {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--sc-text-dim);
+    margin-bottom: 7px;
 
-		b {
-			font-family: var(--sc-mono);
-			font-size: 16px;
-			color: var(--sc-text);
-			font-weight: 500;
-		}
-	}
-	.seg-bar {
-		display: flex;
-		height: 26px;
-		border-radius: 2px;
-		overflow: hidden;
-		gap: 2px;
-		margin-bottom: 12px;
-		background: var(--sc-hair-soft);
+    b {
+      font-family: var(--sc-mono);
+      font-size: 16px;
+      color: var(--sc-text);
+      font-weight: 500;
+    }
+  }
+  .seg-bar {
+    display: flex;
+    height: 26px;
+    border-radius: 2px;
+    overflow: hidden;
+    gap: 2px;
+    margin-bottom: 12px;
+    background: var(--sc-hair-soft);
 
-		div {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			font-family: var(--sc-mono);
-			font-size: 10px;
+    div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--sc-mono);
+      font-size: 10px;
 
-			&.dark {
-				color: var(--sc-text-dim);
-			}
-		}
-	}
-	.rows {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-around;
-	}
-	.frow {
-		display: grid;
-		grid-template-columns: 10px 1fr 96px 46px;
-		align-items: center;
-		gap: 9px;
-		padding: 7px 0;
-		border-top: 1px dashed var(--sc-hair-soft);
+      &.dark {
+        color: var(--sc-text-dim);
+      }
+    }
+  }
+  .rows {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+  }
+  .frow {
+    display: grid;
+    grid-template-columns: 10px 1fr 96px 46px;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 0;
+    border-top: 1px dashed var(--sc-hair-soft);
 
-		i {
-			width: 7px;
-			height: 7px;
-			border-radius: 1px;
-		}
-		span {
-			font-size: 11px;
-			color: var(--sc-text-dim);
-		}
-		b {
-			text-align: right;
-			font-family: var(--sc-mono);
-			font-size: 12px;
-			font-weight: 500;
-		}
-		em {
-			text-align: right;
-			font-style: normal;
-			font-family: var(--sc-mono);
-			font-size: 10px;
-			color: var(--sc-text-mute);
-		}
-	}
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+    }
+    span {
+      font-size: 11px;
+      color: var(--sc-text-dim);
+    }
+    b {
+      text-align: right;
+      font-family: var(--sc-mono);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    em {
+      text-align: right;
+      font-style: normal;
+      font-family: var(--sc-mono);
+      font-size: 10px;
+      color: var(--sc-text-mute);
+    }
+  }
 }
 </style>

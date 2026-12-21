@@ -123,7 +123,8 @@ import { parseTime } from '@/utils/index'
 import InvoiceProfileDialog from './components/InvoiceProfileDialog'
 
 export default {
-  name: 'MerchantInvoiceProfileList',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'merchantInvoiceProfile',
   components: { InvoiceProfileDialog },
   filters: {
     formatDate: function(time) {

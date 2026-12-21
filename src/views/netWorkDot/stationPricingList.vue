@@ -70,8 +70,12 @@
         </el-table-column>
         <el-table-column label="操作" align="center" width="200" fixed="right">
           <template slot-scope="scope">
-            <el-button type="primary" size="mini" @click="toPricingAddPage(scope.row)" 
-              v-if="btnAuthen.permsVerifAuthention(':station:charge:carCharge:set')">
+            <el-button
+              v-if="btnAuthen.permsVerifAuthention(':station:charge:carCharge:set')"
+              type="primary"
+              size="mini"
+              @click="toPricingAddPage(scope.row)"
+            >
               设置
             </el-button>
             <el-button type="info" size="mini" @click="toPricingDetailPage(scope.row)">
@@ -105,7 +109,8 @@ import { parseTime } from '@/utils/index'
 const RULE_ID_CAR = 2
 
 export default {
-  name: 'StationPricingList',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationPricingList',
   filters: {
     formatDate(time) {
       if (!time) return ''

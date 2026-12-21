@@ -48,20 +48,20 @@
         </el-form-item>
         <template v-if="!isDiscountCard">
           <el-form-item label="使用限额" prop="useLimitType">
-          <el-radio-group v-model="form.useLimitType" @change="onUseLimitTypeChange">
-            <el-radio v-for="item in useLimitTypeOptions" :key="'ul'+item.value" :label="item.value">{{ item.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="form.useLimitType === '1'" label="每日限额" prop="dailyLimitValue">
-          <el-input v-model.number="form.dailyLimitValue" placeholder="请输入每日使用限额" type="number">
-            <template slot="append">{{ dailyLimitUnit }}</template>
-          </el-input>
-        </el-form-item>
-        <el-form-item v-if="form.useLimitType === '2'" label="每笔限额" prop="orderLimitValue">
-          <el-input v-model.number="form.orderLimitValue" :placeholder="orderLimitPlaceholder" type="number">
-            <template slot="append">{{ orderLimitUnit }}</template>
-          </el-input>
-        </el-form-item>
+            <el-radio-group v-model="form.useLimitType" @change="onUseLimitTypeChange">
+              <el-radio v-for="item in useLimitTypeOptions" :key="'ul'+item.value" :label="item.value">{{ item.label }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="form.useLimitType === '1'" label="每日限额" prop="dailyLimitValue">
+            <el-input v-model.number="form.dailyLimitValue" placeholder="请输入每日使用限额" type="number">
+              <template slot="append">{{ dailyLimitUnit }}</template>
+            </el-input>
+          </el-form-item>
+          <el-form-item v-if="form.useLimitType === '2'" label="每笔限额" prop="orderLimitValue">
+            <el-input v-model.number="form.orderLimitValue" :placeholder="orderLimitPlaceholder" type="number">
+              <template slot="append">{{ orderLimitUnit }}</template>
+            </el-input>
+          </el-form-item>
         </template>
         <el-form-item :label="quotaTypeLabel + '数量'" prop="stockNum">
           <el-input v-model.number="form.stockNum" :placeholder="'请输入' + quotaTypeLabel + '数量'" type="number">
@@ -108,8 +108,8 @@
         <el-form-item label="选择电站" prop="stationIds">
           <card-coupon-scope-picker
             ref="scopePicker"
-            :scope-type="form.scopeType"
             v-model="form.stationIds"
+            :scope-type="form.scopeType"
             :group-ids.sync="form.scopeGroupIds"
           />
         </el-form-item>
@@ -177,8 +177,8 @@
         <el-form-item label="选择电站" prop="stationIds">
           <card-coupon-scope-picker
             ref="scopePicker"
-            :scope-type="form.scopeType"
             v-model="form.stationIds"
+            :scope-type="form.scopeType"
             :group-ids.sync="form.scopeGroupIds"
           />
         </el-form-item>

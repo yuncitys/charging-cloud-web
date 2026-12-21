@@ -189,6 +189,7 @@ import { fullFileUrl } from '@/utils/fileUrl'
 import './styles/marketing.scss'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'activityList',
   components: { ActivityFormDrawer, ActivityDetailDrawer, DiscountActivityFormDrawer, DiscountActivityDetailDrawer },
   filters: {

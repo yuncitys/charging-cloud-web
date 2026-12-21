@@ -1,11 +1,11 @@
 <template>
   <div style="display: inline-block;">
     <el-button
+      v-if="btnAuthen.permsVerifAuthention(':reports:orgPeriod:export')"
       style="margin-right: 20px;"
       type="primary"
       class="filter-item"
       icon="el-icon-download"
-      v-if="btnAuthen.permsVerifAuthention(':reports:orgPeriod:export')"
       @click="doExport"
     >导出</el-button>
     <downloadProgress ref="downloadProgress" />
@@ -27,7 +27,7 @@ export default {
       const downloadData = JSON.parse(JSON.stringify(this.queryData))
       downloadData.limit = 2000
       exportOrgPeriodStatistics(downloadData).then(res => {
-        if (res.code == 200) {
+        if (res.code === 200) {
           this.$refs.downloadProgress.open(res.data.id)
         } else {
           this.$message.error(res.msg)

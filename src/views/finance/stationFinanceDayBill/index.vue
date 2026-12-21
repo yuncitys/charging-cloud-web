@@ -120,6 +120,7 @@
     </div>
 
     <el-table
+      id="tableBox"
       v-loading="listLoading"
       :data="list"
       element-loading-text="拼命加载中......"
@@ -127,7 +128,6 @@
       highlight-current-row
       style="width: 100%;"
       align="center"
-      id="tableBox"
     >
       <el-table-column type="index" width="55" label="序号" align="center" :index="indexMethod" />
       <el-table-column prop="summaryDate" label="统计日" min-width="110" align="center" />
@@ -182,53 +182,53 @@
       append-to-body
     >
       <div class="detail-drawer-shell">
-      <div v-if="detailRow" class="detail-drawer-body">
-        <div class="detail-meta-cards">
-          <div class="detail-meta-card">
-            <div class="detail-meta-card__label">统计日</div>
-            <div class="detail-meta-card__value">{{ detailRow.summaryDate || '—' }}</div>
+        <div v-if="detailRow" class="detail-drawer-body">
+          <div class="detail-meta-cards">
+            <div class="detail-meta-card">
+              <div class="detail-meta-card__label">统计日</div>
+              <div class="detail-meta-card__value">{{ detailRow.summaryDate || '—' }}</div>
+            </div>
+            <div class="detail-meta-card">
+              <div class="detail-meta-card__label">商户</div>
+              <div class="detail-meta-card__value" :title="detailRow.merchantName">{{ detailRow.merchantName || '—' }}</div>
+            </div>
+            <div class="detail-meta-card">
+              <div class="detail-meta-card__label">站点</div>
+              <div class="detail-meta-card__value" :title="detailRow.stationName">{{ detailRow.stationName || '—' }}</div>
+            </div>
+            <div class="detail-meta-card">
+              <div class="detail-meta-card__label">结算金额</div>
+              <div class="detail-meta-card__value detail-meta-card__value--amount">{{ money(detailRow.settledTotalAmount) }}</div>
+            </div>
           </div>
-          <div class="detail-meta-card">
-            <div class="detail-meta-card__label">商户</div>
-            <div class="detail-meta-card__value" :title="detailRow.merchantName">{{ detailRow.merchantName || '—' }}</div>
-          </div>
-          <div class="detail-meta-card">
-            <div class="detail-meta-card__label">站点</div>
-            <div class="detail-meta-card__value" :title="detailRow.stationName">{{ detailRow.stationName || '—' }}</div>
-          </div>
-          <div class="detail-meta-card">
-            <div class="detail-meta-card__label">结算金额</div>
-            <div class="detail-meta-card__value detail-meta-card__value--amount">{{ money(detailRow.settledTotalAmount) }}</div>
-          </div>
-        </div>
 
-        <div class="detail-block">
-          <div class="detail-block__title">出账收入</div>
-          <div v-for="row in incomeRows" :key="row.key" class="detail-row">
-            <span class="detail-row__label">{{ row.label }}</span>
-            <span class="detail-row__val">{{ row.display }}</span>
+          <div class="detail-block">
+            <div class="detail-block__title">出账收入</div>
+            <div v-for="row in incomeRows" :key="row.key" class="detail-row">
+              <span class="detail-row__label">{{ row.label }}</span>
+              <span class="detail-row__val">{{ row.display }}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="detail-block">
-          <div class="detail-block__title">支出项目</div>
-          <div v-for="row in expenseRows" :key="row.key" class="detail-row">
-            <span class="detail-row__label">{{ row.label }}</span>
-            <span class="detail-row__val">{{ row.display }}</span>
+          <div class="detail-block">
+            <div class="detail-block__title">支出项目</div>
+            <div v-for="row in expenseRows" :key="row.key" class="detail-row">
+              <span class="detail-row__label">{{ row.label }}</span>
+              <span class="detail-row__val">{{ row.display }}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="detail-settle">
-          <div class="detail-settle__head">
-            <span class="detail-settle__label">结算金额</span>
-            <span class="detail-settle__val">{{ money(detailRow.settledTotalAmount) }}</span>
+          <div class="detail-settle">
+            <div class="detail-settle__head">
+              <span class="detail-settle__label">结算金额</span>
+              <span class="detail-settle__val">{{ money(detailRow.settledTotalAmount) }}</span>
+            </div>
+            <div class="detail-settle__hint">温馨提示：实际打款可能扣除平台抽成、通道费、三方分账等。</div>
           </div>
-          <div class="detail-settle__hint">温馨提示：实际打款可能扣除平台抽成、通道费、三方分账等。</div>
         </div>
-      </div>
-      <div class="detail-drawer-footer">
-        <el-button type="primary" @click="detailVisible = false">关闭</el-button>
-      </div>
+        <div class="detail-drawer-footer">
+          <el-button type="primary" @click="detailVisible = false">关闭</el-button>
+        </div>
       </div>
     </el-drawer>
 
@@ -269,7 +269,8 @@ function monthToComparable(ym) {
 }
 
 export default {
-  name: 'StationFinanceDayBill',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'stationFinanceDayBill',
   components: { downloadProgress, FinanceBillTrendLineChart },
   data() {
     const yesterday = new Date()

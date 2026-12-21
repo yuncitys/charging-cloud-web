@@ -12,23 +12,23 @@
 </template>
 
 <script>
-  import backTop from '@/components/BackToTop'
-  export default {
-    components: {
-      backTop
+import backTop from '@/components/BackToTop'
+export default {
+  name: 'AppMain',
+  components: {
+    backTop
+  },
+  computed: {
+    cachedViews() {
+      // console.log(this.$store.state.tagsView.cachedViews)
+      return this.$store.state.tagsView.cachedViews
     },
-    name: 'AppMain',
-    computed: {
-      cachedViews() {
-        // console.log(this.$store.state.tagsView.cachedViews)
-        return this.$store.state.tagsView.cachedViews
-      },
-      key() {
-        // console.log(this.$route.path)
-        return this.$route.path
-      }
+    key() {
+      // console.log(this.$route.path)
+      return this.$route.path
     }
   }
+}
 
 </script>
 

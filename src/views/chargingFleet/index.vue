@@ -120,8 +120,7 @@ import { addFleet, deleteFleet, getFleetPage, updateFleet, updateFleetStatus } f
 import FleetPolicyDrawer from './components/FleetPolicyDrawer.vue'
 
 export default {
-  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
-  name: 'chargingFleet',
+  name: 'ChargingFleet',
   components: { FleetPolicyDrawer },
   filters: {
     formatDate(time) {

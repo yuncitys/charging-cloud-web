@@ -80,6 +80,7 @@ import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/Stat
 import { caliberForPage } from './statsCaliberCopy.js'
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'orgCompareStatistics',
   components: { StatsCaliberDialog, DownOrgCompareStatistics, StatsTimeRangeFilter },
   data() {
@@ -126,7 +127,7 @@ export default {
       this.listLoading = true
       orgCompareStatistics(this.listQuery).then(res => {
         this.listLoading = false
-        if (res.code == 200 && res.data) {
+        if (res.code === 200 && res.data) {
           this.dates = res.data.dates || []
           this.rows = res.data.rows || []
           this.totals = res.data.totals || []

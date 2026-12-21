@@ -1,53 +1,47 @@
 <template>
-	<div>
-		<div :class="classObj" class="app-wrapper">
-		  <div v-if="device==='mobile'&&sidebar.opened" class="drawer-bg" @click="handleClickOutside" />
+  <div>
+    <div :class="classObj" class="app-wrapper">
+      <div v-if="device==='mobile'&&sidebar.opened" class="drawer-bg" @click="handleClickOutside" />
 
-		  <sidebar v-if="menuLayout === 'mix'" class="sidebar-container" />
-		  <sidebar-only v-else class="sidebar-container" />
+      <sidebar v-if="menuLayout === 'mix'" class="sidebar-container" />
+      <sidebar-only v-else class="sidebar-container" />
 
-		  <div :class="{hasTagsView:needTagsView}" class="main-container">
+      <div :class="{hasTagsView:needTagsView}" class="main-container">
 
-		    <!-- 顶栏整体固定：mix=水平菜单+面包屑；sidebar=面包屑+用户区合并一行 -->
-		    <div
-		      :class="{
-		        'fixed-header': fixedHeader,
-		        'mix-header': menuLayout === 'mix',
-		        'sidebar-combined-header': menuLayout !== 'mix'
-		      }"
-		    >
-		      <topSidebar v-if="menuLayout === 'mix'" />
-		      <navbar />
-		      <topSidebar v-if="menuLayout !== 'mix'" />
-		    </div>
+        <!-- 顶栏整体固定：mix=水平菜单+面包屑；sidebar=面包屑+用户区合并一行 -->
+        <div
+          :class="{
+            'fixed-header': fixedHeader,
+            'mix-header': menuLayout === 'mix',
+            'sidebar-combined-header': menuLayout !== 'mix'
+          }"
+        >
+          <topSidebar v-if="menuLayout === 'mix'" />
+          <navbar />
+          <topSidebar v-if="menuLayout !== 'mix'" />
+        </div>
 
-		    <app-main />
-		  </div>
-		  <ops-agent-chat v-if="canUseOpsAgent" />
-		</div>
-	</div>
+        <app-main />
+      </div>
+      <ops-agent-chat v-if="canUseOpsAgent" />
+    </div>
+  </div>
 </template>
 
 <script>
-import RightPanel from '@/components/RightPanel'
-import { AppMain, Navbar, Settings, Sidebar, SidebarOnly, TagsView } from './components';
-import topSidebar from './components/topSidebar/topSidebar';
+import { AppMain, Navbar, Sidebar, SidebarOnly } from './components'
+import topSidebar from './components/topSidebar/topSidebar'
 import ResizeMixin from './mixin/ResizeHandler'
 import { mapState, mapGetters } from 'vuex'
-import Frame from '@/components/Common/Frame'
 import OpsAgentChat from '@/components/OpsAgentChat'
 export default {
-  name: 'Layout',
+  name: 'AppLayout',
   components: {
     AppMain,
     Navbar,
-    RightPanel,
-    Settings,
     Sidebar,
     SidebarOnly,
-    TagsView,
     topSidebar,
-	Frame,
     OpsAgentChat
   },
   mixins: [ResizeMixin],

@@ -7,34 +7,54 @@
         :end.sync="listQuery.endTime"
         @change="onTimeChange"
       />
-      <el-select style="width: 130px;margin-right: 20px ;" class="filter-item" v-model="listQuery.ruleId" clearable @change="handleFilter()"
-        placeholder="全部业态">
-          <el-option
-            v-for="item in ruleIdOptions"
-            :key="'rule-' + item.value"
-            :label="item.label"
-            :value="item.value">
-          </el-option>
+      <el-select
+        v-model="listQuery.ruleId"
+        style="width: 130px;margin-right: 20px ;"
+        class="filter-item"
+        clearable
+        placeholder="全部业态"
+        @change="handleFilter()"
+      >
+        <el-option
+          v-for="item in ruleIdOptions"
+          :key="'rule-' + item.value"
+          :label="item.label"
+          :value="item.value"
+        />
       </el-select>
-      <el-select style="width: 200px;margin-right: 20px ;" class="filter-item" v-model="listQuery.merchantId" filterable clearable @change="handleFilter()"
-        placeholder="请选择商户">
-          <el-option
-            v-for="item in merchantList"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id">
-          </el-option>
+      <el-select
+        v-model="listQuery.merchantId"
+        style="width: 200px;margin-right: 20px ;"
+        class="filter-item"
+        filterable
+        clearable
+        placeholder="请选择商户"
+        @change="handleFilter()"
+      >
+        <el-option
+          v-for="item in merchantList"
+          :key="item.id"
+          :label="item.name"
+          :value="item.id"
+        />
       </el-select>
-      <el-select style="width: 200px;margin-right: 20px ;" class="filter-item" v-model="listQuery.chargingStationIds" multiple filterable clearable
-        placeholder="请选择充电站">
-          <el-option
-            v-for="item in chargingStationList"
-            :key="item.id"
-            :label="item.networkName"
-            :value="item.id">
-          </el-option>
+      <el-select
+        v-model="listQuery.chargingStationIds"
+        style="width: 200px;margin-right: 20px ;"
+        class="filter-item"
+        multiple
+        filterable
+        clearable
+        placeholder="请选择充电站"
+      >
+        <el-option
+          v-for="item in chargingStationList"
+          :key="item.id"
+          :label="item.networkName"
+          :value="item.id"
+        />
       </el-select>
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="handleFilter" icon="el-icon-search">
+      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
         查询
       </el-button>
 
@@ -87,13 +107,21 @@
           <span class="title">明细列表</span>
           <StatsCaliberDialog :intro="caliber.intro" :fields="caliber.fields" />
         </div>
-        <DownChargingStationSingleStatistics :queryData="singleQuery" />
+        <DownChargingStationSingleStatistics :query-data="singleQuery" />
       </div>
-      <el-table v-loading="listLoading" :data="chargingStationSingleList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{ scope.$index + (singlePage.page - 1) * singlePage.limit + 1 }}</span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox"
+        v-loading="listLoading"
+        :data="chargingStationSingleList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index + (singlePage.page - 1) * singlePage.limit + 1 }}</span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="日期" prop="datetime" align="center" :show-overflow-tooltip="isPc" />
           <el-table-column label="充电站名称" prop="networkName" align="center" :show-overflow-tooltip="isPc" />
@@ -126,9 +154,16 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="singlePage.page" :page-sizes="[10,20,30,50]" :page-size="singlePage.limit"
-      		:total="chargingStationSingleTotal" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <el-pagination
+          :current-page="singlePage.page"
+          :page-sizes="[10,20,30,50]"
+          :page-size="singlePage.limit"
+          :total="chargingStationSingleTotal"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
 
       <div class="report-header">
@@ -136,13 +171,21 @@
           <span class="title">金额明细</span>
           <StatsCaliberDialog :intro="caliber.intro" :fields="caliber.fields" />
         </div>
-        <DownChargingStationFundStatistics :queryData="fundQuery" />
+        <DownChargingStationFundStatistics :query-data="fundQuery" />
       </div>
-      <el-table v-loading="listLoading2" :data="chargingStationFundList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox2">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{ scope.$index + (fundPage.page - 1) * fundPage.limit + 1 }}</span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox2"
+        v-loading="listLoading2"
+        :data="chargingStationFundList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index + (fundPage.page - 1) * fundPage.limit + 1 }}</span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="日期" prop="datetime" align="center" :show-overflow-tooltip="isPc" />
           <el-table-column label="充电站名称" prop="networkName" align="center" :show-overflow-tooltip="isPc" />
@@ -178,9 +221,16 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="fundPage.page" :page-sizes="[10,20,30,50]" :page-size="fundPage.limit"
-      		:total="chargingStationFundTotal" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange2" @current-change="handleCurrentChange2" />
+        <el-pagination
+          :current-page="fundPage.page"
+          :page-sizes="[10,20,30,50]"
+          :page-size="fundPage.limit"
+          :total="chargingStationFundTotal"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange2"
+          @current-change="handleCurrentChange2"
+        />
       </div>
 
       <div class="report-header">
@@ -188,13 +238,21 @@
           <span class="title">汇总列表</span>
           <StatsCaliberDialog :intro="caliber.intro" :fields="caliber.fields" />
         </div>
-        <DownChargingStationStatistics :queryData="sectionQuery" />
+        <DownChargingStationStatistics :query-data="sectionQuery" />
       </div>
-      <el-table v-loading="listLoading1" :data="chargingStationSectionList" class="stats-nested-table" element-loading-text="拼命加载中......"
-        fithighlight-current-row style="width: 100%;" align="center" id="tableBox1">
-      	<el-table-column type="index" width="55" label="序号" align="center">
-      		<template slot-scope="scope"><span>{{ scope.$index + (sectionPage.page - 1) * sectionPage.limit + 1 }}</span></template>
-      	</el-table-column>
+      <el-table
+        id="tableBox1"
+        v-loading="listLoading1"
+        :data="chargingStationSectionList"
+        class="stats-nested-table"
+        element-loading-text="拼命加载中......"
+        fithighlight-current-row
+        style="width: 100%;"
+        align="center"
+      >
+        <el-table-column type="index" width="55" label="序号" align="center">
+          <template slot-scope="scope"><span>{{ scope.$index + (sectionPage.page - 1) * sectionPage.limit + 1 }}</span></template>
+        </el-table-column>
         <el-table-column label="统计维度" align="center">
           <el-table-column label="日期" prop="datetime" align="center" :show-overflow-tooltip="isPc" />
           <el-table-column label="充电站名称" prop="networkName" align="center" :show-overflow-tooltip="isPc" />
@@ -227,127 +285,132 @@
         </el-table-column>
       </el-table>
       <div class="pagination-container">
-      	<el-pagination :current-page="sectionPage.page" :page-sizes="[10,20,30,50]" :page-size="sectionPage.limit"
-      		:total="chargingStationSectionTotal" background layout="total, sizes, prev, pager, next, jumper"
-      		@size-change="handleSizeChange1" @current-change="handleCurrentChange1" />
+        <el-pagination
+          :current-page="sectionPage.page"
+          :page-sizes="[10,20,30,50]"
+          :page-size="sectionPage.limit"
+          :total="chargingStationSectionTotal"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange1"
+          @current-change="handleCurrentChange1"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script>
-  import DownChargingStationStatistics from './components/DownChargingStationStatistics'
-  import DownChargingStationFundStatistics from './components/DownChargingStationFundStatistics'
-  import DownChargingStationSingleStatistics from './components/DownChargingStationSingleStatistics'
-  import StatsCaliberDialog from './components/StatsCaliberDialog.vue'
-  import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
-  import { caliberForPage } from './statsCaliberCopy.js'
-  import './styles/statsNestedTable.css'
-  import {
-    chargingStationSection,
-    chargingStationSectionSummary,
-    chargingStationSingle,
-    chargingStationFund
-  } from '@/api/business/businessStatistics.js'
-  import { getMerchant } from '@/api/merchant/merchant.js'
-  import {
-    getChargingStationList
-  } from '@/api/netWorkDot/netWorkDotList.js'
+import DownChargingStationStatistics from './components/DownChargingStationStatistics'
+import DownChargingStationFundStatistics from './components/DownChargingStationFundStatistics'
+import DownChargingStationSingleStatistics from './components/DownChargingStationSingleStatistics'
+import StatsCaliberDialog from './components/StatsCaliberDialog.vue'
+import StatsTimeRangeFilter, { defaultRangeForTimeType } from './components/StatsTimeRangeFilter.vue'
+import { caliberForPage } from './statsCaliberCopy.js'
+import './styles/statsNestedTable.css'
+import {
+  chargingStationSection,
+  chargingStationSectionSummary,
+  chargingStationSingle,
+  chargingStationFund
+} from '@/api/business/businessStatistics.js'
+import { getMerchant } from '@/api/merchant/merchant.js'
+import {
+  getChargingStationList
+} from '@/api/netWorkDot/netWorkDotList.js'
 
-  export default {
-    name: 'chargingStationStatistics',
-    components: {
-      DownChargingStationStatistics,
-      DownChargingStationFundStatistics,
-      DownChargingStationSingleStatistics,
-      StatsCaliberDialog,
-      StatsTimeRangeFilter
-    },
-    data() {
-      const range = defaultRangeForTimeType(3)
-      return {
-        summaryTotal: {
-          totalChargeNumber: 0,
-          totalChargeDurations: 0,
-          actualPrice: 0,
-          realityPayMoney: 0,
-          electricityPrice: 0,
-          servicePrice: 0,
-          totalPower: 0
-        },
-        chargingStationSectionTotal: 0,
-        chargingStationSingleTotal: 0,
-        chargingStationFundTotal: 0,
-        listLoading: false,
-        listLoading1: false,
-        listLoading2: false,
-        chargingStationSingleList: [],
-        chargingStationSectionList: [],
-        chargingStationFundList: [],
-        singlePage: { page: 1, limit: 10 },
-        fundPage: { page: 1, limit: 10 },
-        sectionPage: { page: 1, limit: 10 },
-        listQuery: {
-        	timeType: 3,
-        	startTime: range[0],
-        	endTime: range[1],
-        	ruleId: null,
-        	merchantId: '',
-        	chargingStationIds: '',
-        },
-        caliber: caliberForPage('station'),
-        merchantList: [],
-        chargingStationList: [],
-        ruleIdOptions: [],
-        isPc: true,
+export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'businessStatisticsThree',
+  components: {
+    DownChargingStationStatistics,
+    DownChargingStationFundStatistics,
+    DownChargingStationSingleStatistics,
+    StatsCaliberDialog,
+    StatsTimeRangeFilter
+  },
+  data() {
+    const range = defaultRangeForTimeType(3)
+    return {
+      summaryTotal: {
+        totalChargeNumber: 0,
+        totalChargeDurations: 0,
+        actualPrice: 0,
+        realityPayMoney: 0,
+        electricityPrice: 0,
+        servicePrice: 0,
+        totalPower: 0
+      },
+      chargingStationSectionTotal: 0,
+      chargingStationSingleTotal: 0,
+      chargingStationFundTotal: 0,
+      listLoading: false,
+      listLoading1: false,
+      listLoading2: false,
+      chargingStationSingleList: [],
+      chargingStationSectionList: [],
+      chargingStationFundList: [],
+      singlePage: { page: 1, limit: 10 },
+      fundPage: { page: 1, limit: 10 },
+      sectionPage: { page: 1, limit: 10 },
+      listQuery: {
+        timeType: 3,
+        startTime: range[0],
+        endTime: range[1],
+        ruleId: null,
+        merchantId: '',
+        chargingStationIds: ''
+      },
+      caliber: caliberForPage('station'),
+      merchantList: [],
+      chargingStationList: [],
+      ruleIdOptions: [],
+      isPc: true
+    }
+  },
+  computed: {
+    filterQuery() {
+      const q = Object.assign({}, this.listQuery)
+      if (Array.isArray(q.chargingStationIds)) {
+        q.chargingStationIds = q.chargingStationIds.join(',')
       }
+      if (q.ruleId == null || q.ruleId === '') delete q.ruleId
+      return q
     },
-    computed: {
-      filterQuery() {
-        const q = Object.assign({}, this.listQuery)
-        if (Array.isArray(q.chargingStationIds)) {
-          q.chargingStationIds = q.chargingStationIds.join(',')
-        }
-        if (q.ruleId == null || q.ruleId === '') delete q.ruleId
-        return q
-      },
-      singleQuery() {
-        return Object.assign({}, this.filterQuery, this.singlePage)
-      },
-      fundQuery() {
-        return Object.assign({}, this.filterQuery, this.fundPage)
-      },
-      sectionQuery() {
-        return Object.assign({}, this.filterQuery, this.sectionPage)
-      }
+    singleQuery() {
+      return Object.assign({}, this.filterQuery, this.singlePage)
     },
-    methods: {
-      getChargingStationSectionSummary() {
-        chargingStationSectionSummary(this.filterQuery).then(res => {
-          if (res.code == 200 && res.data) {
-            this.summaryTotal = {
-              actualPrice: Number(res.data.actualPrice) || 0,
-              realityPayMoney: Number(res.data.realityPayMoney) || 0,
-              electricityPrice: Number(res.data.electricityPrice) || 0,
-              servicePrice: Number(res.data.servicePrice) || 0,
-              totalPower: Number(res.data.totalPower) || 0,
-              totalChargeNumber: Number(res.data.totalChargeNumber) || 0,
-              totalChargeDurations: Number(res.data.totalChargeDurations) || 0
-            }
-          } else {
-            this.$message.error(res.msg || '合计统计失败')
-            this.summaryTotal = {
-              actualPrice: 0,
-              realityPayMoney: 0,
-              electricityPrice: 0,
-              servicePrice: 0,
-              totalPower: 0,
-              totalChargeNumber: 0,
-              totalChargeDurations: 0
-            }
+    fundQuery() {
+      return Object.assign({}, this.filterQuery, this.fundPage)
+    },
+    sectionQuery() {
+      return Object.assign({}, this.filterQuery, this.sectionPage)
+    }
+  },
+  created() {
+    this.$dict.getDeviceRuleOptions().then(list => { this.ruleIdOptions = list || [] })
+    this.getMerchantList()
+    this.getChargingStationList()
+    this.getChargingStationSingleList()
+    this.getChargingStationFundList()
+    this.getChargingStationSectionList()
+    this.getChargingStationSectionSummary()
+  },
+  methods: {
+    getChargingStationSectionSummary() {
+      chargingStationSectionSummary(this.filterQuery).then(res => {
+        if (res.code === 200 && res.data) {
+          this.summaryTotal = {
+            actualPrice: Number(res.data.actualPrice) || 0,
+            realityPayMoney: Number(res.data.realityPayMoney) || 0,
+            electricityPrice: Number(res.data.electricityPrice) || 0,
+            servicePrice: Number(res.data.servicePrice) || 0,
+            totalPower: Number(res.data.totalPower) || 0,
+            totalChargeNumber: Number(res.data.totalChargeNumber) || 0,
+            totalChargeDurations: Number(res.data.totalChargeDurations) || 0
           }
-        }).catch(() => {
-          this.$message.error('合计统计失败')
+        } else {
+          this.$message.error(res.msg || '合计统计失败')
           this.summaryTotal = {
             actualPrice: 0,
             realityPayMoney: 0,
@@ -357,156 +420,158 @@
             totalChargeNumber: 0,
             totalChargeDurations: 0
           }
-        })
-      },
-      /**
+        }
+      }).catch(() => {
+        this.$message.error('合计统计失败')
+        this.summaryTotal = {
+          actualPrice: 0,
+          realityPayMoney: 0,
+          electricityPrice: 0,
+          servicePrice: 0,
+          totalPower: 0,
+          totalChargeNumber: 0,
+          totalChargeDurations: 0
+        }
+      })
+    },
+    /**
        * 金额格式化，保留两位小数并添加千分位分隔
        * @param {number|string} value 原始数值
        * @returns {string}
        */
-      formatMoney(value) {
-        return this.formatNumber(value, 2)
-      },
-      /**
+    formatMoney(value) {
+      return this.formatNumber(value, 2)
+    },
+    /**
        * 接口充电时长为分钟时，展示为小时（两位小数）
        */
-      formatChargeDurationHours(minutes) {
-        if (minutes === null || minutes === undefined || minutes === '') return '-'
-        const num = Number(minutes)
-        if (Number.isNaN(num)) return '-'
-        return this.formatNumber(num / 60, 2)
-      },
-      /**
+    formatChargeDurationHours(minutes) {
+      if (minutes === null || minutes === undefined || minutes === '') return '-'
+      const num = Number(minutes)
+      if (Number.isNaN(num)) return '-'
+      return this.formatNumber(num / 60, 2)
+    },
+    /**
        * 通用数字格式化，可控制小数位并添加千分位分隔
        * @param {number|string} value 原始数值
        * @param {number} fractionDigits 小数位，默认 0
        * @returns {string}
        */
-      formatNumber(value, fractionDigits = 0) {
-        if (value === null || value === undefined || value === '') return '-'
-        const num = Number(value)
-        if (Number.isNaN(num)) return value
-        const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
-        const parts = fixed.split('.')
-        const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-        return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
-      },
-      onTimeChange() {
-        this.handleFilter()
-      },
-      getMerchantList() {
-        getMerchant().then(res => {
-          if (res.code == 200) {
-            this.merchantList = res.data || []
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.merchantList = []
-        })
-      },
-      getChargingStationList() {
-      	getChargingStationList(0).then(res => {
-      		if (res.code == 200) {
-      			this.chargingStationList = res.data;
-      		} else {
-      			this.$message.error(res.msg)
-      		}
-      	})
-      },
-      getChargingStationSingleList() {
-        this.listLoading = true
-        chargingStationSingle(this.singleQuery).then(res => {
-          this.listLoading = false
-          if (res.code == 200) {
-            this.chargingStationSingleTotal = res.count
-            this.chargingStationSingleList = res.data
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.listLoading = false
-          this.$message.error('明细列表加载失败')
-        })
-      },
-      getChargingStationSectionList() {
-        this.listLoading1 = true
-        chargingStationSection(this.sectionQuery).then(res => {
-          this.listLoading1 = false
-          if (res.code == 200) {
-            this.chargingStationSectionTotal = res.count
-            this.chargingStationSectionList = res.data
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.listLoading1 = false
-          this.$message.error('汇总列表加载失败')
-        })
-      },
-      getChargingStationFundList() {
-        this.listLoading2 = true
-        chargingStationFund(this.fundQuery).then(res => {
-          this.listLoading2 = false
-          if (res.code == 200) {
-            this.chargingStationFundTotal = res.count
-            this.chargingStationFundList = res.data
-          } else {
-            this.$message.error(res.msg)
-          }
-        }).catch(() => {
-          this.listLoading2 = false
-          this.$message.error('金额明细加载失败')
-        })
-      },
-      handleFilter() {
-        this.singlePage.page = 1
-        this.fundPage.page = 1
-        this.sectionPage.page = 1
-        this.getChargingStationSingleList()
-        this.getChargingStationFundList()
-        this.getChargingStationSectionList()
-        this.getChargingStationSectionSummary()
-      },
-      handleSizeChange(val) {
-        this.singlePage.limit = val
-        this.singlePage.page = 1
-      	this.getChargingStationSingleList()
-      },
-      handleCurrentChange(val) {
-        this.singlePage.page = val
-      	this.getChargingStationSingleList()
-      },
-      handleSizeChange1(val) {
-        this.sectionPage.limit = val
-        this.sectionPage.page = 1
-      	this.getChargingStationSectionList()
-      },
-      handleCurrentChange1(val) {
-        this.sectionPage.page = val
-      	this.getChargingStationSectionList()
-      },
-      handleSizeChange2(val) {
-        this.fundPage.limit = val
-        this.fundPage.page = 1
-      	this.getChargingStationFundList()
-      },
-      handleCurrentChange2(val) {
-        this.fundPage.page = val
-      	this.getChargingStationFundList()
-      },
+    formatNumber(value, fractionDigits = 0) {
+      if (value === null || value === undefined || value === '') return '-'
+      const num = Number(value)
+      if (Number.isNaN(num)) return value
+      const fixed = fractionDigits >= 0 ? num.toFixed(fractionDigits) : String(num)
+      const parts = fixed.split('.')
+      const intWithComma = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts[1] ? `${intWithComma}.${parts[1]}` : intWithComma
     },
-    created() {
-      this.$dict.getDeviceRuleOptions().then(list => { this.ruleIdOptions = list || [] })
-      this.getMerchantList()
-      this.getChargingStationList()
+    onTimeChange() {
+      this.handleFilter()
+    },
+    getMerchantList() {
+      getMerchant().then(res => {
+        if (res.code === 200) {
+          this.merchantList = res.data || []
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.merchantList = []
+      })
+    },
+    getChargingStationList() {
+      getChargingStationList(0).then(res => {
+        if (res.code === 200) {
+          this.chargingStationList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    getChargingStationSingleList() {
+      this.listLoading = true
+      chargingStationSingle(this.singleQuery).then(res => {
+        this.listLoading = false
+        if (res.code === 200) {
+          this.chargingStationSingleTotal = res.count
+          this.chargingStationSingleList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.listLoading = false
+        this.$message.error('明细列表加载失败')
+      })
+    },
+    getChargingStationSectionList() {
+      this.listLoading1 = true
+      chargingStationSection(this.sectionQuery).then(res => {
+        this.listLoading1 = false
+        if (res.code === 200) {
+          this.chargingStationSectionTotal = res.count
+          this.chargingStationSectionList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.listLoading1 = false
+        this.$message.error('汇总列表加载失败')
+      })
+    },
+    getChargingStationFundList() {
+      this.listLoading2 = true
+      chargingStationFund(this.fundQuery).then(res => {
+        this.listLoading2 = false
+        if (res.code === 200) {
+          this.chargingStationFundTotal = res.count
+          this.chargingStationFundList = res.data
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).catch(() => {
+        this.listLoading2 = false
+        this.$message.error('金额明细加载失败')
+      })
+    },
+    handleFilter() {
+      this.singlePage.page = 1
+      this.fundPage.page = 1
+      this.sectionPage.page = 1
       this.getChargingStationSingleList()
       this.getChargingStationFundList()
       this.getChargingStationSectionList()
       this.getChargingStationSectionSummary()
     },
+    handleSizeChange(val) {
+      this.singlePage.limit = val
+      this.singlePage.page = 1
+      this.getChargingStationSingleList()
+    },
+    handleCurrentChange(val) {
+      this.singlePage.page = val
+      this.getChargingStationSingleList()
+    },
+    handleSizeChange1(val) {
+      this.sectionPage.limit = val
+      this.sectionPage.page = 1
+      this.getChargingStationSectionList()
+    },
+    handleCurrentChange1(val) {
+      this.sectionPage.page = val
+      this.getChargingStationSectionList()
+    },
+    handleSizeChange2(val) {
+      this.fundPage.limit = val
+      this.fundPage.page = 1
+      this.getChargingStationFundList()
+    },
+    handleCurrentChange2(val) {
+      this.fundPage.page = val
+      this.getChargingStationFundList()
+    }
   }
-
+}
 
 </script>
 

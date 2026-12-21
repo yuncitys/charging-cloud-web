@@ -72,28 +72,36 @@ export default {
       return this.list2.every(k => v.id !== k.id)
     },
     deleteEle(ele) {
-      for (const item of this.list1) {
+      const next1 = this.list1.slice()
+      const next2 = this.list2.slice()
+      for (const item of next1) {
         if (item.id === ele.id) {
-          const index = this.list1.indexOf(item)
-          this.list1.splice(index, 1)
+          const index = next1.indexOf(item)
+          next1.splice(index, 1)
           break
         }
       }
       if (this.isNotInList2(ele)) {
-        this.list2.unshift(ele)
+        next2.unshift(ele)
       }
+      this.$emit('update:list1', next1)
+      this.$emit('update:list2', next2)
     },
     pushEle(ele) {
-      for (const item of this.list2) {
+      const next1 = this.list1.slice()
+      const next2 = this.list2.slice()
+      for (const item of next2) {
         if (item.id === ele.id) {
-          const index = this.list2.indexOf(item)
-          this.list2.splice(index, 1)
+          const index = next2.indexOf(item)
+          next2.splice(index, 1)
           break
         }
       }
       if (this.isNotInList1(ele)) {
-        this.list1.push(ele)
+        next1.push(ele)
       }
+      this.$emit('update:list1', next1)
+      this.$emit('update:list2', next2)
     },
     setData(dataTransfer) {
       // to avoid Firefox bug

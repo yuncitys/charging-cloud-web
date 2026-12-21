@@ -6,17 +6,17 @@ export function listJob(data) {
     url: '/api/monitor/job/page',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
@@ -31,17 +31,17 @@ export function getJob(jobId) {
     url: '/api/monitor/job/get',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
@@ -53,17 +53,17 @@ export function addJob(data) {
     url: '/api/monitor/job/save',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
@@ -75,17 +75,17 @@ export function updateJob(data) {
     url: '/api/monitor/job/edit',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
@@ -94,23 +94,23 @@ export function updateJob(data) {
 // 删除定时任务调度
 export function delJob(jobId) {
   const data = {
-    jobIds:jobId
+    jobIds: jobId
   }
   return request({
     url: '/api/monitor/job/remove',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
@@ -126,22 +126,21 @@ export function changeJobStatus(jobId, status) {
     url: '/api/monitor/job/changeStatus',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })
 }
-
 
 // 定时任务立即执行一次
 export function runJob(jobId, jobGroup) {
@@ -153,17 +152,17 @@ export function runJob(jobId, jobGroup) {
     url: '/api/monitor/job/run',
     method: 'post',
     headers: {
-    	"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
     },
     transformRequest: [
-    	function(data) {
-    		var ret = ''
-    		for (var it in data) {
-    			ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    		}
-    		ret = ret.substring(0, ret.lastIndexOf('&'))
-    		return ret
-    	}
+      function(data) {
+        var ret = ''
+        for (var it in data) {
+          ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+        }
+        ret = ret.substring(0, ret.lastIndexOf('&'))
+        return ret
+      }
     ],
     data
   })

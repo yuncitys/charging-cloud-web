@@ -142,6 +142,7 @@ import mimes from './utils/mimes.js'
 import data2blob from './utils/data2blob.js'
 import effectRipple from './utils/effectRipple.js'
 export default {
+  name: 'ImageCropper',
   props: {
     // 域，上传文件name，触发事件会带上（如果一个页面多个图片上传控件，可以做区分
     field: {
@@ -232,8 +233,6 @@ export default {
       allowImgFormat.indexOf(imgFormat) === -1 ? 'jpg' : imgFormat
     const lang = language[langType] ? language[langType] : language['en']
     const mime = mimes[tempImgFormat]
-    // 规范图片格式
-    this.imgFormat = tempImgFormat
     if (langExt) {
       Object.assign(lang, langExt)
     }
@@ -243,6 +242,8 @@ export default {
     return {
       // 图片的mime
       mime,
+      // 非法格式回落到 jpg，只存在本地，不改 prop
+      safeImgFormat: tempImgFormat,
       // 语言包
       lang,
       // 浏览器是否支持该控件
@@ -761,7 +762,7 @@ export default {
     upload() {
       const {
         lang,
-        imgFormat,
+        safeImgFormat,
         mime,
         url,
         params,
@@ -773,7 +774,7 @@ export default {
       fmData.append(
         field,
         data2blob(createImgUrl, mime),
-        field + '.' + imgFormat
+        field + '.' + safeImgFormat
       )
       // 添加其他参数
       if (typeof params === 'object' && params) {

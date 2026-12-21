@@ -1,44 +1,42 @@
 <template>
   <div class="select-container">
-    <el-select v-model="st_value" :disabled="disabled" :clearable="true" @focus="selectFouce(0)" @change="onSelectedTime(0)" placeholder="请选择开始时间">
+    <el-select v-model="st_value" :disabled="disabled" :clearable="true" placeholder="请选择开始时间" @focus="selectFouce(0)" @change="onSelectedTime(0)">
       <el-option
         v-for="item in options"
         :key="item.value"
         :label="item.label"
         :value="item.label"
         :disabled="item.disabled"
-      >
-      </el-option>
+      />
     </el-select>
     <div class="time-interval">至</div>
-    <el-select :clearable="true" :disabled="disabled" v-model="en_value" @focus="selectFouce(1)"  @change="onSelectedTime(1)" placeholder="请选择结束时间">
+    <el-select v-model="en_value" :clearable="true" :disabled="disabled" placeholder="请选择结束时间" @focus="selectFouce(1)" @change="onSelectedTime(1)">
       <el-option
         v-for="item in options"
         :key="item.value"
         :label="item.label"
         :value="item.label"
         :disabled="item.disabled"
-      >
-      </el-option>
+      />
     </el-select>
   </div>
 
 </template>
 <script>
 export default {
-  name: 'selectTIme',
-  props: ['disabledItems','stTime','enTime','itemIndex','disabled'],
+  name: 'SelectTIme',
+  props: ['disabledItems', 'stTime', 'enTime', 'itemIndex', 'disabled'],
   data() {
     return {
-      st_value:'',
-      en_value:'',
-      parentIndex:'',
+      st_value: '',
+      en_value: '',
+      parentIndex: '',
       option: [{
         value: 0,
         label: '00:00'
       }, {
         value: 1,
-        label: '00:30',
+        label: '00:30'
       }, {
         value: 2,
         label: '01:00'
@@ -108,12 +106,12 @@ export default {
       }, {
         value: 24,
         label: '12:00'
-      },{
+      }, {
         value: 25,
         label: '12:30'
       }, {
         value: 26,
-        label: '13:00',
+        label: '13:00'
       }, {
         value: 27,
         label: '13:30'
@@ -183,25 +181,9 @@ export default {
       }]
     }
   },
-  watch:{
-    stTime(news,old){
-      this.st_value = news
-    },
-    enTime(news,old){
-      this.en_value = news
-    },
-    itemIndex(news,old){
-      this.parentIndex = news
-    }
-  },
-  mounted(){
-    this.st_value = this.stTime
-    this.en_value = this.enTime,
-      this.parentIndex = this.itemIndex
-  },
   computed: {
     options() {
-      if(!this.disabledItems){
+      if (!this.disabledItems) {
         return this.option
       }
 
@@ -209,7 +191,7 @@ export default {
       this.option.forEach((item, index) => {
         delete item.disabled
         this.disabledItems.forEach((_item, _index) => {
-          if (_item == item.label) {
+          if (_item === item.label) {
             item.disabled = true
           }
         })
@@ -217,21 +199,36 @@ export default {
       })
       return options
     }
-  }
-  , methods: {
-    selectFouce(value){
-      if (this.disabled) {
-        return
-      }
-      let data = {itemIndex:this.parentIndex,selecterIndex:value}
-      this.$emit('selectFouce',data)
+  },
+  watch: {
+    stTime(news, old) {
+      this.st_value = news
     },
-    onSelectedTime(value){
+    enTime(news, old) {
+      this.en_value = news
+    },
+    itemIndex(news, old) {
+      this.parentIndex = news
+    }
+  },
+  mounted() {
+    this.st_value = this.stTime
+    this.en_value = this.enTime
+    this.parentIndex = this.itemIndex
+  }, methods: {
+    selectFouce(value) {
       if (this.disabled) {
         return
       }
-      var data ={st_time:this.st_value,en_time:this.en_value,itemIndex:this.parentIndex,selecterIndex:value}
-      this.$emit('onSelectedTime',data)
+      const data = { itemIndex: this.parentIndex, selecterIndex: value }
+      this.$emit('selectFouce', data)
+    },
+    onSelectedTime(value) {
+      if (this.disabled) {
+        return
+      }
+      var data = { st_time: this.st_value, en_time: this.en_value, itemIndex: this.parentIndex, selecterIndex: value }
+      this.$emit('onSelectedTime', data)
     }
   }
 }

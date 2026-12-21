@@ -192,27 +192,27 @@
           <div class="preview-tips" style="text-align: left; margin-bottom: 10px; font-weight: bold; color: #409EFF;">
             解析成功，共 {{ previewData.length }} 条数据，请确认：
           </div>
-            <el-table :data="pagedPreviewData" border size="mini" stripe>
-              <el-table-column label="用户账号" prop="userAccount" width="120" align="center" />
-              <el-table-column label="姓名" prop="userName" width="100" align="center" />
-              <el-table-column label="手机号" prop="phoneNumber" width="120" align="center" />
-            </el-table>
-            
-            <div class="preview-pagination" style="margin-top: 15px; text-align: right;">
-              <el-pagination
-                small
-                layout="prev, pager, next"
-                :current-page.sync="importQuery.page"
-                :page-size="importQuery.limit"
-                :total="previewData.length"
-              />
-            </div>
+          <el-table :data="pagedPreviewData" border size="mini" stripe>
+            <el-table-column label="用户账号" prop="userAccount" width="120" align="center" />
+            <el-table-column label="姓名" prop="userName" width="100" align="center" />
+            <el-table-column label="手机号" prop="phoneNumber" width="120" align="center" />
+          </el-table>
 
-            <div style="margin-top: 30px; text-align: right;">
-              <el-button @click="resetImport">重新上传</el-button>
-              <el-button type="primary" :loading="batchSaving" @click="confirmImport">确定导入</el-button>
-            </div>
+          <div class="preview-pagination" style="margin-top: 15px; text-align: right;">
+            <el-pagination
+              small
+              layout="prev, pager, next"
+              :current-page.sync="importQuery.page"
+              :page-size="importQuery.limit"
+              :total="previewData.length"
+            />
           </div>
+
+          <div style="margin-top: 30px; text-align: right;">
+            <el-button @click="resetImport">重新上传</el-button>
+            <el-button type="primary" :loading="batchSaving" @click="confirmImport">确定导入</el-button>
+          </div>
+        </div>
       </div>
     </el-drawer>
 
@@ -227,7 +227,7 @@
       <div class="finance-drawer-body">
         <div class="finance-cards">
           <div class="finance-card finance-card-org">
-            <img :src="userImg" class="finance-card-icon" alt="" />
+            <img :src="userImg" class="finance-card-icon" alt="">
             <div class="finance-card-content">
               <div class="finance-card-title">{{ financeDriver.userName || financeDriver.userAccount || '-' }}</div>
               <div class="finance-card-sub">用户账号：{{ financeDriver.userAccount || '-' }}</div>
@@ -237,7 +237,7 @@
           </div>
           <div class="finance-card finance-card-wallet">
             <div class="finance-card-wallet-body">
-              <img :src="walletImg" class="finance-card-icon" alt="" />
+              <img :src="walletImg" class="finance-card-icon" alt="">
               <div class="finance-card-content">
                 <div class="finance-card-sub">钱包余额（元）</div>
                 <div class="finance-card-money">¥ {{ walletBalance }}</div>
@@ -312,12 +312,12 @@
 
 <script>
 import { parseTime } from '@/utils/index'
-import { 
-  getDriverPage, 
+import {
+  getDriverPage,
   getDriverFinanceWallet,
   getDriverFinanceFlowPage,
   downloadDriverFinanceFlow,
-  saveDriver, 
+  saveDriver,
   deleteDriver,
   updateDriverStatus,
   uploadDriverFile,
@@ -338,6 +338,11 @@ export default {
   name: 'ChargingCustomerDriver',
   components: {
     downloadProgress
+  },
+  filters: {
+    formatDate(v) {
+      return v ? parseTime(v) : ''
+    }
   },
   data() {
     return {
@@ -413,11 +418,6 @@ export default {
       flowTypeOptions: [],
       userImg,
       walletImg
-    }
-  },
-  filters: {
-    formatDate(v) {
-      return v ? parseTime(v) : ''
     }
   },
   computed: {

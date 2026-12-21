@@ -5,7 +5,7 @@
 // 订单管理
 
 export default [
-          {
+  {
     path: '/order/interconnectionOrderList',
     component: () => import('@/views/order/interconnectionOrderList'),
     name: 'interconnectionOrderList',

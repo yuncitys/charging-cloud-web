@@ -295,33 +295,33 @@ export default {
 
 <style lang="scss" scoped>
 .kpis {
-	display: grid;
-	grid-template-columns: repeat(6, 1fr);
-	gap: 12px;
-	margin: 16px 0;
-	flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  flex: 0 0 auto;
 }
 .trend-head {
-	display: flex;
-	justify-content: space-between;
-	padding: 6px 14px;
-	font-size: 10px;
-	color: var(--sc-text-mute);
-	font-family: var(--sc-mono);
-	border-top: 1px solid var(--sc-hair-soft);
-	margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 14px;
+  font-size: 10px;
+  color: var(--sc-text-mute);
+  font-family: var(--sc-mono);
+  border-top: 1px solid var(--sc-hair-soft);
+  margin-top: 6px;
 }
 .mini-chart {
-	position: relative;
-	height: 140px;
+  position: relative;
+  height: 140px;
 }
 .alerts-scroll {
-	position: absolute;
-	inset: 0;
-	overflow-y: auto;
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
 
-	&::-webkit-scrollbar {
-		width: 0;
-	}
+  &::-webkit-scrollbar {
+    width: 0;
+  }
 }
 </style>

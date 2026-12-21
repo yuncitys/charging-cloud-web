@@ -54,7 +54,7 @@ export function sendChatStream(data, handlers) {
       dispatch(name, raw, h)
     }
 
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read()
       if (done) {
         break

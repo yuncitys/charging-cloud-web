@@ -3,13 +3,13 @@
     <div class="req-item">
       <h3>入参: </h3>
       <div class="code">
-        <pre v-highlightjs="reqCode"><code class="javascript"></code></pre>
+        <pre v-highlightjs="reqCode"><code class="javascript" /></pre>
       </div>
     </div>
     <div class="req-item">
       <h3>返回: </h3>
       <div class="code">
-        <pre v-highlightjs="resCode"><code class="javascript"></code></pre>
+        <pre v-highlightjs="resCode"><code class="javascript" /></pre>
       </div>
     </div>
   </el-dialog>
@@ -17,15 +17,7 @@
 
 <script>
 export default {
-  name: "ReqAndRes",
-  data() {
-    return {
-      visible: false,
-      title: '请求第三方代码',
-      reqCode: '',
-      resCode: ''
-    }
-  },
+  name: 'ReqAndRes',
   directives: {
     highlightjs: {
       inserted(el, binding) {
@@ -36,14 +28,22 @@ export default {
       }
     }
   },
+  data() {
+    return {
+      visible: false,
+      title: '请求第三方代码',
+      reqCode: '',
+      resCode: ''
+    }
+  },
   computed: { },
   methods: {
     init(req, res, title) {
       this.visible = true
-      this.reqCode = req?req:''
-      this.resCode = res?res:''
-      this.title = '请求第三方代码: '+ title
-    },
+      this.reqCode = req || ''
+      this.resCode = res || ''
+      this.title = '请求第三方代码: ' + title
+    }
   }
 }
 

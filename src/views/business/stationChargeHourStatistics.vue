@@ -123,6 +123,7 @@ const SUM_COLUMNS = {
 }
 
 export default {
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
   name: 'stationChargeHourStatistics',
   components: { StatsSummaryCards, StatsCaliberDialog, DownStationChargeHourStatistics },
   data() {
@@ -173,12 +174,12 @@ export default {
     },
     getMerchantList() {
       getMerchant().then(res => {
-        this.merchantList = res.code == 200 ? (res.data || []) : []
+        this.merchantList = res.code === 200 ? (res.data || []) : []
       }).catch(() => { this.merchantList = [] })
     },
     getStationList() {
       getChargingStationList(0).then(res => {
-        this.chargingStationList = res.code == 200 ? (res.data || []) : []
+        this.chargingStationList = res.code === 200 ? (res.data || []) : []
       }).catch(() => { this.chargingStationList = [] })
     },
     getList() {
@@ -189,7 +190,7 @@ export default {
       this.listLoading = true
       stationChargeHourStatisticsList(this.buildQuery()).then(res => {
         this.listLoading = false
-        if (res.code == 200) {
+        if (res.code === 200) {
           this.list = res.data || []
           this.renderChart()
         } else {

@@ -97,7 +97,8 @@ import { batchSummary } from '@/api/platformInvoice'
 import { getMerchant } from '@/api/merchant/merchant'
 
 export default {
-  name: 'PlatformInvoice',
+  // eslint-disable-next-line vue/name-property-casing, vue/component-definition-name-casing -- 与路由 name 保持一致，keep-alive include 才能命中
+  name: 'platformInvoice',
   components: {
     InvoiceBatchPanel,
     InvoiceRecordPanel

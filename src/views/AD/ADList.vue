@@ -333,71 +333,71 @@ export default {
 
 <style scoped>
 .thumb-box {
-	cursor: pointer;
+  cursor: pointer;
 }
 .thumb {
-	width: 80px;
-	height: 36px;
-	object-fit: cover;
-	border-radius: 4px;
-	display: block;
-	margin: 0 auto;
-	background: #f5f7fa;
+  width: 80px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+  margin: 0 auto;
+  background: #f5f7fa;
 }
 .thumb--video {
-	position: relative;
-	overflow: hidden;
+  position: relative;
+  overflow: hidden;
 }
 .thumb--video video {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .thumb__play {
-	position: absolute;
-	left: 50%;
-	top: 50%;
-	transform: translate(-50%, -50%);
-	color: #fff;
-	font-size: 20px;
-	text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 20px;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
 }
 .thumb--empty {
-	line-height: 36px;
-	font-size: 12px;
-	color: #c0c4cc;
-	border: 1px dashed #dcdfe6;
-	box-sizing: border-box;
+  line-height: 36px;
+  font-size: 12px;
+  color: #c0c4cc;
+  border: 1px dashed #dcdfe6;
+  box-sizing: border-box;
 }
 .placement-tag {
-	margin: 2px;
+  margin: 2px;
 }
 .text-muted {
-	color: #909399;
-	font-size: 12px;
+  color: #909399;
+  font-size: 12px;
 }
 .time-cell {
-	font-size: 12px;
-	line-height: 18px;
-	white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
 }
 .time-cell__end {
-	color: #909399;
+  color: #909399;
 }
 .op-btns {
-	display: flex;
-	align-items: center;
-	justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .op-btns ::v-deep .el-button {
-	padding: 7px 9px;
+  padding: 7px 9px;
 }
 .op-btns ::v-deep .el-button + .el-button {
-	margin-left: 6px;
+  margin-left: 6px;
 }
 .pagination-container {
-	padding: 20px 0 0;
-	text-align: right;
+  padding: 20px 0 0;
+  text-align: right;
 }
 </style>
