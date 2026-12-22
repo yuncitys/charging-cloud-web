@@ -127,6 +127,12 @@
                           icon="el-icon-refresh-right"
                           @click="onRestartDevice"
                         >远程重启</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(':device:car:ykcRemoteUpdate:send')"
+                          size="small"
+                          icon="el-icon-upload"
+                          @click="onYkcRemoteUpdate"
+                        >远程升级</el-button>
                       </div>
                     </div>
                     <div class="port-control-group">
@@ -326,6 +332,12 @@ export default {
         } else {
           this.$message.error(res.msg)
         }
+      })
+    },
+    onYkcRemoteUpdate() {
+      this.$router.push({
+        path: '/device/carYkcRemoteUpdate',
+        query: { deviceCode: this.deviceCode }
       })
     },
     queryDeviceParams(cmd) {

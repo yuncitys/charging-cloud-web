@@ -17,4 +17,5 @@
 | `station-monitor/` | feature/station-monitor | 5 |
 | `wechat-partner-pay-web/` | feature/wechat-partner-pay-web | 1 |
 | `web-lint-cleanup/` | chore/web-lint-cleanup-main | 1 |
+| `ykc-remote-update/` | feature/ykc-remote-update（云快充远程升级页） | 1 |
 
