@@ -116,7 +116,7 @@
                       <div class="port-control-group__title">检测与维护</div>
                       <div class="port-control-group__buttons">
                         <el-button
-                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
                           size="small"
                           icon="el-icon-search"
                           @click="onPortDetect"
@@ -140,7 +140,7 @@
                           @click="onSyncTime"
                         >同步时间</el-button>
                         <el-button
-                          v-if="btnAuthen.permsVerifAuthention(':device:car:ykcRemoteUpdate:send')"
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(':device:car:ykcRemoteUpdate:send')"
                           size="small"
                           icon="el-icon-upload"
                           @click="onYkcRemoteUpdate"
@@ -273,15 +273,18 @@
       width="420px"
       append-to-body
     >
-      <el-form label-width="90px">
+      <el-form label-width="100px">
         <el-form-item label="执行方式">
+          <template slot="label">
+            执行方式
+            <el-tooltip effect="dark" placement="top" content="有枪正在充电时默认空闲执行。立即重启会中断当前充电。">
+              <i class="el-icon-warning-outline hint-icon" />
+            </el-tooltip>
+          </template>
           <el-radio-group v-model="restartExeType">
             <el-radio :label="1">立即执行</el-radio>
             <el-radio :label="2">空闲执行</el-radio>
           </el-radio-group>
-        </el-form-item>
-        <el-form-item>
-          <div class="work-params-note">有枪正在充电时默认空闲执行。立即重启会中断当前充电。</div>
         </el-form-item>
       </el-form>
       <div slot="footer">
