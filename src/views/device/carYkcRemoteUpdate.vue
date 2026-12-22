@@ -109,47 +109,103 @@
           type="warning"
           :closable="false"
           show-icon
-          style="margin-bottom: 16px;"
+          class="ykc-drawer-alert"
         />
-        <el-form :model="sendForm" label-width="120px">
-          <el-form-item label="设备">
-            <span>{{ sendForm.deviceCodes.join('、') }}</span>
-          </el-form-item>
-          <el-form-item label="FTP 地址">
-            <span>{{ profile.ftpHost || '-' }}:{{ profile.ftpPort || 21 }}</span>
-          </el-form-item>
-          <el-form-item label="FTP 用户名">
-            <span>{{ profile.ftpUsername || '-' }}</span>
-          </el-form-item>
-          <el-form-item label="FTP 密码">
-            <span>{{ profile.passwordSet ? '已配置' : '未配置' }}</span>
-          </el-form-item>
-          <el-form-item v-if="!isBatchSend" label="桩型号">
-            <el-select v-model="sendForm.deviceType" placeholder="自动推断" clearable style="width: 100%;">
-              <el-option v-for="item in pileTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item v-if="!isBatchSend" label="桩功率">
-            <el-input-number v-model="sendForm.devicePower" :min="0" :max="65535" controls-position="right" />
-          </el-form-item>
-          <el-form-item v-else label="桩型号/功率">
-            <span>批量下发时按各桩自动推断</span>
-          </el-form-item>
-          <el-form-item label="文件路径">
-            <el-input v-model="sendForm.filePath" maxlength="32" />
-            <div style="color: #999;font-size: 12px;">剩余 {{ pathRemain }} 字节</div>
-          </el-form-item>
-          <el-form-item label="执行方式">
-            <el-radio-group v-model="sendForm.exeType">
-              <el-radio :label="2">空闲执行</el-radio>
-              <el-radio :label="1">立即执行</el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="下载超时">
-            <el-input-number v-model="sendForm.timeout" :min="1" :max="255" controls-position="right" />
-            <span style="margin-left: 8px;color: #999;">分钟</span>
-          </el-form-item>
-        </el-form>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">下发设备</div>
+            <div class="ykc-drawer-section__extra">共 {{ sendDevices.length }} 台</div>
+          </div>
+          <div class="ykc-device-list">
+            <div v-for="item in sendDevices" :key="item.deviceCode" class="ykc-device-chip">
+              <div class="ykc-device-chip__code">{{ item.deviceCode }}</div>
+              <div class="ykc-device-chip__meta">
+                {{ disp(item.networkName) }}
+                <span class="ykc-device-chip__dot" />
+                {{ pileTypeLabel(item.deviceType) }}
+                <span class="ykc-device-chip__dot" />
+                {{ item.devicePower == null || item.devicePower === '' ? '-' : item.devicePower }}
+              </div>
+            </div>
+          </div>
+          <div v-if="isBatchSend" class="ykc-drawer-hint">批量下发时，桩型号和功率按各桩自动推断。</div>
+        </section>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">FTP 配置</div>
+            <div class="ykc-drawer-section__extra">来自 Nacos，页面只读</div>
+          </div>
+          <div class="ykc-kv-grid ykc-kv-grid--3">
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">地址</div>
+              <div class="ykc-kv__value">{{ profile.ftpHost || '-' }}:{{ profile.ftpPort || 21 }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">用户名</div>
+              <div class="ykc-kv__value">{{ profile.ftpUsername || '-' }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">密码</div>
+              <div class="ykc-kv__value">{{ profile.passwordSet ? '已配置' : '未配置' }}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">升级参数</div>
+          </div>
+          <el-form :model="sendForm" label-width="88px" class="ykc-send-form">
+            <el-row :gutter="16">
+              <el-col v-if="!isBatchSend" :span="12">
+                <el-form-item label="桩型号">
+                  <el-select v-model="sendForm.deviceType" placeholder="自动推断" clearable style="width: 100%;">
+                    <el-option v-for="item in pileTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col v-if="!isBatchSend" :span="12">
+                <el-form-item label="桩功率">
+                  <el-input-number
+                    v-model="sendForm.devicePower"
+                    :min="0"
+                    :max="65535"
+                    controls-position="right"
+                    style="width: 100%;"
+                  />
+                </el-form-item>
+              </el-col>
+              <el-col :span="24">
+                <el-form-item label="文件路径">
+                  <el-input v-model="sendForm.filePath" maxlength="32" />
+                  <div class="ykc-form-tip">仅支持 ASCII，剩余 {{ pathRemain }} 字节</div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="执行方式">
+                  <el-radio-group v-model="sendForm.exeType">
+                    <el-radio :label="2">空闲执行</el-radio>
+                    <el-radio :label="1">立即执行</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="下载超时">
+                  <el-input-number
+                    v-model="sendForm.timeout"
+                    :min="1"
+                    :max="255"
+                    controls-position="right"
+                    style="width: 140px;"
+                  />
+                  <span class="ykc-form-unit">分钟</span>
+                </el-form-item>
+              </el-col>
+            </el-row>
+          </el-form>
+        </section>
       </div>
       <div class="ykc-remote-update-drawer__footer">
         <el-button @click="sendVisible = false">取消</el-button>
@@ -165,49 +221,66 @@
       append-to-body
       custom-class="ykc-remote-update-drawer"
     >
-      <div class="ykc-remote-update-drawer__body">
-        <div class="filter-container">
+      <div class="ykc-remote-update-drawer__body ykc-remote-update-drawer__body--table">
+        <div v-if="recordDevice" class="ykc-record-hero">
+          <div>
+            <div class="ykc-record-hero__code">{{ recordDevice.deviceCode }}</div>
+            <div class="ykc-record-hero__meta">
+              {{ disp(recordDevice.networkName) }}
+              <span class="ykc-device-chip__dot" />
+              {{ pileTypeLabel(recordDevice.deviceType) }}
+              <span class="ykc-device-chip__dot" />
+              {{ disp(recordDevice.deviceVersion) }}
+            </div>
+          </div>
+          <el-tag size="mini" :type="Number(recordDevice.deviceStatus) === 1 ? 'success' : 'info'">
+            {{ Number(recordDevice.deviceStatus) === 1 ? '在线' : '离线' }}
+          </el-tag>
+        </div>
+
+        <div class="ykc-record-toolbar">
           <el-select
             v-model="recordQuery.sendStatus"
-            style="width: 180px;margin-right: 20px;"
-            class="filter-item"
+            style="width: 180px;"
             placeholder="下发状态"
             clearable
             @change="handleRecordFilter"
           >
             <el-option v-for="item in sendStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <el-button type="primary" icon="el-icon-search" class="filter-item" @click="handleRecordFilter">查询</el-button>
+          <el-button type="primary" icon="el-icon-search" @click="handleRecordFilter">查询</el-button>
         </div>
+
         <el-table
           v-loading="recordLoading"
           :data="recordList"
           :header-cell-style="headerCellStyle"
           fit
           highlight-current-row
-          style="width: 100%;margin-top: 15px;"
+          size="small"
+          style="width: 100%;"
         >
           <el-table-column prop="filePath" label="文件路径" align="center" min-width="140" :show-overflow-tooltip="true" />
-          <el-table-column label="执行方式" align="center" width="100">
+          <el-table-column label="执行方式" align="center" width="90">
             <template slot-scope="scope">
               {{ Number(scope.row.exeType) === 1 ? '立即执行' : '空闲执行' }}
             </template>
           </el-table-column>
-          <el-table-column label="下发结果" align="center" width="120">
+          <el-table-column label="下发结果" align="center" min-width="120">
             <template slot-scope="scope">
               <el-tag size="mini" :type="sendStatusTag[scope.row.sendStatus] || 'info'">
                 {{ scope.row.sendStatusLabel || scope.row.sendStatus }}
               </el-tag>
+              <div class="ykc-table-sub">{{ scope.row.updateStateLabel || scope.row.updateState || '待应答' }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="0x93 状态" align="center" min-width="120">
+          <el-table-column prop="failReason" label="失败原因" align="center" min-width="110" :show-overflow-tooltip="true">
             <template slot-scope="scope">
-              {{ scope.row.updateStateLabel || scope.row.updateState || '-' }}
+              {{ disp(scope.row.failReason) }}
             </template>
           </el-table-column>
-          <el-table-column prop="failReason" label="失败原因" align="center" min-width="120" :show-overflow-tooltip="true" />
           <el-table-column prop="createUser" label="操作人" align="center" width="90" />
-          <el-table-column prop="sendTime" label="下发时间" align="center" min-width="160" />
+          <el-table-column prop="sendTime" label="下发时间" align="center" min-width="150" />
           <el-table-column label="操作" align="center" width="80" fixed="right">
             <template slot-scope="scope">
               <el-button size="mini" @click="openRecordInfo(scope.row)">详情</el-button>
@@ -237,21 +310,104 @@
       append-to-body
       custom-class="ykc-remote-update-drawer"
     >
-      <div class="ykc-remote-update-drawer__body">
-        <el-form v-if="recordDetail" label-width="120px">
-          <el-form-item label="设备号">{{ recordDetail.deviceCode }}</el-form-item>
-          <el-form-item label="FTP 地址">{{ recordDetail.ftpHost }}:{{ recordDetail.ftpPort }}</el-form-item>
-          <el-form-item label="用户名">{{ recordDetail.ftpUsername }}</el-form-item>
-          <el-form-item label="密码">{{ recordDetail.ftpPasswordMask || '******' }}</el-form-item>
-          <el-form-item label="文件路径">{{ recordDetail.filePath }}</el-form-item>
-          <el-form-item label="执行方式">{{ Number(recordDetail.exeType) === 1 ? '立即执行' : '空闲执行' }}</el-form-item>
-          <el-form-item label="下载超时">{{ recordDetail.downloadTimeout || '-' }} 分钟</el-form-item>
-          <el-form-item label="下发结果">{{ recordDetail.sendStatusLabel }}</el-form-item>
-          <el-form-item label="0x93 状态">{{ recordDetail.updateStateLabel || '-' }}</el-form-item>
-          <el-form-item label="失败原因">{{ recordDetail.failReason || '-' }}</el-form-item>
-          <el-form-item label="下发时间">{{ recordDetail.sendTime || '-' }}</el-form-item>
-          <el-form-item label="应答时间">{{ recordDetail.ackTime || '-' }}</el-form-item>
-        </el-form>
+      <div v-if="recordDetail" class="ykc-remote-update-drawer__body">
+        <div class="ykc-record-hero">
+          <div>
+            <div class="ykc-record-hero__code">{{ recordDetail.deviceCode }}</div>
+            <div class="ykc-record-hero__meta">
+              {{ disp(recordDetail.createUser) }}
+              <span class="ykc-device-chip__dot" />
+              {{ disp(recordDetail.sendTime) }}
+            </div>
+          </div>
+          <el-tag size="small" :type="sendStatusTag[recordDetail.sendStatus] || 'info'">
+            {{ recordDetail.sendStatusLabel || recordDetail.sendStatus }}
+          </el-tag>
+        </div>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">升级结果</div>
+          </div>
+          <div class="ykc-kv-grid">
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">下发结果</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.sendStatusLabel) }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">0x93 状态</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.updateStateLabel) }}</div>
+            </div>
+            <div class="ykc-kv ykc-kv--full">
+              <div class="ykc-kv__label">失败原因</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.failReason) }}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">下发参数</div>
+          </div>
+          <div class="ykc-kv-grid">
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">桩型号</div>
+              <div class="ykc-kv__value">{{ pileTypeLabel(recordDetail.deviceType) }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">桩功率</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.devicePower) }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">执行方式</div>
+              <div class="ykc-kv__value">{{ Number(recordDetail.exeType) === 1 ? '立即执行' : '空闲执行' }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">下载超时</div>
+              <div class="ykc-kv__value">{{ recordDetail.downloadTimeout || '-' }} 分钟</div>
+            </div>
+            <div class="ykc-kv ykc-kv--full">
+              <div class="ykc-kv__label">文件路径</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.filePath) }}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">FTP 快照</div>
+          </div>
+          <div class="ykc-kv-grid ykc-kv-grid--3">
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">地址</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.ftpHost) }}:{{ recordDetail.ftpPort || 21 }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">用户名</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.ftpUsername) }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">密码</div>
+              <div class="ykc-kv__value">{{ recordDetail.ftpPasswordMask || '******' }}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ykc-drawer-section">
+          <div class="ykc-drawer-section__head">
+            <div class="ykc-drawer-section__title">时间</div>
+          </div>
+          <div class="ykc-kv-grid">
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">下发时间</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.sendTime) }}</div>
+            </div>
+            <div class="ykc-kv">
+              <div class="ykc-kv__label">应答时间</div>
+              <div class="ykc-kv__value">{{ disp(recordDetail.ackTime) }}</div>
+            </div>
+          </div>
+        </section>
       </div>
     </el-drawer>
   </div>
@@ -295,12 +451,14 @@ export default {
       deviceTotal: 0,
       deviceLoading: false,
       selectedDevices: [],
+      sendDevices: [],
       recordQuery: {
         page: 1,
         limit: 10,
         deviceCode: '',
         sendStatus: ''
       },
+      recordDevice: null,
       recordList: [],
       recordTotal: 0,
       recordLoading: false,
@@ -348,6 +506,9 @@ export default {
         exeType: 2,
         timeout: 60
       }
+    },
+    disp(value) {
+      return value === null || value === undefined || value === '' ? '-' : value
     },
     pileTypeLabel(type) {
       if (Number(type) === 1) return '直流'
@@ -429,6 +590,7 @@ export default {
         return
       }
       const first = devices[0]
+      this.sendDevices = devices.slice()
       this.sendForm = this.emptySendForm()
       this.sendForm.deviceCodes = devices.map(item => item.deviceCode)
       if (devices.length === 1) {
@@ -488,6 +650,7 @@ export default {
       submit()
     },
     openRecordDrawer(row) {
+      this.recordDevice = row
       this.recordQuery = {
         page: 1,
         limit: 10,
@@ -535,7 +698,11 @@ export default {
   min-height: 0;
   overflow-y: auto;
   padding: 16px 20px 20px;
-  background: #fff;
+  background: #f5f7fa;
+}
+.ykc-remote-update-drawer__body--table {
+  display: flex;
+  flex-direction: column;
 }
 .ykc-remote-update-drawer__footer {
   flex-shrink: 0;
@@ -543,5 +710,136 @@ export default {
   border-top: 1px solid #ebeef5;
   text-align: right;
   background: #fff;
+}
+.ykc-drawer-alert {
+  margin-bottom: 12px;
+}
+.ykc-drawer-section {
+  margin-bottom: 12px;
+  padding: 14px 16px 6px;
+  background: #fff;
+  border: 1px solid #ebeef5;
+}
+.ykc-drawer-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ykc-drawer-section__title {
+  padding-left: 8px;
+  border-left: 3px solid #07b161;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  line-height: 1;
+}
+.ykc-drawer-section__extra {
+  font-size: 12px;
+  color: #909399;
+}
+.ykc-device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ykc-device-chip {
+  padding: 10px 12px;
+  background: #f7f9fc;
+  border: 1px solid #ebeef5;
+}
+.ykc-device-chip__code {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+.ykc-device-chip__meta,
+.ykc-record-hero__meta,
+.ykc-drawer-hint,
+.ykc-form-tip,
+.ykc-table-sub {
+  font-size: 12px;
+  color: #909399;
+}
+.ykc-device-chip__meta,
+.ykc-record-hero__meta {
+  margin-top: 4px;
+}
+.ykc-device-chip__dot {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 6px 2px;
+  border-radius: 50%;
+  background: #c0c4cc;
+}
+.ykc-drawer-hint {
+  margin-bottom: 8px;
+}
+.ykc-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ykc-kv-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ykc-kv {
+  min-height: 58px;
+  padding: 10px 12px;
+  background: #f7f9fc;
+  border: 1px solid #ebeef5;
+}
+.ykc-kv--full {
+  grid-column: 1 / -1;
+}
+.ykc-kv__label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #909399;
+}
+.ykc-kv__value {
+  font-size: 13px;
+  color: #303133;
+  word-break: break-all;
+}
+.ykc-send-form {
+  margin-bottom: 4px;
+}
+.ykc-form-tip {
+  margin-top: 4px;
+  line-height: 18px;
+}
+.ykc-form-unit {
+  margin-left: 8px;
+  color: #909399;
+}
+.ykc-record-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #ebeef5;
+}
+.ykc-record-hero__code {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+.ykc-record-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #ebeef5;
+}
+.ykc-table-sub {
+  margin-top: 4px;
 }
 </style>
