@@ -150,9 +150,24 @@
                     <div v-if="showWjQueryButtons" class="port-control-group">
                       <div class="port-control-group__title">参数查询</div>
                       <div class="port-control-group__buttons">
-                        <el-button size="small" icon="el-icon-money" @click="onQueryRate">查询费率</el-button>
-                        <el-button size="small" icon="el-icon-bank-card" @click="onQuerySwipeCard">查询刷卡模式</el-button>
-                        <el-button size="small" icon="el-icon-setting" @click="onQueryDevice">查询设备参数</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-money"
+                          @click="onQueryRate"
+                        >查询费率</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-bank-card"
+                          @click="onQuerySwipeCard"
+                        >查询刷卡模式</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-setting"
+                          @click="onQueryDevice"
+                        >查询设备参数</el-button>
                       </div>
                     </div>
                   </div>
@@ -216,7 +231,8 @@
           <i class="el-icon-warning-outline hint-icon" />
         </el-tooltip>
       </span>
-      <el-form label-width="120px">
+      <div v-if="workParamsHint" class="work-params-note" style="margin-bottom: 12px;">{{ workParamsHint }}</div>
+      <el-form v-loading="workParamsLoading" label-width="120px">
         <el-form-item label="是否允许工作">
           <template slot="label">
             是否允许工作
@@ -242,6 +258,7 @@
             :max="100"
             :step="1"
             controls-position="right"
+            placeholder="30–100"
           />
         </el-form-item>
       </el-form>
@@ -286,6 +303,7 @@ import {
   restartDevice,
   findDevicePriceByPriceType,
   setCarWorkParams,
+  getCarWorkParams,
   syncDeviceTime
 } from '@/api/device/deviceList.js'
 import devicePortControlMixin from '@/components/DevicePortControl/mixin'
@@ -319,9 +337,11 @@ export default {
       devicePriceName: '',
       workParamsVisible: false,
       workParamsSaving: false,
+      workParamsLoading: false,
+      workParamsHint: '',
       workParamsForm: {
-        isWork: 0,
-        maxPower: 100
+        isWork: null,
+        maxPower: undefined
       },
       restartDialogVisible: false,
       restartExeType: 1
@@ -335,7 +355,10 @@ export default {
       if (!this.deviceInfo || !this.deviceInfo.id) {
         return false
       }
-      return this.deviceInfo.deviceSender !== 'YKC_CAR_TCP_CLIENT'
+      if (this.deviceInfo.deviceSender === 'YKC_CAR_TCP_CLIENT') {
+        return false
+      }
+      return this.btnAuthen.permsVerifAuthention(this.rulePerm(':device:controller:query', 2))
     },
     hasChargingGun() {
       return (this.gunList || []).some(gun => Number(gun.status) === 1)
@@ -461,14 +484,42 @@ export default {
     },
     onOpenWorkParams() {
       this.workParamsForm = {
-        isWork: 0,
-        maxPower: 100
+        isWork: null,
+        maxPower: undefined
       }
+      this.workParamsHint = '正在查询平台上次下发成功值…'
       this.workParamsVisible = true
+      this.workParamsLoading = true
+      getCarWorkParams({ deviceCode: this.deviceCode }).then(res => {
+        if (res.code !== 200) {
+          this.workParamsHint = res.msg || '查询上次成功值失败，请确认后再下发。'
+          this.$message.error(this.workParamsHint)
+          return
+        }
+        const data = res.data || {}
+        if (data.hasLastSuccess) {
+          this.workParamsForm = {
+            isWork: Number(data.isWork),
+            maxPower: Number(data.maxPower)
+          }
+          const timeText = data.lastSuccessTime ? `，时间 ${data.lastSuccessTime}` : ''
+          this.workParamsHint = `以下为平台上次下发成功值${timeText}。协议无法回读桩上当前值。`
+        } else {
+          this.workParamsHint = '尚无平台成功下发记录，请确认后再下发。'
+        }
+      }).catch(() => {
+        this.workParamsHint = '查询上次成功值失败，请确认后再下发。'
+      }).finally(() => {
+        this.workParamsLoading = false
+      })
     },
     onSubmitWorkParams() {
+      if (this.workParamsForm.isWork !== 0 && this.workParamsForm.isWork !== 1) {
+        this.$message.error('请选择是否允许工作')
+        return
+      }
       const maxPower = Number(this.workParamsForm.maxPower)
-      if (maxPower < 30 || maxPower > 100) {
+      if (!maxPower || maxPower < 30 || maxPower > 100) {
         this.$message.error('功率上限须在 30–100%')
         return
       }

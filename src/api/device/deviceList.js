@@ -904,6 +904,15 @@ function encodeForm(data) {
   return ret.substring(0, ret.lastIndexOf('&'))
 }
 
+// 查询云快充工作参数上次平台下发成功值
+export function getCarWorkParams(params) {
+  return request({
+    url: '/api/message/device/car/workParams',
+    method: 'get',
+    params
+  })
+}
+
 // 云快充工作参数：锁定/解锁与功率上限
 export function setCarWorkParams(data) {
   return request({
