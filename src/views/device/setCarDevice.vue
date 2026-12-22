@@ -332,7 +332,10 @@ export default {
       return this.deviceInfo && this.deviceInfo.deviceSender === 'YKC_CAR_TCP_CLIENT'
     },
     showWjQueryButtons() {
-      return !(this.deviceInfo && this.deviceInfo.deviceSender === 'YKC_CAR_TCP_CLIENT')
+      if (!this.deviceInfo || !this.deviceInfo.id) {
+        return false
+      }
+      return this.deviceInfo.deviceSender !== 'YKC_CAR_TCP_CLIENT'
     },
     hasChargingGun() {
       return (this.gunList || []).some(gun => Number(gun.status) === 1)
