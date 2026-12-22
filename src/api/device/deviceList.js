@@ -893,6 +893,43 @@ export function restartDevice(data) {
   })
 }
 
+function encodeForm(data) {
+  var ret = ''
+  for (var it in data) {
+    if (data[it] === undefined || data[it] === null) {
+      continue
+    }
+    ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
+  }
+  return ret.substring(0, ret.lastIndexOf('&'))
+}
+
+// 云快充工作参数：锁定/解锁与功率上限
+export function setCarWorkParams(data) {
+  return request({
+    url: '/api/message/device/set/car/workParams',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [encodeForm],
+    data
+  })
+}
+
+// 同步设备时间
+export function syncDeviceTime(data) {
+  return request({
+    url: '/api/message/device/set/syncTime',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+    },
+    transformRequest: [encodeForm],
+    data
+  })
+}
+
 // 同步二维码
 export function batchSetDeviceQr(data) {
   return request({
