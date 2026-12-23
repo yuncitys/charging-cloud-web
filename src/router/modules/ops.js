@@ -15,6 +15,15 @@ export default [
     }
   },
   {
+    path: '/log/deviceMessage',
+    component: () => import('@/views/log/deviceMessageLog'),
+    name: 'deviceMessageLog',
+    meta: {
+      title: '设备报文日志',
+      icon: 'el-icon-tickets'
+    }
+  },
+  {
     path: '/log/logininfor',
     component: () => import('@/views/log/logininfor'),
     name: 'logininfor',
