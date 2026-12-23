@@ -1,10 +1,10 @@
 <template>
   <div style="display: inline-block;">
     <el-button
-      v-if="btnAuthen.permsVerifAuthention(':device:deviceType:saveDeviceType')"
-      style="margin-right: 20px;"
+      v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceType:saveDeviceType'))"
+      size="small"
       type="primary"
-      class="filter-item"
+      icon="el-icon-plus"
       @click="openDrawer"
     >添加设备类型
     </el-button>
@@ -22,7 +22,6 @@
         <device-type-form-panel
           ref="formPanel"
           :form-data.sync="formData"
-          :device-rule-options="deviceRuleOptions"
           :electric-out-list="electricOutList"
           :charging-type-options="chargingTypeOptions"
           :template-electric-out-options="templateElectricOutOptions"
@@ -46,6 +45,9 @@ export default {
   name: 'DeviceTypeAddPage',
   components: { DeviceTypeFormPanel },
   mixins: [deviceTypeFormMixin],
+  props: {
+    lockedRuleId: { type: Number, default: null }
+  },
   data() {
     return {
       showDrawer: false,
@@ -53,7 +55,7 @@ export default {
         deviceTypeName: '',
         portCount: '',
         electricOut: '',
-        ruleId: 1,
+        ruleId: this.lockedRuleId || 1,
         deviceForm: 0,
         cabinetRatedPower: '',
         chargingType: '',
@@ -69,19 +71,20 @@ export default {
         typeStatus: 1,
         remark: ''
       },
-      deviceRuleOptions: [],
       electricOutList: [],
       chargingTypeOptions: [],
       templateElectricOutOptions: []
     }
   },
   created() {
-    this.$dict.getDeviceRuleOptions().then(list => { this.deviceRuleOptions = list || [] })
     this.$dict.getSelectorOptions('charging_type', { numeric: true }).then(list => { this.chargingTypeOptions = list || [] })
     this.$dict.getSelectorOptions('electric_out_type', { numeric: true }).then(list => { this.templateElectricOutOptions = list || [] })
   },
   methods: {
     openDrawer() {
+      if (this.lockedRuleId) {
+        this.formData.ruleId = this.lockedRuleId
+      }
       this.showDrawer = true
       this.onRuleChange(this.formData.ruleId)
     },

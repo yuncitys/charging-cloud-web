@@ -8,7 +8,7 @@
             <i class="el-icon-s-grid form-card__icon" />
             <span>基础信息</span>
           </div>
-          <span class="form-card__desc">定义类型归属、名称与端口规模</span>
+          <span class="form-card__desc">定义类型名称、形态与端口规模</span>
         </div>
         <el-row :gutter="20">
           <el-col v-if="showTypeId" :span="12">
@@ -17,10 +17,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="showTypeId ? 12 : 24">
-            <el-form-item label="归属系列" prop="ruleId">
-              <el-radio-group :value="formData.ruleId" :disabled="showTypeId" @input="onField('ruleId', $event)" @change="$emit('rule-change', $event)">
-                <el-radio v-for="item in deviceRuleOptions" :key="'rule-'+item.value" :label="item.value">{{ item.label }}</el-radio>
-              </el-radio-group>
+            <el-form-item label="设备类型名称" prop="deviceTypeName">
+              <el-input :value="formData.deviceTypeName" clearable placeholder="运营展示名称，如「60kW 双枪直流」" @input="onField('deviceTypeName', $event)" />
             </el-form-item>
           </el-col>
           <el-col v-if="isCarRule" :span="24">
@@ -31,13 +29,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="设备类型名称" prop="deviceTypeName">
-              <el-input :value="formData.deviceTypeName" clearable placeholder="运营展示名称，如「60kW 双枪直流」" @input="onField('deviceTypeName', $event)" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="端口数" prop="portCount">
-              <el-input :value="formData.portCount" type="number" :disabled="portCountDisabled" clearable placeholder="设备端口总数" @input="onField('portCount', $event)" @change="onPortCountChange" />
+            <el-form-item :label="isCarRule ? '枪口数' : '端口数'" prop="portCount">
+              <el-input :value="formData.portCount" type="number" :disabled="portCountDisabled" clearable :placeholder="isCarRule ? '设备枪口总数' : '设备端口总数'" @input="onField('portCount', $event)" @change="onPortCountChange" />
               <div v-if="portCountDisabled" class="form-tip">创建后不可修改</div>
             </el-form-item>
           </el-col>
@@ -65,15 +58,15 @@
             <i class="el-icon-box form-card__icon form-card__icon--product" />
             <span>产品档案</span>
           </div>
-          <span class="form-card__desc">厂商、型号与接入协议，用于 T/CEC 出站与加桩默认协议</span>
+          <span class="form-card__desc">{{ isCarRule ? '厂商、型号与接入协议，用于 T/CEC 出站与加桩默认协议' : '品牌与接入协议，用于加桩默认协议' }}</span>
         </div>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col v-if="isCarRule" :span="12">
             <el-form-item label="厂商名称" prop="manufacturerName">
               <el-input :value="formData.manufacturerName" clearable placeholder="设备生产商名称" @input="onField('manufacturerName', $event)" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col v-if="isCarRule" :span="12">
             <el-form-item label="组织代码" prop="manufacturerId">
               <el-input :value="formData.manufacturerId" clearable placeholder="T/CEC ManufacturerID（可选）" @input="onField('manufacturerId', $event)" />
             </el-form-item>
@@ -86,18 +79,18 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="硬件型号" prop="equipmentModel">
-              <el-input :value="formData.equipmentModel" clearable placeholder="硬件型号，区别于类型名称" @input="onField('equipmentModel', $event)" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="接入协议" prop="protocolCode">
               <el-select :value="formData.protocolCode" placeholder="请选择接入协议" style="width: 100%;" filterable @input="onField('protocolCode', $event)">
                 <el-option v-for="item in protocolOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col v-if="isCarRule" :span="12">
+            <el-form-item label="硬件型号" prop="equipmentModel">
+              <el-input :value="formData.equipmentModel" clearable placeholder="硬件型号，区别于类型名称" @input="onField('equipmentModel', $event)" />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="isCarRule" :span="12">
             <el-form-item label="T/CEC 设备类型" prop="equipmentType">
               <el-select :value="formData.equipmentType" clearable placeholder="留空由系统自动推导" style="width: 100%;" @input="onField('equipmentType', $event)">
                 <el-option v-for="item in equipmentTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -203,7 +196,7 @@
               </el-table-column>
             </el-table>
           </div>
-          <div class="form-tip">分体式须逐枪配置规格，端口数变更后自动同步行数</div>
+          <div class="form-tip">分体式须逐枪配置规格，{{ isCarRule ? '枪' : '口' }}数变更后自动同步行数</div>
         </el-form-item>
       </el-card>
     </el-form>
@@ -220,7 +213,6 @@ export default {
     formData: { type: Object, required: true },
     showTypeId: { type: Boolean, default: false },
     portCountDisabled: { type: Boolean, default: false },
-    deviceRuleOptions: { type: Array, default: () => [] },
     electricOutList: { type: Array, default: () => [] },
     chargingTypeOptions: { type: Array, default: () => [] },
     templateElectricOutOptions: { type: Array, default: () => [] }
