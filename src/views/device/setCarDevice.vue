@@ -116,7 +116,7 @@
                       <div class="port-control-group__title">检测与维护</div>
                       <div class="port-control-group__buttons">
                         <el-button
-                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
                           size="small"
                           icon="el-icon-search"
                           @click="onPortDetect"
@@ -127,14 +127,47 @@
                           icon="el-icon-refresh-right"
                           @click="onRestartDevice"
                         >远程重启</el-button>
+                        <el-button
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(rulePerm(':device:controller:set', 2))"
+                          size="small"
+                          icon="el-icon-s-operation"
+                          @click="onOpenWorkParams"
+                        >工作参数</el-button>
+                        <el-button
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(rulePerm(':device:controller:set', 2))"
+                          size="small"
+                          icon="el-icon-time"
+                          @click="onSyncTime"
+                        >同步时间</el-button>
+                        <el-button
+                          v-if="isYkcPile && btnAuthen.permsVerifAuthention(':device:car:ykcRemoteUpdate:send')"
+                          size="small"
+                          icon="el-icon-upload"
+                          @click="onYkcRemoteUpdate"
+                        >远程升级</el-button>
                       </div>
                     </div>
-                    <div class="port-control-group">
+                    <div v-if="showWjQueryButtons" class="port-control-group">
                       <div class="port-control-group__title">参数查询</div>
                       <div class="port-control-group__buttons">
-                        <el-button size="small" icon="el-icon-money" @click="onQueryRate">查询费率</el-button>
-                        <el-button size="small" icon="el-icon-bank-card" @click="onQuerySwipeCard">查询刷卡模式</el-button>
-                        <el-button size="small" icon="el-icon-setting" @click="onQueryDevice">查询设备参数</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-money"
+                          @click="onQueryRate"
+                        >查询费率</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-bank-card"
+                          @click="onQuerySwipeCard"
+                        >查询刷卡模式</el-button>
+                        <el-button
+                          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:controller:query', 2))"
+                          size="small"
+                          icon="el-icon-setting"
+                          @click="onQueryDevice"
+                        >查询设备参数</el-button>
                       </div>
                     </div>
                   </div>
@@ -187,6 +220,78 @@
         </el-col>
       </el-row>
     </div>
+    <el-dialog
+      :visible.sync="workParamsVisible"
+      width="480px"
+      append-to-body
+    >
+      <span slot="title">
+        工作参数
+        <el-tooltip effect="dark" placement="top" content="下发成功仅表示指令已发出，结果以通讯日志为准。">
+          <i class="el-icon-warning-outline hint-icon" />
+        </el-tooltip>
+      </span>
+      <div v-if="workParamsHint" class="work-params-note" style="margin-bottom: 12px;">{{ workParamsHint }}</div>
+      <el-form v-loading="workParamsLoading" label-width="120px">
+        <el-form-item label="是否允许工作">
+          <template slot="label">
+            是否允许工作
+            <el-tooltip effect="dark" placement="top" content="允许工作表示桩可正常充电；锁定后桩停止使用。平台停用与桩锁定是两件事，本操作不改列表停用状态。">
+              <i class="el-icon-warning-outline hint-icon" />
+            </el-tooltip>
+          </template>
+          <el-radio-group v-model="workParamsForm.isWork">
+            <el-radio :label="0">允许工作</el-radio>
+            <el-radio :label="1">锁定充电桩</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="功率上限">
+          <template slot="label">
+            功率上限
+            <el-tooltip effect="dark" placement="top" content="单位：%，范围 30–100。">
+              <i class="el-icon-warning-outline hint-icon" />
+            </el-tooltip>
+          </template>
+          <el-input-number
+            v-model="workParamsForm.maxPower"
+            :min="30"
+            :max="100"
+            :step="1"
+            controls-position="right"
+            placeholder="30–100"
+          />
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" @click="workParamsVisible = false">取消</el-button>
+        <el-button type="primary" size="small" :loading="workParamsSaving" @click="onSubmitWorkParams">下发</el-button>
+      </div>
+    </el-dialog>
+    <el-dialog
+      title="远程重启"
+      :visible.sync="restartDialogVisible"
+      width="420px"
+      append-to-body
+    >
+      <el-form label-width="100px">
+        <el-form-item label="执行方式">
+          <template slot="label">
+            执行方式
+            <el-tooltip effect="dark" placement="top" content="有枪正在充电时默认空闲执行。立即重启会中断当前充电。">
+              <i class="el-icon-warning-outline hint-icon" />
+            </el-tooltip>
+          </template>
+          <el-radio-group v-model="restartExeType">
+            <el-radio :label="1">立即执行</el-radio>
+            <el-radio :label="2">空闲执行</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" @click="restartDialogVisible = false">取消</el-button>
+        <el-button type="primary" size="small" @click="onConfirmRestart">确定</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -199,7 +304,10 @@ import {
   openDevice,
   setDeviceChargeModel,
   restartDevice,
-  findDevicePriceByPriceType
+  findDevicePriceByPriceType,
+  setCarWorkParams,
+  getCarWorkParams,
+  syncDeviceTime
 } from '@/api/device/deviceList.js'
 import devicePortControlMixin from '@/components/DevicePortControl/mixin'
 import { parseTime } from '@/utils/index'
@@ -229,7 +337,34 @@ export default {
       gunList: [],
       devicePriceList: [],
       devicePriceId: '',
-      devicePriceName: ''
+      devicePriceName: '',
+      workParamsVisible: false,
+      workParamsSaving: false,
+      workParamsLoading: false,
+      workParamsHint: '',
+      workParamsForm: {
+        isWork: null,
+        maxPower: undefined
+      },
+      restartDialogVisible: false,
+      restartExeType: 1
+    }
+  },
+  computed: {
+    isYkcPile() {
+      return this.deviceInfo && this.deviceInfo.deviceSender === 'YKC_CAR_TCP_CLIENT'
+    },
+    showWjQueryButtons() {
+      if (!this.deviceInfo || !this.deviceInfo.id) {
+        return false
+      }
+      if (this.deviceInfo.deviceSender === 'YKC_CAR_TCP_CLIENT') {
+        return false
+      }
+      return this.btnAuthen.permsVerifAuthention(this.rulePerm(':device:controller:query', 2))
+    },
+    hasChargingGun() {
+      return (this.gunList || []).some(gun => Number(gun.status) === 1)
     }
   },
   mounted() {
@@ -320,12 +455,106 @@ export default {
       })
     },
     onRestartDevice() {
-      restartDevice({ deviceCode: this.deviceCode }).then(res => {
+      if (!this.isYkcPile) {
+        this.submitRestart()
+        return
+      }
+      this.restartExeType = this.hasChargingGun ? 2 : 1
+      this.restartDialogVisible = true
+    },
+    onConfirmRestart() {
+      if (Number(this.restartExeType) === 1 && this.hasChargingGun) {
+        this.$confirm('当前有枪在充电，立即重启会中断充电，是否继续？', '提示', { type: 'warning' }).then(() => {
+          this.submitRestart(1)
+        }).catch(() => {})
+        return
+      }
+      this.submitRestart(this.restartExeType)
+    },
+    submitRestart(exeType) {
+      const payload = { deviceCode: this.deviceCode }
+      if (this.isYkcPile && exeType) {
+        payload.exeType = exeType
+      }
+      restartDevice(payload).then(res => {
+        if (res.code === 200) {
+          this.restartDialogVisible = false
+          this.$message.success(res.msg)
+        } else {
+          this.$message.error(res.msg)
+        }
+      })
+    },
+    onOpenWorkParams() {
+      this.workParamsForm = {
+        isWork: null,
+        maxPower: undefined
+      }
+      this.workParamsHint = '正在查询平台上次下发成功值…'
+      this.workParamsVisible = true
+      this.workParamsLoading = true
+      getCarWorkParams({ deviceCode: this.deviceCode }).then(res => {
+        if (res.code !== 200) {
+          this.workParamsHint = res.msg || '查询上次成功值失败，请确认后再下发。'
+          this.$message.error(this.workParamsHint)
+          return
+        }
+        const data = res.data || {}
+        if (data.hasLastSuccess) {
+          this.workParamsForm = {
+            isWork: Number(data.isWork),
+            maxPower: Number(data.maxPower)
+          }
+          const timeText = data.lastSuccessTime ? `，时间 ${data.lastSuccessTime}` : ''
+          this.workParamsHint = `以下为平台上次下发成功值${timeText}。协议无法回读桩上当前值。`
+        } else {
+          this.workParamsHint = '尚无平台成功下发记录，请确认后再下发。'
+        }
+      }).catch(() => {
+        this.workParamsHint = '查询上次成功值失败，请确认后再下发。'
+      }).finally(() => {
+        this.workParamsLoading = false
+      })
+    },
+    onSubmitWorkParams() {
+      if (this.workParamsForm.isWork !== 0 && this.workParamsForm.isWork !== 1) {
+        this.$message.error('请选择是否允许工作')
+        return
+      }
+      const maxPower = Number(this.workParamsForm.maxPower)
+      if (!maxPower || maxPower < 30 || maxPower > 100) {
+        this.$message.error('功率上限须在 30–100%')
+        return
+      }
+      this.workParamsSaving = true
+      setCarWorkParams({
+        deviceCode: this.deviceCode,
+        isWork: this.workParamsForm.isWork,
+        maxPower
+      }).then(res => {
+        if (res.code === 200) {
+          this.workParamsVisible = false
+          this.$message.success(res.msg)
+        } else {
+          this.$message.error(res.msg)
+        }
+      }).finally(() => {
+        this.workParamsSaving = false
+      })
+    },
+    onSyncTime() {
+      syncDeviceTime({ deviceCode: this.deviceCode }).then(res => {
         if (res.code === 200) {
           this.$message.success(res.msg)
         } else {
           this.$message.error(res.msg)
         }
+      })
+    },
+    onYkcRemoteUpdate() {
+      this.$router.push({
+        path: '/device/carYkcRemoteUpdate',
+        query: { deviceCode: this.deviceCode }
       })
     },
     queryDeviceParams(cmd) {
@@ -506,8 +735,24 @@ export default {
     border: 1px solid #13CE66 !important;
     color: #13CE66;
   }
+
+  .hint-icon {
+    margin-left: 4px;
+    color: #909399;
+    font-size: 14px;
+    cursor: help;
+    vertical-align: middle;
+  }
 </style>
 
 <style scoped lang="scss">
   @import '~@/components/DevicePortControl/port-control.scss';
+</style>
+
+<style lang="scss">
+  .work-params-note {
+    color: #909399;
+    font-size: 12px;
+    line-height: 1.6;
+  }
 </style>

@@ -51,6 +51,15 @@ export default [
     }
   },
   {
+    path: '/device/carYkcRemoteUpdate',
+    component: () => import('@/views/device/carYkcRemoteUpdate'),
+    name: 'carYkcRemoteUpdate',
+    meta: {
+      title: '云快充远程升级',
+      icon: 'el-icon-upload'
+    }
+  },
+  {
     path: '/device/setDevice',
     component: () => import('@/views/device/setDevice'),
     name: 'setDevice',
