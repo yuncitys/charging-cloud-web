@@ -1,7 +1,7 @@
 <template>
   <div style="display: inline-block;">
     <el-button
-      v-if="btnAuthen.permsVerifAuthention(':device:deviceType:updateDeviceType')"
+      v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceType:updateDeviceType'))"
       size="mini"
       type="primary"
       @click="openDrawer"
@@ -22,7 +22,6 @@
           :form-data.sync="formData"
           show-type-id
           port-count-disabled
-          :device-rule-options="deviceRuleOptions"
           :electric-out-list="electricOutList"
           :charging-type-options="chargingTypeOptions"
           :template-electric-out-options="templateElectricOutOptions"
@@ -72,14 +71,12 @@ export default {
         typeStatus: 1,
         remark: ''
       },
-      deviceRuleOptions: [],
       electricOutList: [],
       chargingTypeOptions: [],
       templateElectricOutOptions: []
     }
   },
   created() {
-    this.$dict.getDeviceRuleOptions().then(list => { this.deviceRuleOptions = list || [] })
     this.$dict.getSelectorOptions('charging_type', { numeric: true }).then(list => { this.chargingTypeOptions = list || [] })
     this.$dict.getSelectorOptions('electric_out_type', { numeric: true }).then(list => { this.templateElectricOutOptions = list || [] })
   },

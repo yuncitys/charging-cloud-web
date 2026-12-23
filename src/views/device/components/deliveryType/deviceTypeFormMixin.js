@@ -122,7 +122,9 @@ export default {
         ]
       }
 
-      rules.equipmentModel = [{ required: true, message: '请填写硬件型号', trigger: ['blur', 'change'] }]
+      if (this.isCarRule) {
+        rules.equipmentModel = [{ required: true, message: '请填写硬件型号', trigger: ['blur', 'change'] }]
+      }
 
       rules.protocolCode = [{ required: true, message: '请选择接入协议', trigger: 'change' }]
 

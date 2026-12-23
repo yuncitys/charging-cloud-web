@@ -13,6 +13,10 @@ describe('rulePermission', () => {
     expect(withRulePermission(':sys:orderInfo:findOrderInfo', 2)).toBe(':sys:car:orderInfo:findOrderInfo')
     expect(withRulePermission(':device:qr:binding', 1)).toBe(':device:bike:qr:binding')
     expect(withRulePermission(':web:splitAccount:save', 2)).toBe(':web:car:splitAccount:save')
+    expect(withRulePermission(':device:deviceType:saveDeviceType', 1)).toBe(':device:bike:deviceType:saveDeviceType')
+    expect(withRulePermission(':device:deviceType:updateDeviceType', '2')).toBe(':device:car:deviceType:updateDeviceType')
+    expect(withRulePermission(':device:deviceType:deleteDeviceType', 1)).toBe(':device:bike:deviceType:deleteDeviceType')
+    expect(withRulePermission(':device:deviceType:info', '2')).toBe(':device:car:deviceType:info')
   })
 
   it('keeps already-scoped or platform codes unchanged', () => {

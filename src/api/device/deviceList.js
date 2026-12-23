@@ -532,6 +532,15 @@ export function updateDeviceType(data) {
   })
 }
 
+// 查询设备类型详情
+export function findDeviceTypeInfo(params) {
+  return request({
+    url: '/api/web/device/findDeviceTypeInfo',
+    method: 'get',
+    params
+  })
+}
+
 // 查询设备类型枪模板
 export function findDeviceTypeGunTemplates(params) {
   return request({
