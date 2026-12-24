@@ -99,6 +99,16 @@
   color: #303133;
   line-height: 1.5;
 }
+// el-table-column class-name 也会挂到表头 th，表头统一保留灰字 14px，不受字段层级类影响
+.el-table th.el-table__cell.cell-main,
+.el-table th.el-table__cell.cell-normal,
+.el-table th.el-table__cell.cell-sub {
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  color: #909399;
+}
+
 
 .cell-sub {
   font-size: 12px;

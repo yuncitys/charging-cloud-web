@@ -93,13 +93,14 @@
         @selection-change="selectionChange"
       >
         <el-table-column type="selection" align="center" />
-        <el-table-column v-if="formThead.ruleId" prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column v-if="formThead.ruleId" class-name="cell-normal" prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
           <template slot-scope="scope">
             {{ $dict.formatDeviceRule(scope.row.ruleId) }}
           </template>
         </el-table-column>
         <el-table-column
           v-if="formThead.deviceName"
+          class-name="cell-normal"
           prop="deviceName"
           label="设备名称"
           align="center"
@@ -107,6 +108,7 @@
         />
         <el-table-column
           v-if="formThead.deviceCode"
+          class-name="cell-main"
           prop="deviceCode"
           label="设备号"
           align="center"
@@ -114,6 +116,7 @@
         />
         <el-table-column
           v-if="formThead.deviceTypeName"
+          class-name="cell-normal"
           prop="deviceTypeName"
           label="设备类型"
           align="center"
@@ -132,6 +135,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.deviceSignal"
+          class-name="cell-sub"
           prop="deviceSignal"
           label="设备信号"
           align="center"
@@ -139,6 +143,7 @@
         />
         <el-table-column
           v-if="formThead.deviceVersion"
+          class-name="cell-sub"
           prop="deviceVersion"
           label="设备版本"
           align="center"
@@ -146,6 +151,7 @@
         />
         <el-table-column
           v-if="formThead.deviceImei"
+          class-name="cell-sub"
           prop="deviceImei"
           label="imei号"
           align="center"
@@ -153,6 +159,7 @@
         />
         <el-table-column
           v-if="formThead.deviceSim"
+          class-name="cell-sub"
           prop="deviceSim"
           label="sim号"
           align="center"
@@ -170,6 +177,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.networkName"
+          class-name="cell-sub"
           prop="networkName"
           label="所属站点"
           align="center"
@@ -177,6 +185,7 @@
         />
         <el-table-column
           v-if="formThead.networkAddress"
+          class-name="cell-sub"
           prop="networkAddress"
           label="设备地址"
           align="center"
@@ -184,6 +193,7 @@
         />
         <el-table-column
           v-if="formThead.deviceChargePattern"
+          class-name="cell-normal"
           prop="deviceChargePattern"
           label="是否免费"
           align="center"
@@ -195,6 +205,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.priceType"
+          class-name="cell-normal"
           prop="priceType"
           label="计费类型"
           align="center"
@@ -206,6 +217,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.feeName"
+          class-name="cell-normal"
           prop="feeName"
           label="计费标准"
           align="center"
@@ -225,6 +237,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.activateTime"
+          class-name="cell-sub"
           prop="activateTime"
           label="激活时间"
           align="center"
@@ -236,6 +249,7 @@
         </el-table-column>
         <el-table-column
           v-if="formThead.createTime"
+          class-name="cell-sub"
           prop="createTime"
           label="创建时间"
           align="center"

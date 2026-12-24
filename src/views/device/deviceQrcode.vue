@@ -37,31 +37,31 @@
       style="width: 100%;"
       align="center"
     >
-      <el-table-column prop="qrCode" label="二维码编号" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-main" prop="qrCode" label="二维码编号" align="center" :show-overflow-tooltip="isPc">
         <template slot-scope="scope"><span class="cell-main">{{ scope.row.qrCode || '-' }}</span></template>
       </el-table-column>
-      <el-table-column prop="status" label="是否绑定" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-normal" prop="status" label="是否绑定" align="center" :show-overflow-tooltip="isPc">
         <template slot-scope="scope">
           <span :class="['cell-normal', Number(scope.row.status) === 1 ? '' : 'text-danger']">{{ $dict.formatBindStatus(scope.row.status) }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="deviceCode" label="设备编号" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-normal" prop="deviceCode" label="设备编号" align="center" :show-overflow-tooltip="isPc">
         <template slot-scope="scope"><span class="cell-normal">{{ scope.row.deviceCode || '-' }}</span></template>
       </el-table-column>
-      <el-table-column prop="port" label="绑定类型" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-sub" prop="port" label="绑定类型" align="center" :show-overflow-tooltip="isPc">
         <template slot-scope="scope">
           <span v-if="Number(scope.row.port) === 0 && Number(scope.row.status) === 1">主机二维码</span>
           <span v-if="Number(scope.row.port) !== 0 && Number(scope.row.status) === 1">{{ scope.row.port }}号插座</span>
         </template>
       </el-table-column>
-      <el-table-column prop="bandingUser" label="绑定用户" align="center" :show-overflow-tooltip="isPc" />
-      <el-table-column prop="unbandingUser" label="解绑用户" align="center" :show-overflow-tooltip="isPc" />
-      <el-table-column prop="createTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-sub" prop="bandingUser" label="绑定用户" align="center" :show-overflow-tooltip="isPc" />
+      <el-table-column class-name="cell-sub" prop="unbandingUser" label="解绑用户" align="center" :show-overflow-tooltip="isPc" />
+      <el-table-column class-name="cell-sub" prop="createTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
         <template slot-scope="scope">
           <span>{{ scope.row.createTime | formatDate }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
+      <el-table-column class-name="cell-sub" prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
         <template slot-scope="scope">
           <span>{{ scope.row.updateTime | formatDate }}</span>
         </template>
