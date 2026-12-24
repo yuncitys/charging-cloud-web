@@ -100,9 +100,9 @@
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.deviceStatus || formThead.activateStatus || formThead.deviceChargePattern"
+          v-if="formThead.deviceStatus || formThead.activateStatus"
           label="状态"
-          width="160"
+          width="150"
           align="center"
         >
           <template slot-scope="scope">
@@ -116,9 +116,6 @@
                 <span :class="Number(scope.row.activateStatus) !== 1 ? 'text-danger' : ''">
                   {{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}
                 </span>
-              </span>
-              <span v-if="formThead.deviceChargePattern" class="cell-meta__item">
-                <em>免费</em>{{ $dict.formatDeviceIsFree(scope.row.deviceChargePattern) }}
               </span>
             </div>
           </template>
@@ -453,7 +450,6 @@ export default {
       },
       cacheKey: 'virtualDeviceList',
       formThead: {
-        ruleId: true,
         deviceCode: true,
         deviceTypeName: true,
         deviceSignal: true,
@@ -510,7 +506,7 @@ export default {
       return getRuleIdTabs()
     },
     exportKeys() {
-      return Object.keys(this.formThead).filter(k => this.formThead[k] === true)
+      return Object.keys(this.formThead).filter(k => k !== 'ruleId' && this.formThead[k] === true)
     }
   },
   watch: {
@@ -541,7 +537,9 @@ export default {
     const raw = localStorage.getItem(this.cacheKey)
     if (raw) {
       try {
-        this.formThead = JSON.parse(raw)
+        const cached = JSON.parse(raw)
+        if (cached && cached.ruleId !== undefined) delete cached.ruleId
+        this.formThead = cached
       } catch (e) {
         console.warn('parse cache error', e)
       }
