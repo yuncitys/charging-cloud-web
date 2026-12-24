@@ -56,18 +56,25 @@
         <el-table-column label="购买用户" min-width="190">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.userName || '-' }}</div>
-            <div class="cell-sub">
-              ID {{ scope.row.userCode || '-' }}
-              <template v-if="scope.row.phoneNumber"> · {{ scope.row.phoneNumber }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>ID</em>{{ scope.row.userCode || '-' }}</span>
+              <span v-if="scope.row.phoneNumber" class="cell-meta__item"><em>手机号</em>{{ scope.row.phoneNumber }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column label="续费信息" min-width="220">
           <template slot-scope="scope">
-            <div class="cell-normal">购买 {{ scope.row.months || 0 }} 月 · 金额 {{ displayValue(scope.row.money) }}</div>
-            <div class="cell-sub">
-              {{ scope.row.renewType == 1 ? '从过期时间开始续费' : '常规续费' }}
-              · {{ scope.row.operationWay == 1 ? '管理平台' : '用户自助' }}
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>购买</em>{{ scope.row.months || 0 }} 月</span>
+              <span class="cell-meta__item"><em>金额</em>{{ displayValue(scope.row.money) }}</span>
+            </div>
+            <div class="cell-meta">
+              <span class="cell-meta__item">
+                <em>续费规则</em>{{ scope.row.renewType == 1 ? '从过期时间开始续费' : '常规续费' }}
+              </span>
+              <span class="cell-meta__item">
+                <em>操作路径</em>{{ scope.row.operationWay == 1 ? '管理平台' : '用户自助' }}
+              </span>
             </div>
           </template>
         </el-table-column>

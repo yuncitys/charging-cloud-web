@@ -125,10 +125,11 @@
       <el-table-column label="命令 / 协议" min-width="240">
         <template slot-scope="scope">
           <div class="cell-normal">
-            {{ scope.row.msgNo || '-' }}{{ scope.row.msgName ? ' · ' + scope.row.msgName : '' }}
+            {{ scope.row.msgNo || '-' }}<span v-if="scope.row.msgName"> {{ scope.row.msgName }}</span>
           </div>
-          <div class="cell-sub">
-            {{ protocolLabel(scope.row.protocol) }}{{ scope.row.seqNo ? ' · 序号 ' + scope.row.seqNo : '' }}
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>协议</em>{{ protocolLabel(scope.row.protocol) }}</span>
+            <span v-if="scope.row.seqNo" class="cell-meta__item"><em>序号</em>{{ scope.row.seqNo }}</span>
           </div>
         </template>
       </el-table-column>

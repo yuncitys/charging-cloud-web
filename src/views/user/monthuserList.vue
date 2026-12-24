@@ -44,19 +44,30 @@
         <el-table-column label="用户 / 月卡" min-width="220">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.userName || '-' }}</div>
-            <div class="cell-sub">ID {{ scope.row.userCode || '-' }} · {{ scope.row.phoneNumber || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>ID</em>{{ scope.row.userCode || '-' }}</span>
+              <span class="cell-meta__item"><em>手机号</em>{{ scope.row.phoneNumber || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="月卡信息" min-width="210">
           <template slot-scope="scope">
-            <div class="cell-normal">编号 {{ scope.row.code || '-' }} · 购买 {{ scope.row.days || 0 }} 月</div>
-            <div class="cell-sub">金额 {{ displayValue(scope.row.money) }} · {{ monthCardTypeText(scope.row.monthCardType) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>编号</em>{{ scope.row.code || '-' }}</span>
+              <span class="cell-meta__item"><em>购买</em>{{ scope.row.days || 0 }} 月</span>
+              <span class="cell-meta__item"><em>金额</em>{{ displayValue(scope.row.money) }}</span>
+              <span class="cell-meta__item"><em>类型</em>{{ monthCardTypeText(scope.row.monthCardType) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="规则 / 限制" min-width="220">
           <template slot-scope="scope">
-            <div class="cell-normal">{{ chargingMonthTypeText(scope.row.chargingMonthType) }} · {{ scope.row.renewType == 1 ? '从过期时间开始续费' : '常规续费' }}</div>
-            <div class="cell-sub">单月 {{ scope.row.monthTotalStr || '-' }} · 单日 {{ scope.row.dayTotalStr || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>包月规则</em>{{ chargingMonthTypeText(scope.row.chargingMonthType) }}</span>
+              <span class="cell-meta__item"><em>续费</em>{{ scope.row.renewType == 1 ? '从过期时间开始续费' : '常规续费' }}</span>
+              <span class="cell-meta__item"><em>单月</em>{{ scope.row.monthTotalStr || '-' }}</span>
+              <span class="cell-meta__item"><em>单日</em>{{ scope.row.dayTotalStr || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="虚拟卡" width="80" align="center">

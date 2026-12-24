@@ -76,11 +76,14 @@
         <el-table-column label="任务 / 分组" min-width="220">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.jobName || '-' }}</div>
-            <div class="cell-sub">
-              编号 {{ scope.row.jobId }}
-              <template v-if="scope.row.jobGroup === 'DEFAULT'"> · 默认</template>
-              <template v-else-if="scope.row.jobGroup === 'SYSTEM'"> · 系统</template>
-              <template v-else-if="scope.row.jobGroup"> · {{ scope.row.jobGroup }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>编号</em>{{ scope.row.jobId }}</span>
+              <span class="cell-meta__item">
+                <em>分组</em>
+                <template v-if="scope.row.jobGroup === 'DEFAULT'">默认</template>
+                <template v-else-if="scope.row.jobGroup === 'SYSTEM'">系统</template>
+                <template v-else>{{ scope.row.jobGroup || '-' }}</template>
+              </span>
             </div>
           </template>
         </el-table-column>

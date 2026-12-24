@@ -73,7 +73,7 @@
           <template slot-scope="scope">
             <div class="cell-normal">{{ refundStatusLabel(scope.row.status) }}</div>
             <div class="cell-sub">
-              <el-tag v-if="scope.row.reconcileStatus" size="mini" :type="reconcileTagType(scope.row.reconcileStatus)">{{ reconcileLabel(scope.row.reconcileStatus) }}</el-tag>
+              <span v-if="scope.row.reconcileStatus" class="cell-normal">{{ reconcileLabel(scope.row.reconcileStatus) }}</span>
               <template v-else>—</template>
             </div>
           </template>

@@ -37,9 +37,9 @@
       <el-table-column label="操作功能 / 方法" min-width="220">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.title || '-' }}</div>
-          <div class="cell-sub">
-            {{ scope.row.method || '-' }}
-            <template v-if="scope.row.requestMethod"> · {{ scope.row.requestMethod }}</template>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>方法</em>{{ scope.row.method || '-' }}</span>
+            <span v-if="scope.row.requestMethod" class="cell-meta__item"><em>请求方式</em>{{ scope.row.requestMethod }}</span>
           </div>
         </template>
       </el-table-column>
@@ -52,9 +52,9 @@
       <el-table-column label="操作人员 / IP" min-width="180">
         <template slot-scope="scope">
           <div class="cell-normal">{{ scope.row.operName || '-' }}</div>
-          <div class="cell-sub">
-            {{ scope.row.operIp || '-' }}
-            <template v-if="scope.row.operLocation"> · {{ scope.row.operLocation }}</template>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>IP</em>{{ scope.row.operIp || '-' }}</span>
+            <span v-if="scope.row.operLocation" class="cell-meta__item"><em>地点</em>{{ scope.row.operLocation }}</span>
           </div>
         </template>
       </el-table-column>
@@ -74,9 +74,9 @@
       </el-table-column>
       <el-table-column label="状态" width="100" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'" size="mini">
+          <span class="cell-normal">
             {{ $dict.formatSysCommonResult(scope.row.status) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="操作时间" width="170">

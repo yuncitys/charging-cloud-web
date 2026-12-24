@@ -25,7 +25,10 @@
         <el-table-column label="创建 / 更新" width="210">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">{{ scope.row.createUser || '-' }} · 更新 {{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="更新用户" width="120">

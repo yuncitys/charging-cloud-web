@@ -43,19 +43,28 @@
         <el-table-column label="用户标识 / 账单起止" min-width="240">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.userOpenid || '-' }}</div>
-            <div class="cell-sub">{{ formatRange(scope.row.billTimeMin, scope.row.billTimeMax) }} · 明细 {{ scope.row.lineCount || 0 }} 条</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>账单</em>{{ formatRange(scope.row.billTimeMin, scope.row.billTimeMax) }}</span>
+              <span class="cell-meta__item"><em>明细</em>{{ scope.row.lineCount || 0 }} 条</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="钱包净额" width="180">
           <template slot-scope="scope">
             <div class="cell-normal">{{ displayValue(scope.row.walletNetAmount) }}</div>
-            <div class="cell-sub">支付 {{ displayValue(scope.row.walletPayAmount) }} · 退款 {{ displayValue(scope.row.walletRefundAmount) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>支付</em>{{ displayValue(scope.row.walletPayAmount) }}</span>
+              <span class="cell-meta__item"><em>退款</em>{{ displayValue(scope.row.walletRefundAmount) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="预缴净额" width="180">
           <template slot-scope="scope">
             <div class="cell-normal">{{ displayValue(scope.row.prepayNetAmount) }}</div>
-            <div class="cell-sub">支付 {{ displayValue(scope.row.prepayPayAmount) }} · 退款 {{ displayValue(scope.row.prepayRefundAmount) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>支付</em>{{ displayValue(scope.row.prepayPayAmount) }}</span>
+              <span class="cell-meta__item"><em>退款</em>{{ displayValue(scope.row.prepayRefundAmount) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="其他净额" width="170">

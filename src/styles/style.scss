@@ -15,6 +15,9 @@
     background-color: #f2f2f2 !important;
   }
 
+  th.el-table__cell > .cell {
+    text-align: center;
+  }
 }
 
 //显示时按钮样式
@@ -69,6 +72,28 @@
   font-weight: 500;
   line-height: 1.5;
 }
+.cell-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 2px;
+  line-height: 1.6;
+}
+
+.cell-meta__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+  color: #606266;
+  white-space: nowrap;
+
+  em {
+    font-style: normal;
+    color: #909399;
+  }
+}
+
 
 .cell-normal {
   color: #303133;

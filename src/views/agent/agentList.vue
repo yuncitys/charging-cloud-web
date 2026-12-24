@@ -37,26 +37,36 @@
             <div class="cell-sub">{{ scope.row.adminFullname || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="手机号 / 角色" min-width="180">
+        <el-table-column label="联系方式 / 角色" min-width="200">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.adminPhone || '-' }}</div>
-            <div class="cell-sub">{{ scope.row.roleName || '-' }}<template v-if="scope.row.parentName"> · 上级 {{ scope.row.parentName }}</template></div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>角色</em>{{ scope.row.roleName || '-' }}</span>
+              <span v-if="scope.row.parentName" class="cell-meta__item"><em>上级</em>{{ scope.row.parentName }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="账户 / 绑定" width="180">
+        <el-table-column label="账户状态" width="180">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.freezeStatus == 1 ? 'danger' : 'success'" size="mini">
-              {{ $dict.formatAccountStatus(scope.row.freezeStatus) }}
-            </el-tag>
-            <el-tag :type="scope.row.bindingStatus == 1 ? 'success' : 'danger'" size="mini" style="margin-left: 6px;">
-              {{ $dict.formatBindStatus(scope.row.bindingStatus) }}
-            </el-tag>
+            <div class="cell-meta">
+              <span class="cell-meta__item">
+                <em>账户</em>
+                <span :class="scope.row.freezeStatus == 1 ? 'text-danger' : ''">{{ $dict.formatAccountStatus(scope.row.freezeStatus) }}</span>
+              </span>
+              <span class="cell-meta__item">
+                <em>绑定</em>
+                <span :class="scope.row.bindingStatus == 1 ? '' : 'text-danger'">{{ $dict.formatBindStatus(scope.row.bindingStatus) }}</span>
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="时间" width="200" prop="createTime" sortable>
+        <el-table-column label="时间" width="230" prop="createTime" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">更新 {{ scope.row.updateTime | formatDate }} · 登录 {{ scope.row.lastLoginTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+              <span class="cell-meta__item"><em>最近登录</em>{{ scope.row.lastLoginTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" align="right" width="300" fixed="right">

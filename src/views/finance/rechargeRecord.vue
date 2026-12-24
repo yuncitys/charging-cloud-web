@@ -63,16 +63,20 @@
         <el-table-column label="付款编号 / 用户" min-width="230">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.payCode || '-' }}</div>
-            <div class="cell-sub">
-              {{ scope.row.userName || '-' }}
-              <template v-if="scope.row.userCode"> · ID {{ scope.row.userCode }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>用户</em>{{ scope.row.userName || '-' }}</span>
+              <span v-if="scope.row.userCode" class="cell-meta__item"><em>ID</em>{{ scope.row.userCode }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column label="金额信息" min-width="220" prop="payMoney" sortable>
           <template slot-scope="scope">
-            <div class="cell-normal">付款 {{ formatMoney(scope.row.payMoney) }} · 赠送 {{ formatMoney(scope.row.giftMoney) }}</div>
-            <div class="cell-sub">退款 {{ formatMoney(scope.row.refundMoney) }} · 剩余分账 {{ formatMoney(scope.row.remainingShareMoney) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>付款</em>{{ formatMoney(scope.row.payMoney) }}</span>
+              <span class="cell-meta__item"><em>赠送</em>{{ formatMoney(scope.row.giftMoney) }}</span>
+              <span class="cell-meta__item"><em>退款</em>{{ formatMoney(scope.row.refundMoney) }}</span>
+              <span class="cell-meta__item"><em>剩余分账</em>{{ formatMoney(scope.row.remainingShareMoney) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="交易类型" min-width="120">
@@ -82,7 +86,7 @@
         </el-table-column>
         <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="payStatusTagType(scope.row.payStatus)">{{ formatPayStatus(scope.row.payStatus) }}</el-tag>
+            <span class="cell-normal">{{ formatPayStatus(scope.row.payStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="90" align="right" fixed="right">

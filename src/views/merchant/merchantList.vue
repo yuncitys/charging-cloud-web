@@ -42,18 +42,21 @@
         <el-table-column label="信用代码 / 管理员" min-width="230">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.socialCreditCode || '-' }}</div>
-            <div class="cell-sub">
-              {{ scope.row.manageName || '-' }}
-              <template v-if="scope.row.contactInfo"> · {{ scope.row.contactInfo }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>管理员</em>{{ scope.row.manageName || '-' }}</span>
+              <span v-if="scope.row.contactInfo" class="cell-meta__item"><em>联系方式</em>{{ scope.row.contactInfo }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column label="合作模式 / 开票" min-width="190">
           <template slot-scope="scope">
-            <div class="cell-normal">{{ partnerTypeText(scope.row.partnerType) }} · {{ $dict.formatMerchantInvoiceType(scope.row.invoiceType) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>合作模式</em>{{ partnerTypeText(scope.row.partnerType) }}</span>
+              <span class="cell-meta__item"><em>开票种类</em>{{ $dict.formatMerchantInvoiceType(scope.row.invoiceType) }}</span>
+            </div>
             <div class="cell-sub">
-              <el-tag v-if="scope.row.invoiceProfileStatus === null || scope.row.invoiceProfileStatus === undefined" size="mini" type="info">未建档</el-tag>
-              <el-tag v-else :type="invoiceProfileTag(scope.row.invoiceProfileStatus)" size="mini">{{ invoiceProfileText(scope.row.invoiceProfileStatus) }}</el-tag>
+              <span v-if="scope.row.invoiceProfileStatus === null || scope.row.invoiceProfileStatus === undefined" class="cell-normal">未建档</span>
+              <span v-else class="cell-normal">{{ invoiceProfileText(scope.row.invoiceProfileStatus) }}</span>
             </div>
           </template>
         </el-table-column>

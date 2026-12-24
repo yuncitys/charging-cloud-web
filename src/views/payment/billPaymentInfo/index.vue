@@ -43,7 +43,10 @@
                 {{ scope.row.paymentSn || '-' }}
               </router-link>
             </div>
-            <div class="cell-sub">{{ formatServiceProvider(scope.row.serviceProviderId) }} · {{ scope.row.paymentMethodCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>渠道</em>{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+              <span class="cell-meta__item"><em>支付方式</em>{{ scope.row.paymentMethodCode || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="渠道流水 / 付款账号" min-width="230">

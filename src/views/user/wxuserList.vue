@@ -40,7 +40,10 @@
         <el-table-column label="用户 / 账号" min-width="210">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.userName || '-' }}</div>
-            <div class="cell-sub">账号 {{ scope.row.userAccount || '-' }} · ID {{ scope.row.userCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>账号</em>{{ scope.row.userAccount || '-' }}</span>
+              <span class="cell-meta__item"><em>ID</em>{{ scope.row.userCode || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="手机号" width="140">
@@ -51,12 +54,15 @@
         <el-table-column label="金额信息" min-width="200" prop="cash" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">余额 {{ scope.row.cash || 0 }}</div>
-            <div class="cell-sub">支付 {{ scope.row.realityPayMoney || 0 }} · 赠送 {{ scope.row.giveMoney || 0 }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>支付</em>{{ scope.row.realityPayMoney || 0 }}</span>
+              <span class="cell-meta__item"><em>赠送</em>{{ scope.row.giveMoney || 0 }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.status == 1 ? 'danger' : 'success'" size="mini">{{ $dict.formatAccountStatus(scope.row.status) }}</el-tag>
+            <span class="cell-normal">{{ $dict.formatAccountStatus(scope.row.status) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="注册日期" width="170" prop="createTime" sortable>

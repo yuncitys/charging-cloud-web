@@ -78,11 +78,14 @@
         <el-table-column label="任务 / 日志" min-width="220">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.jobName || '-' }}</div>
-            <div class="cell-sub">
-              日志 #{{ scope.row.jobLogId }}
-              <template v-if="scope.row.jobGroup === 'DEFAULT'"> · 默认</template>
-              <template v-else-if="scope.row.jobGroup === 'SYSTEM'"> · 系统</template>
-              <template v-else-if="scope.row.jobGroup"> · {{ scope.row.jobGroup }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>日志</em>#{{ scope.row.jobLogId }}</span>
+              <span class="cell-meta__item">
+                <em>分组</em>
+                <template v-if="scope.row.jobGroup === 'DEFAULT'">默认</template>
+                <template v-else-if="scope.row.jobGroup === 'SYSTEM'">系统</template>
+                <template v-else>{{ scope.row.jobGroup || '-' }}</template>
+              </span>
             </div>
           </template>
         </el-table-column>
@@ -98,9 +101,9 @@
         </el-table-column>
         <el-table-column label="执行状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'" size="mini">
+            <span class="cell-normal">
               {{ $dict.formatSysCommonResult(scope.row.status) }}
-            </el-tag>
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="执行时间" width="170">

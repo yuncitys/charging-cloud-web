@@ -37,9 +37,9 @@
       </el-table-column>
       <el-table-column label="任务状态" width="120" align="center">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="scope.row.status === 1 ? 'success' : 'warning'">
+          <span class="cell-normal">
             {{ $dict.formatTaskExportStatus(scope.row.status) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="下载进度" min-width="180">

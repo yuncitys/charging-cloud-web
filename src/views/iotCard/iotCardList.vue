@@ -57,20 +57,24 @@
         <el-table-column label="卡号 / 标识" min-width="220">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.iccid || '-' }}</div>
-            <div class="cell-sub">
-              IMSI {{ scope.row.imsi || '-' }} · MSISDN {{ scope.row.msisdn || '-' }}
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>IMSI</em>{{ scope.row.imsi || '-' }}</span>
+              <span class="cell-meta__item"><em>MSISDN</em>{{ scope.row.msisdn || '-' }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column label="运营商 / 流量" min-width="200">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.channelName || '-' }}</div>
-            <div class="cell-sub">可用 {{ scope.row.packageCanUsage || 0 }}M · 已用 {{ scope.row.packageHasUsage || 0 }}M</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>可用</em>{{ scope.row.packageCanUsage || 0 }}M</span>
+              <span class="cell-meta__item"><em>已用</em>{{ scope.row.packageHasUsage || 0 }}M</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini">{{ $dict.formatIotCardStatus(scope.row.cardStatus) }}</el-tag>
+            <span class="cell-normal">{{ $dict.formatIotCardStatus(scope.row.cardStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip>

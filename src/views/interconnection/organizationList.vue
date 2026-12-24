@@ -46,7 +46,11 @@
         <el-table-column label="创建 / 更新" width="220" prop="createTime" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">{{ scope.row.createUser || '-' }} · 更新 {{ scope.row.updateUser || '-' }} {{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新人</em>{{ scope.row.updateUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="200" align="right" fixed="right">

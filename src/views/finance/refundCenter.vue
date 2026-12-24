@@ -54,10 +54,10 @@
         <el-table-column label="付款编号 / 用户" min-width="230">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.payCode || '-' }}</div>
-            <div class="cell-sub">
-              {{ scope.row.userName || '-' }}
-              <template v-if="scope.row.userCode"> · ID {{ scope.row.userCode }}</template>
-              <template v-if="scope.row.phoneNumber"> · {{ scope.row.phoneNumber }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>用户</em>{{ scope.row.userName || '-' }}</span>
+              <span v-if="scope.row.userCode" class="cell-meta__item"><em>ID</em>{{ scope.row.userCode }}</span>
+              <span v-if="scope.row.phoneNumber" class="cell-meta__item"><em>手机号</em>{{ scope.row.phoneNumber }}</span>
             </div>
           </template>
         </el-table-column>

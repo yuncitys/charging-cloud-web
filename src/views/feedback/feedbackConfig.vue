@@ -13,9 +13,9 @@
           <el-menu class="type-menu" :default-active="String(activeTypeId)" @select="selectType">
             <el-menu-item v-for="item in typeTree" :key="item.id" :index="String(item.id)">
               <span>{{ item.name }}</span>
-              <el-tag v-if="item.enabled === 0" size="mini" style="margin-left: 8px;">
+              <span v-if="item.enabled === 0" class="cell-sub" style="margin-left: 8px;">
                 {{ $dict.formatEnableStatus(item.enabled) }}
-              </el-tag>
+              </span>
             </el-menu-item>
           </el-menu>
         </el-card>
@@ -62,9 +62,9 @@
             </el-table-column>
             <el-table-column label="状态" width="100" align="center">
               <template slot-scope="scope">
-                <el-tag size="mini" :type="scope.row.enabled === 1 ? 'success' : 'info'">
+                <span class="cell-normal">
                   {{ $dict.formatEnableStatus(scope.row.enabled) }}
-                </el-tag>
+                </span>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="160" align="right" fixed="right">

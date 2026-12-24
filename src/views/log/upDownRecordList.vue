@@ -56,9 +56,9 @@
       <el-table-column label="设备 / 站点" min-width="230">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
-          <div class="cell-sub">
-            {{ scope.row.networkName || '-' }}
-            <template v-if="scope.row.networkAddress"> · {{ scope.row.networkAddress }}</template>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>站点</em>{{ scope.row.networkName || '-' }}</span>
+            <span v-if="scope.row.networkAddress" class="cell-meta__item"><em>地址</em>{{ scope.row.networkAddress }}</span>
           </div>
         </template>
       </el-table-column>

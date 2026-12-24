@@ -54,23 +54,31 @@
             <div class="cell-sub">{{ scope.row.userName || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="金额信息" min-width="240">
+        <el-table-column label="金额信息" min-width="260">
           <template slot-scope="scope">
-            <div class="cell-normal">余额 {{ displayValue(scope.row.cardCash) }} · 支付 {{ displayValue(scope.row.realityPayMoney) }}</div>
-            <div class="cell-sub">赠送 {{ displayValue(scope.row.giveMoney) }} · 单次 {{ displayValue(scope.row.perPayMoney) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>余额</em>{{ displayValue(scope.row.cardCash) }}</span>
+              <span class="cell-meta__item"><em>支付</em>{{ displayValue(scope.row.realityPayMoney) }}</span>
+              <span class="cell-meta__item"><em>赠送</em>{{ displayValue(scope.row.giveMoney) }}</span>
+              <span class="cell-meta__item"><em>单次</em>{{ displayValue(scope.row.perPayMoney) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="卡状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="scope.row.cardStatus == 1 ? 'danger' : 'success'">
+            <span :class="['cell-normal', scope.row.cardStatus == 1 ? 'text-danger' : '']">
               {{ $dict.formatChargeCardStatus(scope.row.cardStatus) }}
-            </el-tag>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="创建 / 更新" width="200" prop="createTime" sortable>
+        <el-table-column label="创建 / 更新" width="250" prop="createTime" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">{{ scope.row.createUser || '-' }} · {{ scope.row.updateUser || '-' }} · 更新 {{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新人</em>{{ scope.row.updateUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="300" align="right" fixed="right">

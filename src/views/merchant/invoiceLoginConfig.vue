@@ -83,7 +83,10 @@
         </template>
         <template slot-scope="scope">
           <div class="cell-normal">{{ roleText(scope.row.roleType) }}</div>
-          <div class="cell-sub">线路 {{ scope.row.channelFlag || '-' }} · 地区 {{ scope.row.regionCode || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>线路</em>{{ scope.row.channelFlag || '-' }}</span>
+            <span class="cell-meta__item"><em>地区</em>{{ scope.row.regionCode || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="授权有效期" width="180">
@@ -95,16 +98,16 @@
         </template>
         <template slot-scope="scope">
           <span v-if="!scope.row.authExpireTime" class="cell-sub">未登记</span>
-          <el-tag v-else :type="expireTagType(scope.row.authExpireTime)" size="mini">
+          <span v-else class="cell-normal">
             {{ formatDateTime(scope.row.authExpireTime) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status === '0' ? 'success' : 'info'" size="mini">
+          <span class="cell-normal">
             {{ scope.row.status === '0' ? '启用' : '停用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="250" align="right" fixed="right">

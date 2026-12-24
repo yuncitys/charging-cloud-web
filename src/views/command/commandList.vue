@@ -19,15 +19,18 @@
       <el-table-column label="指令 / 标识" min-width="220">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.commandName || '-' }}</div>
-          <div class="cell-sub">ID {{ scope.row.commandId || '-' }} · {{ scope.row.command || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>ID</em>{{ scope.row.commandId || '-' }}</span>
+            <span class="cell-meta__item"><em>指令</em>{{ scope.row.command || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column prop="commandDesc" label="指令说明" min-width="260" show-overflow-tooltip />
       <el-table-column label="状态" width="110" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'" size="mini">
+          <span class="cell-normal">
             {{ $dict.formatAccountStatus(scope.row.status) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="创建日期" width="170">

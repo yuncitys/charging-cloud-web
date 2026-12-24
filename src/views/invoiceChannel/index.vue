@@ -23,7 +23,10 @@
       <el-table-column label="渠道 / 类型" min-width="210">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.channelName || '-' }}</div>
-          <div class="cell-sub">{{ providerText(scope.row.providerType) }} · 平台编码 {{ scope.row.platformCode || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>类型</em>{{ providerText(scope.row.providerType) }}</span>
+            <span class="cell-meta__item"><em>平台编码</em>{{ scope.row.platformCode || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="授权模式 / 凭据" min-width="210">
@@ -51,15 +54,15 @@
       </el-table-column>
       <el-table-column label="默认" width="80" align="center">
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.isDefault === 1" type="success" size="mini">默认</el-tag>
+          <span v-if="scope.row.isDefault === 1" class="cell-normal">默认</span>
           <span v-else class="cell-sub">-</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status === 0 ? 'success' : 'info'" size="mini">
+          <span class="cell-normal">
             {{ scope.row.status === 0 ? '启用' : '停用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="240" align="right" fixed="right">

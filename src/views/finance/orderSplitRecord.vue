@@ -52,35 +52,45 @@
         highlight-current-row
         style="width: 100%;"
       >
-        <el-table-column label="结算 / 分账单" min-width="240">
+        <el-table-column label="结算信息" min-width="250">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.orderCode || '-' }}</div>
-            <div class="cell-sub">
-              分账单 {{ scope.row.splitOrderCode || '-' }} · 业务单 {{ scope.row.bizOrderCode || '-' }}
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>分账单</em>{{ scope.row.splitOrderCode || '-' }}</span>
+              <span class="cell-meta__item"><em>业务单</em>{{ scope.row.bizOrderCode || '-' }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="金额信息" width="200">
+        <el-table-column label="分账金额" width="230">
           <template slot-scope="scope">
-            <div class="cell-normal">分账 {{ formatMoney(scope.row.splitAmount) }} · 追回 {{ formatMoney(scope.row.refundedAmount) }}</div>
-            <div class="cell-sub">{{ $dict.formatFinanceSplitType(scope.row.splitType) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>分账</em>{{ formatMoney(scope.row.splitAmount) }}</span>
+              <span class="cell-meta__item"><em>追回</em>{{ formatMoney(scope.row.refundedAmount) }}</span>
+              <span class="cell-meta__item"><em>类型</em>{{ $dict.formatFinanceSplitType(scope.row.splitType) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="通道费" width="210">
+        <el-table-column label="通道费" width="260">
           <template slot-scope="scope">
-            <div class="cell-normal">实收 {{ formatMoney(scope.row.serviceCharge) }} · 应收 {{ formatMoney(scope.row.channelFeeAmount) }}</div>
-            <div class="cell-sub">基数 {{ formatMoney(scope.row.channelFeeBaseAmount) }} · 费率 {{ formatChannelFeeRate(scope.row.channelFeeRate) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>实收</em>{{ formatMoney(scope.row.serviceCharge) }}</span>
+              <span class="cell-meta__item"><em>应收</em>{{ formatMoney(scope.row.channelFeeAmount) }}</span>
+              <span class="cell-meta__item"><em>基数</em>{{ formatMoney(scope.row.channelFeeBaseAmount) }}</span>
+              <span class="cell-meta__item"><em>费率</em>{{ formatChannelFeeRate(scope.row.channelFeeRate) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="110" align="center">
+        <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="splitStatusTagType(scope.row.status)">{{ formatSplitStatus(scope.row.status) }}</el-tag>
+            <span :class="['cell-normal', splitStatusTagType(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ formatSplitStatus(scope.row.status) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="分账 / 更新时间" width="190" prop="createTime" sortable>
+        <el-table-column label="分账时间" width="190" prop="createTime" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">更新：{{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="90" align="right" fixed="right">

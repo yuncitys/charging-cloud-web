@@ -40,21 +40,29 @@
         <el-table-column label="打款账号 / 用户" min-width="220">
           <template slot-scope="scope">
             <div class="cell-normal">{{ scope.row.openId || '-' }}</div>
-            <div class="cell-sub">申请 {{ scope.row.withdrawUser || '-' }} · 打款 {{ scope.row.payUser || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>申请用户</em>{{ scope.row.withdrawUser || '-' }}</span>
+              <span class="cell-meta__item"><em>打款用户</em>{{ scope.row.payUser || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="金额信息" width="170">
           <template slot-scope="scope">
-            <div class="cell-normal">申请 {{ displayValue(scope.row.money) }}</div>
-            <div class="cell-sub">付款 {{ displayValue(scope.row.actualAmount) }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>申请</em>{{ displayValue(scope.row.money) }}</span>
+              <span class="cell-meta__item"><em>付款</em>{{ displayValue(scope.row.actualAmount) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="状态 / 打款方式" min-width="170">
           <template slot-scope="scope">
             <div class="cell-normal">{{ $dict.formatWithdrawCashStatus(scope.row.status) }}</div>
-            <div class="cell-sub">
-              {{ $dict.formatWithdrawPayType(scope.row.payType) }}
-              <template v-if="scope.row.withdrawRate !== null && scope.row.withdrawRate !== undefined && scope.row.withdrawRate !== ''"> · 费率 {{ scope.row.withdrawRate }}%</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>方式</em>{{ $dict.formatWithdrawPayType(scope.row.payType) }}</span>
+              <span
+                v-if="scope.row.withdrawRate !== null && scope.row.withdrawRate !== undefined && scope.row.withdrawRate !== ''"
+                class="cell-meta__item"
+              ><em>费率</em>{{ scope.row.withdrawRate }}%</span>
             </div>
           </template>
         </el-table-column>
@@ -67,7 +75,10 @@
         <el-table-column label="时间" width="210" prop="createTime" sortable>
           <template slot-scope="scope">
             <div class="cell-normal">申请 {{ scope.row.createTime | formatDate }}</div>
-            <div class="cell-sub">打款 {{ scope.row.payTime | formatDate }} · 更新 {{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>打款</em>{{ scope.row.payTime | formatDate }}</span>
+              <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="150" align="right" fixed="right">

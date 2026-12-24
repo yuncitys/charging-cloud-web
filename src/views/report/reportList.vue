@@ -55,9 +55,9 @@
       </el-table-column>
       <el-table-column label="处理状态" width="130" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status == 1 ? 'success' : 'danger'" size="mini">
+          <span class="cell-normal">
             {{ formatFeedbackStatus(scope.row.status) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="故障时间" width="170" prop="createTime" sortable>

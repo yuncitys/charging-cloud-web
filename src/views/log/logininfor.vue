@@ -53,9 +53,9 @@
       </el-table-column>
       <el-table-column label="状态" width="100" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'" size="mini">
+          <span class="cell-normal">
             {{ $dict.formatSysCommonResult(scope.row.status) }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="登录时间" width="170">

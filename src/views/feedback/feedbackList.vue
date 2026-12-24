@@ -52,7 +52,7 @@
               <el-table-column prop="description" label="问题描述" align="center" min-width="220" show-overflow-tooltip />
               <el-table-column prop="status" label="状态" align="center" width="90">
                 <template slot-scope="childScope">
-                  <el-tag size="mini" :type="feedbackStatusTagType(childScope.row.status)">{{ formatFeedbackStatus(childScope.row.status) }}</el-tag>
+                  <span class="cell-normal">{{ formatFeedbackStatus(childScope.row.status) }}</span>
                 </template>
               </el-table-column>
               <el-table-column prop="handleRemark" label="处理备注" align="center" min-width="160" show-overflow-tooltip />
@@ -73,7 +73,7 @@
         </el-table-column>
         <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="feedbackStatusTagType(scope.row.status)">{{ formatFeedbackStatus(scope.row.status) }}</el-tag>
+            <span class="cell-normal">{{ formatFeedbackStatus(scope.row.status) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="提交时间" width="170">
@@ -124,7 +124,7 @@
               <div class="summary-card__sub">批次号：{{ currentRow.batchId || '-' }}</div>
             </div>
             <div class="status-wrap">
-              <el-tag :type="feedbackStatusTagType(currentRow.status)">{{ formatFeedbackStatus(currentRow.status) }}</el-tag>
+              <span class="cell-normal">{{ formatFeedbackStatus(currentRow.status) }}</span>
             </div>
           </div>
           <div class="summary-grid">
@@ -165,7 +165,7 @@
                 <span>{{ item.subTypeName }}</span>
               </div>
               <div class="status-wrap">
-                <el-tag size="mini" :type="feedbackStatusTagType(item.status)">{{ formatFeedbackStatus(item.status) }}</el-tag>
+                <span class="cell-normal">{{ formatFeedbackStatus(item.status) }}</span>
               </div>
             </div>
             <div class="detail-block">

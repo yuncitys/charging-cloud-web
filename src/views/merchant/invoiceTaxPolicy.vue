@@ -70,15 +70,15 @@
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.isDefault === 1" type="success" size="mini">默认</el-tag>
+          <span v-if="scope.row.isDefault === 1" class="cell-normal">默认</span>
           <span v-else class="cell-sub">-</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status === 0 ? 'success' : 'info'" size="mini">
+          <span class="cell-normal">
             {{ scope.row.status === 0 ? '启用' : '停用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="160" align="right" fixed="right">

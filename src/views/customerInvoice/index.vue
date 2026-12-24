@@ -18,9 +18,9 @@
         <el-table-column label="用户 / 联系方式" min-width="190">
           <template slot-scope="scope">
             <div class="cell-main">{{ scope.row.userCode || '-' }}</div>
-            <div class="cell-sub">
-              {{ scope.row.phone || '-' }}
-              <template v-if="scope.row.email"> · {{ scope.row.email }}</template>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>手机</em>{{ scope.row.phone || '-' }}</span>
+              <span v-if="scope.row.email" class="cell-meta__item"><em>邮箱</em>{{ scope.row.email }}</span>
             </div>
           </template>
         </el-table-column>
@@ -38,7 +38,7 @@
         </el-table-column>
         <el-table-column label="发票性质" width="120" align="center">
           <template #default="scope">
-            <el-tag size="mini" :type="scope.row.property == 1 ? '' : 'success'">{{ formatInvoiceTitleType(scope.row.property) }}</el-tag>
+            <span class="cell-normal">{{ formatInvoiceTitleType(scope.row.property) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="默认" width="90" align="center">
