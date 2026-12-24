@@ -1,60 +1,28 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.networkAddress"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入充电站地址"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.networkProvince"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入充电站省份"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.networkName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入充电站名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.merchantId"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        filterable
-        clearable
-        placeholder="运营商户"
-        @change="handleFilter()"
-      >
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-
-      <!--同步站点-->
-      <el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="onSyncStation">
-        同步站点
-      </el-button>
-
-      <!--导出Excel  -->
-      <downExcel :query-data="listQuery" />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="充电站地址">
+          <el-input v-model.trim="listQuery.networkAddress" style="width: 170px" placeholder="请输入充电站地址" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="省份">
+          <el-input v-model.trim="listQuery.networkProvince" style="width: 140px" placeholder="请输入充电站省份" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="站点名称">
+          <el-input v-model.trim="listQuery.networkName" style="width: 170px" placeholder="请输入充电站名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="运营商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" placeholder="全部" filterable clearable @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button type="primary" @click="onSyncStation">同步站点</el-button>
+          <downExcel :query-data="listQuery" />
+        </el-form-item>
+      </el-form>
 
       <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
         <el-tab-pane
@@ -70,71 +38,40 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
         align="center"
       >
-        <el-table-column label="电站信息" min-width="260" align="left">
+        <el-table-column label="电站信息" min-width="240">
           <template slot-scope="scope">
-            <div class="station-list-cell">
-              <div class="station-list-cell__row">
-                <span class="station-list-cell__label">名称：</span>
-                <span class="station-list-cell__value" :title="disp(scope.row.networkName)">{{ disp(scope.row.networkName) }}</span>
-              </div>
-              <div class="station-list-cell__row">
-                <span class="station-list-cell__label">ID：</span>
-                <span class="station-list-cell__value" :title="disp(scope.row.externalStationId)">{{ disp(scope.row.externalStationId) }}</span>
-              </div>
-              <div class="station-list-cell__row">
-                <span class="station-list-cell__label">内部ID：</span>
-                <span class="station-list-cell__value">{{ disp(scope.row.id) }}</span>
-              </div>
+            <div class="cell-main">{{ scope.row.networkName || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>互联ID</em>{{ disp(scope.row.externalStationId) }}</span>
+              <span class="cell-meta__item"><em>内部ID</em>{{ disp(scope.row.id) }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="merchantName"
-          label="运营商户"
-          min-width="120"
-          align="center"
-          :show-overflow-tooltip="true"
-        />
-        <el-table-column label="设备数" width="100" align="left">
-          <template slot-scope="scope">
-            <div class="station-list-cell">
-              <div class="station-list-cell__row">
-                <span class="station-list-cell__label">直：</span>
-                <span class="station-list-cell__value">{{ countOrZero(scope.row.dcGunCount) }}</span>
-              </div>
-              <div class="station-list-cell__row">
-                <span class="station-list-cell__label">交：</span>
-                <span class="station-list-cell__value">{{ countOrZero(scope.row.acGunCount) }}</span>
-              </div>
-            </div>
-          </template>
+        <el-table-column label="运营商户" min-width="150" show-overflow-tooltip>
+          <template slot-scope="scope"><span class="cell-normal">{{ scope.row.merchantName || '-' }}</span></template>
         </el-table-column>
-        <el-table-column label="枪总数" width="90" align="center">
+        <el-table-column label="设备 / 枪数" width="150">
           <template slot-scope="scope">
-            <span>{{ countOrZero(scope.row.gunTotalCount) }}</span>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>直流</em>{{ countOrZero(scope.row.dcGunCount) }}</span>
+              <span class="cell-meta__item"><em>交流</em>{{ countOrZero(scope.row.acGunCount) }}</span>
+              <span class="cell-meta__item"><em>枪总数</em>{{ countOrZero(scope.row.gunTotalCount) }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="额定功率" width="110" align="center">
-          <template slot-scope="scope">
-            <span>{{ formatRatedPower(scope.row.ratedPowerKw) }}</span>
-          </template>
+          <template slot-scope="scope"><span class="cell-normal">{{ formatRatedPower(scope.row.ratedPowerKw) }}</span></template>
         </el-table-column>
         <el-table-column label="建设状态" width="130" align="center">
           <template slot-scope="scope">
             <el-tooltip content="互联站状态由同步更新" placement="top">
-              <el-tag
-                size="small"
-                effect="plain"
-                :type="operateStatusTagType(scope.row.operateStatus)"
-              >
-                {{ operateStatusText(scope.row.operateStatus) }}
-              </el-tag>
+              <span class="cell-normal">{{ operateStatusText(scope.row.operateStatus) }}</span>
             </el-tooltip>
           </template>
         </el-table-column>
@@ -319,14 +256,6 @@ export default {
       const label = this.$dict.formatOperateStatus(status)
       return label === '-' ? String(status) : label
     },
-    operateStatusTagType(status) {
-      const key = Number(status)
-      if (key === 50) return 'success'
-      if (key === 1) return 'warning'
-      if (key === 6) return 'warning'
-      if (key === 5) return 'info'
-      return 'info'
-    },
     handleAppDisplayChange(row, val) {
       if (!row || !row.id) return
       const nextVal = this.normalizeFlag01(val)
@@ -398,6 +327,14 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.networkAddress = ''
+      this.listQuery.networkProvince = ''
+      this.listQuery.networkName = ''
+      this.listQuery.merchantId = ''
       this.listQuery.page = 1
       this.getLists()
     },
@@ -548,25 +485,5 @@ export default {
     -webkit-transition: border-color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
     transition: border-color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
     width: 100%;
-  }
-
-  .station-list-cell {
-    line-height: 1.7;
-    padding: 2px 0;
-  }
-
-  .station-list-cell__row {
-    display: flex;
-    align-items: flex-start;
-    word-break: break-all;
-  }
-
-  .station-list-cell__label {
-    flex: none;
-    color: #909399;
-  }
-
-  .station-list-cell__value {
-    color: #303133;
   }
 </style>

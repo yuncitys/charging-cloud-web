@@ -62,6 +62,12 @@
       .el-button + .el-button {
         margin-left: 8px;
       }
+
+      // 兼容组件/按钮自带的 filter-item 与行内右间距，避免操作区间距不一致
+      .filter-item {
+        margin-right: 8px !important;
+        margin-bottom: 0 !important;
+      }
     }
   }
 }

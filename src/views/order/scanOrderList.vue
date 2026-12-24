@@ -74,7 +74,7 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         :max-height="tableMaxHeight"
         style="width: 100%;"
@@ -145,7 +145,7 @@
               <div v-if="formThead.realityPayMoney" class="order-layout-item"><span>订单实付金额：</span><span v-overflow-title class="order-layout-value">{{ disp(scope.row.realityPayMoney) }}</span></div>
               <div v-if="formThead.payStatus" class="order-layout-item"><span>支付状态：</span><span v-overflow-title class="order-layout-value">{{ payStatusText(scope.row.payStatus) }}</span></div>
               <div v-if="formThead.payType" class="order-layout-item"><span>支付方式：</span><span v-overflow-title class="order-layout-value">{{ payTypeText(scope.row.payType) }}</span></div>
-              <div v-if="scope.row.abnormalStatus" class="order-layout-item"><span>异常：</span><span class="order-layout-value"><el-tag size="mini" :type="abnormalTagType(scope.row.abnormalStatus)">{{ abnormalStatusText(scope.row.abnormalStatus) }}</el-tag></span></div>
+              <div v-if="scope.row.abnormalStatus" class="order-layout-item"><span>异常：</span><span class="order-layout-value"><span :class="['cell-normal', Number(scope.row.abnormalStatus) === 1 ? 'text-danger' : '']">{{ abnormalStatusText(scope.row.abnormalStatus) }}</span></span></div>
             </div>
           </template>
         </el-table-column>
@@ -482,9 +482,6 @@ export default {
     },
     abnormalStatusText(status) {
       return { 1: '待处理', 2: '已结算', 3: '已结算', 4: '已作废', 5: '已放行' }[status] || ''
-    },
-    abnormalTagType(status) {
-      return { 1: 'warning', 2: 'success', 3: 'success', 4: 'info', 5: 'info' }[status] || ''
     },
     // 资金流水
     toOrderSplitRecord(orderCode) {

@@ -151,8 +151,8 @@
       </template>
 
       <div class="order-search-actions">
+        <el-button type="primary" size="small" @click="$emit('filter')">查询</el-button>
         <el-button size="small" @click="$emit('reset')">重置</el-button>
-        <el-button type="primary" size="small" @click="$emit('filter')">筛选</el-button>
         <downExcel :query-data="listQuery" :export-keys="exportKeys" size="small" class="order-search-export" />
         <el-button type="text" size="small" class="order-search-toggle" @click="searchExpanded = !searchExpanded">
           {{ searchExpanded ? '收起' : '展开' }}
