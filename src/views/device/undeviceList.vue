@@ -1,84 +1,50 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入设备号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.deviceStatus"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择设备状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select v-model="listQuery.merchantId" style="width: 200px;margin-right: 20px ;" class="filter-item" filterable clearable placeholder="归属商户" @change="handleFilter()">
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-
-      <div class="toolbar-actions">
-        <addPage :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchPutDevice'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onbatchDevicePutState"
-        >
-          批量入库
-        </el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onBatchSetPower"
-        >
-          批量设置设备参数
-        </el-button>
-        <!-- 收费标准 -->
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="batchAddDevicePrice"
-        >
-          批量设置收费标准
-        </el-button>
-        <el-button
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          :loading="downloadLoading"
-          icon="el-icon-download"
-          @click="handleDownload"
-        >模板下载
-        </el-button>
-        <!-- 批量导入设备 -->
-        <batchAddDevice :list-rule-id="listRuleIdForChild" @getLists="getLists" />
-        <!-- 导出配置 -->
-        <device-config :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
-        <!--导出Excel  -->
-        <downExcel :query-data="listQuery" :export-keys="exportKeys" />
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="设备号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 160px" placeholder="请输入设备号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="设备状态">
+          <el-select v-model="listQuery.deviceStatus" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="归属商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" placeholder="全部" filterable clearable @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchPutDevice'))"
+            type="primary"
+            @click="onbatchDevicePutState"
+          >批量入库</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
+            type="primary"
+            @click="onBatchSetPower"
+          >批量设置设备参数</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
+            type="primary"
+            @click="batchAddDevicePrice"
+          >批量设置收费标准</el-button>
+          <el-button
+            type="primary"
+            :loading="downloadLoading"
+            icon="el-icon-download"
+            @click="handleDownload"
+          >模板下载</el-button>
+          <batchAddDevice :list-rule-id="listRuleIdForChild" @getLists="getLists" />
+          <device-config :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
+          <downExcel :query-data="listQuery" :export-keys="exportKeys" />
+        </el-form-item>
+      </el-form>
 
       <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
         <el-tab-pane
@@ -110,7 +76,7 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
@@ -118,9 +84,6 @@
         @selection-change="selectionChange"
       >
         <el-table-column type="selection" align="center" />
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
         <el-table-column v-if="formThead.ruleId" prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
           <template slot-scope="scope">
             {{ $dict.formatDeviceRule(scope.row.ruleId) }}
@@ -148,7 +111,7 @@
           :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.deviceStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</el-tag>
+            <span :class="['cell-normal', Number(scope.row.deviceStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -216,7 +179,7 @@
           :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.activateStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</el-tag>
+            <span :class="['cell-normal', Number(scope.row.activateStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -669,6 +632,15 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
+      this.listQuery.networkName = ''
+      this.listQuery.networkAddress = ''
+      this.listQuery.deviceStatus = ''
+      this.listQuery.merchantId = ''
       this.listQuery.page = 1
       this.getLists()
     },

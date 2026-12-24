@@ -1,108 +1,51 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入设备号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <!-- <el-input v-model="listQuery.networkName" style="width: 200px;margin-right: 20px ;" class="filter-item"
-        placeholder="请输入站点名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" />
-      <el-input v-model="listQuery.networkAddress" style="width: 200px;margin-right: 20px ;" class="filter-item"
-        placeholder="请输入设备地址" clearable @keyup.enter.native="handleFilter" @clear="handleFilter()" /> -->
-      <el-select
-        v-model="listQuery.chargingStationIds"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        multiple
-        filterable
-        clearable
-        placeholder="请选择充电站"
-        @change="handleFilter()"
-      >
-        <el-option
-          v-for="item in chargingStationList"
-          :key="item.id"
-          :label="item.networkName"
-          :value="item.id"
-        />
-      </el-select>
-      <el-select
-        v-model="listQuery.deviceStatus"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择设备状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select
-        v-model="listQuery.merchantId"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        filterable
-        clearable
-        placeholder="归属商户"
-        @change="handleFilter()"
-      >
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-
-      <div class="toolbar-actions">
-        <!-- <addPage @getLists="getLists" /> -->
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchAllocation'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="batchUpdate"
-        >
-          批量分配站点
-        </el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="batchAddDevicePrice"
-        >
-          批量设置收费标准
-        </el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onBatchSetPower"
-        >
-          批量设置设备参数
-        </el-button>
-        <!--导出Excel  -->
-        <downExcel :query-data="listQuery" :export-keys="exportKeys" />
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:syncStatus'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onSyncDeviceStatus"
-        >
-          同步设备状态
-        </el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="设备号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 160px" placeholder="请输入设备号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="充电站">
+          <el-select v-model="listQuery.chargingStationIds" style="width: 200px" multiple filterable clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in chargingStationList" :key="item.id" :label="item.networkName" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="设备状态">
+          <el-select v-model="listQuery.deviceStatus" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="归属商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" placeholder="全部" filterable clearable @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchAllocation'))"
+            type="primary"
+            @click="batchUpdate"
+          >批量分配站点</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
+            type="primary"
+            @click="batchAddDevicePrice"
+          >批量设置收费标准</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
+            type="primary"
+            @click="onBatchSetPower"
+          >批量设置设备参数</el-button>
+          <downExcel :query-data="listQuery" :export-keys="exportKeys" />
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:syncStatus'))"
+            type="primary"
+            @click="onSyncDeviceStatus"
+          >同步设备状态</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
         <el-tab-pane
@@ -136,7 +79,7 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
@@ -144,9 +87,6 @@
         @selection-change="selectionChange"
       >
         <el-table-column type="selection" align="center" />
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
         <el-table-column prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
           <template slot-scope="scope">
             {{ $dict.formatDeviceRule(scope.row.ruleId) }}
@@ -174,7 +114,7 @@
           :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.deviceStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</el-tag>
+            <span :class="['cell-normal', Number(scope.row.deviceStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -263,7 +203,7 @@
           :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.activateStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</el-tag>
+            <span :class="['cell-normal', Number(scope.row.activateStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -787,6 +727,16 @@ export default {
     },
     // 搜索
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
+      this.listQuery.networkName = ''
+      this.listQuery.networkAddress = ''
+      this.listQuery.deviceStatus = ''
+      this.listQuery.merchantId = ''
+      this.listQuery.chargingStationIds = []
       this.listQuery.page = 1
       this.getLists()
     },
