@@ -39,7 +39,7 @@
       <el-table-column label="二维码 / 设备" min-width="250">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.qrCode || '-' }}</div>
-          <div class="cell-meta">
+          <div class="cell-meta cell-meta--stack">
             <span class="cell-meta__item"><em>设备编号</em>{{ scope.row.deviceCode || '-' }}</span>
             <span v-if="Number(scope.row.status) === 1" class="cell-meta__item">
               <em>绑定类型</em>{{ Number(scope.row.port) === 0 ? '主机二维码' : scope.row.port + '号插座' }}
@@ -52,7 +52,7 @@
           <div :class="['cell-main', Number(scope.row.status) === 1 ? '' : 'text-danger']">
             {{ $dict.formatBindStatus(scope.row.status) }}
           </div>
-          <div class="cell-meta">
+          <div class="cell-meta cell-meta--stack">
             <span v-if="scope.row.bandingUser" class="cell-meta__item"><em>绑定用户</em>{{ scope.row.bandingUser }}</span>
             <span v-if="scope.row.unbandingUser" class="cell-meta__item"><em>解绑用户</em>{{ scope.row.unbandingUser }}</span>
           </div>
@@ -60,7 +60,7 @@
       </el-table-column>
       <el-table-column label="时间" width="230" prop="createTime" sortable>
         <template slot-scope="scope">
-          <div class="cell-meta">
+          <div class="cell-meta cell-meta--stack">
             <span class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
             <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
           </div>

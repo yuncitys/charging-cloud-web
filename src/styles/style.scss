@@ -93,6 +93,19 @@
     color: #909399;
   }
 }
+.cell-meta--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+
+  .cell-meta__item {
+    display: flex;
+    align-items: baseline;
+    white-space: normal;
+    word-break: break-all;
+  }
+}
+
 
 
 .cell-normal {

@@ -47,7 +47,6 @@
       </el-tabs>
 
       <div class="filter-container">
-        <el-checkbox v-model="formThead.ruleId" label="产品名称">产品名称</el-checkbox>
         <el-checkbox v-model="formThead.deviceCode" label="设备号">设备号</el-checkbox>
         <el-checkbox v-model="formThead.deviceTypeName" label="设备类型">设备类型</el-checkbox>
         <el-checkbox v-model="formThead.deviceSignal" label="设备信号">设备信号</el-checkbox>
@@ -76,15 +75,14 @@
       >
         <el-table-column type="selection" align="center" />
         <el-table-column
-          v-if="formThead.ruleId || formThead.deviceCode || formThead.deviceName || formThead.deviceTypeName"
+          v-if="formThead.deviceCode || formThead.deviceName || formThead.deviceTypeName"
           label="设备信息"
           min-width="250"
         >
           <template slot-scope="scope">
             <div v-if="formThead.deviceCode" class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
-            <div class="cell-meta">
+            <div class="cell-meta cell-meta--stack">
               <span v-if="formThead.deviceName" class="cell-meta__item"><em>名称</em>{{ scope.row.deviceName || '-' }}</span>
-              <span v-if="formThead.ruleId" class="cell-meta__item"><em>产品</em>{{ $dict.formatDeviceRule(scope.row.ruleId) }}</span>
               <span v-if="formThead.deviceTypeName" class="cell-meta__item"><em>类型</em>{{ scope.row.deviceTypeName || '-' }}</span>
             </div>
           </template>
@@ -100,7 +98,7 @@
               v-if="formThead.deviceStatus"
               :class="['cell-main', Number(scope.row.deviceStatus) !== 1 ? 'text-danger' : '']"
             >{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</div>
-            <div class="cell-meta">
+            <div class="cell-meta cell-meta--stack">
               <span v-if="formThead.activateStatus" class="cell-meta__item">
                 <em>激活</em>
                 <span :class="Number(scope.row.activateStatus) !== 1 ? 'text-danger' : ''">
@@ -119,7 +117,7 @@
           min-width="230"
         >
           <template slot-scope="scope">
-            <div class="cell-meta">
+            <div class="cell-meta cell-meta--stack">
               <span v-if="formThead.deviceSignal" class="cell-meta__item"><em>信号</em>{{ scope.row.deviceSignal || '-' }}</span>
               <span v-if="formThead.deviceVersion" class="cell-meta__item"><em>版本</em>{{ scope.row.deviceVersion || '-' }}</span>
               <span v-if="formThead.deviceImei" class="cell-meta__item"><em>IMEI</em>{{ scope.row.deviceImei || '-' }}</span>
@@ -134,8 +132,8 @@
         >
           <template slot-scope="scope">
             <div v-if="formThead.networkName" class="cell-normal">{{ scope.row.networkName || '-' }}</div>
-            <div v-if="formThead.networkAddress" class="cell-meta">
-              <span class="cell-meta__item"><em>地址</em>{{ scope.row.networkAddress || '-' }}</span>
+            <div v-if="formThead.networkAddress" class="cell-meta cell-meta--stack">
+              <div class="cell-meta__item">{{ scope.row.networkAddress || '-' }}</div>
             </div>
           </template>
         </el-table-column>
@@ -153,7 +151,7 @@
           min-width="190"
         >
           <template slot-scope="scope">
-            <div class="cell-meta">
+            <div class="cell-meta cell-meta--stack">
               <span v-if="formThead.priceType" class="cell-meta__item"><em>计费类型</em>{{ $dict.formatPriceType(scope.row.priceType) }}</span>
               <span v-if="formThead.feeName" class="cell-meta__item"><em>计费标准</em>{{ scope.row.feeName || '-' }}</span>
             </div>
@@ -165,7 +163,7 @@
           min-width="210"
         >
           <template slot-scope="scope">
-            <div class="cell-meta">
+            <div class="cell-meta cell-meta--stack">
               <span v-if="formThead.activateTime" class="cell-meta__item"><em>激活</em>{{ scope.row.activateTime | formatDate }}</span>
               <span v-if="formThead.createTime" class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
             </div>
@@ -536,40 +534,6 @@ export default {
 </script>
 
 <style scoped="scoped">
-  .toolbar-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    align-content: flex-start;
-    flex-wrap: wrap;
-    column-gap: 20px;
-    row-gap: 12px;
-    margin: 15px 0;
-  }
-
-  .toolbar-actions > * {
-    margin: 0 !important;
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-  }
-
-  .filter-container .toolbar-actions .el-button.filter-item,
-  .toolbar-actions ::v-deep .el-button {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    vertical-align: middle !important;
-    margin: 0 !important;
-    margin-bottom: 0 !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
-    padding: 0 20px !important;
-    line-height: 1 !important;
-    box-sizing: border-box !important;
-  }
-
   .portText {
     font-weight: bold;
     color: #000000;
