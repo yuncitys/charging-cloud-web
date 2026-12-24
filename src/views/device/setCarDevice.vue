@@ -648,7 +648,7 @@ export default {
           messageData.commandContentArr = this.lengthCutting(messageData.commandContent, 100)
           if (messageData.createTime) {
             const createTime = parseTime(messageData.createTime)
-            messageData.createTime = createTime.slice(11, 19)
+            messageData.createTime = createTime ? createTime.slice(11, 19) : String(messageData.createTime)
           }
           this.parsePortStatusRemarks(messageData)
           this.CommandDetails = this.CommandDetails.concat([messageData])

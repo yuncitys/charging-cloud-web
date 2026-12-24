@@ -18,6 +18,14 @@
   th.el-table__cell > .cell {
     text-align: center;
   }
+
+  // 选择列：标题与行内 checkbox 统一居中，避免 .cell 左右 padding 挤压出省略号小点
+  th.el-table-column--selection > .cell,
+  td.el-table-column--selection > .cell {
+    padding-left: 0;
+    padding-right: 0;
+    text-align: center;
+  }
 }
 
 //显示时按钮样式
@@ -101,8 +109,10 @@
   white-space: nowrap;
 
   em {
+    flex: 0 0 auto;
     font-style: normal;
     color: #909399;
+    white-space: nowrap;
   }
 }
 .cell-meta--stack {

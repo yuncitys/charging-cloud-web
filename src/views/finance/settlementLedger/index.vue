@@ -124,62 +124,49 @@
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column label="商户" min-width="140" align="center" show-overflow-tooltip>
+        <el-table-column label="商户 / 账期" min-width="250">
           <template slot-scope="scope">
-            <span>{{ scope.row.merchantName || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="periodKey" label="账期主键" min-width="220" show-overflow-tooltip />
-        <el-table-column label="类型" width="88" align="center">
-          <template slot-scope="scope">{{ periodTypeLabel(scope.row.periodType) }}</template>
-        </el-table-column>
-        <el-table-column label="结算方式" width="100" align="center">
-          <template slot-scope="scope">{{ settlementModeLabel(scope.row.settlementMode) }}</template>
-        </el-table-column>
-        <el-table-column label="分账方式" width="180" align="center">
-          <template slot-scope="scope">
-            <span :class="['cell-normal', payoutModeTagType(scope.row.payoutMode) === 'danger' ? 'text-danger' : '']">
-              {{ payoutModeLabel(scope.row.payoutMode) }}
-            </span>
-            <div v-if="scope.row.payoutMode === 2" class="fund-source-tip">
-              {{ fundSourceLabel(scope.row.fundSource) }}
+            <div class="cell-main">{{ scope.row.merchantName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.periodKey || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>类型</em>{{ periodTypeLabel(scope.row.periodType) }}</span>
+              <span class="cell-meta__item"><em>结算方式</em>{{ settlementModeLabel(scope.row.settlementMode) }}</span>
+              <span class="cell-meta__item"><em>账期</em>{{ fmtDate(scope.row.startDate) }} ~ {{ fmtDate(scope.row.endDate) }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ (scope.row.updateTime | formatDate) || '-' }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="账期起止" min-width="200" align="center">
-          <template slot-scope="scope">
-            <span>{{ fmtDate(scope.row.startDate) }} ~ {{ fmtDate(scope.row.endDate) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="140" align="center">
+        <el-table-column label="状态 / 分账" width="170">
           <template slot-scope="scope">
             <span
               v-if="scope.row.status !== null && scope.row.status !== undefined && scope.row.status !== ''"
               :class="['cell-normal', statusTagType(scope.row.status) === 'danger' ? 'text-danger' : '']"
             >{{ statusLabel(scope.row.status) }}</span>
-            <span v-else>—</span>
+            <span v-else class="cell-sub">—</span>
+            <div class="cell-meta cell-meta--stack">
+              <span :class="['cell-meta__item', payoutModeTagType(scope.row.payoutMode) === 'danger' ? 'text-danger' : '']">
+                <em>分账方式</em>{{ payoutModeLabel(scope.row.payoutMode) }}
+              </span>
+              <span v-if="scope.row.payoutMode === 2" class="cell-meta__item">
+                <em>资金归属</em>{{ fundSourceLabel(scope.row.fundSource) }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="正向笔数" width="100" align="center" prop="forwardLineCount" />
-        <el-table-column label="正向金额" width="110" align="right">
-          <template slot-scope="scope">{{ money(scope.row.forwardAmount) }}</template>
-        </el-table-column>
-        <el-table-column label="退款调减" width="110" align="right">
-          <template slot-scope="scope">{{ money(scope.row.refundAmount) }}</template>
-        </el-table-column>
-        <el-table-column label="应结净额" width="110" align="right">
+        <el-table-column label="应结净额 / 金额" min-width="210">
           <template slot-scope="scope">
-            <strong>{{ money(scope.row.netAmount) }}</strong>
+            <div class="cell-main">{{ money(scope.row.netAmount) }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>正向笔数</em>{{ scope.row.forwardLineCount != null ? scope.row.forwardLineCount : '-' }}</span>
+              <span class="cell-meta__item"><em>正向金额</em>{{ money(scope.row.forwardAmount) }}</span>
+              <span class="cell-meta__item"><em>退款调减</em>{{ money(scope.row.refundAmount) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" width="160" align="center">
-          <template slot-scope="scope">{{ scope.row.updateTime | formatDate }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="380" align="center" fixed="right" class-name="table-action-cell">
+        <el-table-column label="操作" width="280" align="right" fixed="right">
           <template slot-scope="scope">
-            <div class="table-action-btns">
+            <div class="op-actions">
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':web:settlementLedger:detail')"
                 size="mini"
@@ -1643,22 +1630,5 @@ export default {
 .settlement-ledger-drawer .el-table th > .cell,
 .settlement-ledger-dialog .el-table th > .cell {
   text-align: center;
-}
-.settlement-ledger-page #tableBox td.table-action-cell {
-  height: auto !important;
-  line-height: normal !important;
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-}
-.settlement-ledger-page .table-action-btns {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: nowrap;
-  gap: 8px;
-  vertical-align: middle;
-}
-.settlement-ledger-page .table-action-btns .el-button + .el-button {
-  margin-left: 0;
 }
 </style>

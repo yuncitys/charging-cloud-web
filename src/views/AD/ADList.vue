@@ -350,8 +350,4 @@ export default {
   border: 1px dashed #dcdfe6;
   box-sizing: border-box;
 }
-.pagination-container {
-  padding: 20px 0 0;
-  text-align: right;
-}
 </style>
