@@ -1,59 +1,89 @@
 <template>
   <div class="app-container fleet-hitlog-page">
-    <div class="filter-container">
-      <div class="search-row">
-        <el-date-picker
-          v-model="dateRange"
-          type="daterange"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="yyyy-MM-dd"
-          style="width: 260px;"
-          :clearable="false"
-          @change="search"
-        />
-        <el-select v-model="query.fleetId" placeholder="全部车队" clearable filterable style="width: 190px;" @change="search">
-          <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
-        </el-select>
-        <el-select v-model="query.scene" placeholder="全部场景" clearable style="width: 150px;" @change="search">
-          <el-option value="START_CHECK" label="下单拒绝" />
-          <el-option value="AUTO_STOP" label="自动停充" />
-        </el-select>
-        <el-select v-model="query.hitType" placeholder="全部类型" clearable style="width: 140px;" @change="search">
-          <el-option value="STATION" label="站点不在范围" />
-          <el-option value="TIME" label="非允许时段" />
-          <el-option value="SINGLE" label="单次限额" />
-          <el-option value="DAY" label="日限额" />
-          <el-option value="MONTH" label="月限额" />
-        </el-select>
-        <el-input v-model="query.userAccount" placeholder="司机账号" clearable style="width: 160px;" @keyup.enter.native="search" />
-        <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
-        <el-button plain @click="resetQuery">重置</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="日期范围">
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="yyyy-MM-dd"
+            style="width: 260px"
+            :clearable="false"
+            @change="search"
+          />
+        </el-form-item>
+        <el-form-item label="车队">
+          <el-select v-model="query.fleetId" placeholder="全部" clearable filterable style="width: 170px" @change="search">
+            <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="场景">
+          <el-select v-model="query.scene" placeholder="全部" clearable style="width: 130px" @change="search">
+            <el-option value="START_CHECK" label="下单拒绝" />
+            <el-option value="AUTO_STOP" label="自动停充" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="命中类型">
+          <el-select v-model="query.hitType" placeholder="全部" clearable style="width: 140px" @change="search">
+            <el-option value="STATION" label="站点不在范围" />
+            <el-option value="TIME" label="非允许时段" />
+            <el-option value="SINGLE" label="单次限额" />
+            <el-option value="DAY" label="日限额" />
+            <el-option value="MONTH" label="月限额" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="司机账号">
+          <el-input v-model="query.userAccount" placeholder="请输入司机账号" clearable style="width: 150px" @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
-      <el-table-column prop="createTime" label="命中时间" width="170" />
-      <el-table-column label="车队" width="150">
-        <template slot-scope="scope">{{ scope.row.fleetName || '未编队' }}</template>
+    <el-table v-loading="loading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%">
+      <el-table-column prop="createTime" label="命中时间" width="170">
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.createTime || '-' }}</span></template>
       </el-table-column>
-      <el-table-column prop="orgName" label="所属机构" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="userAccount" label="司机账号" width="140" />
-      <el-table-column label="场景" width="110" align="center">
+      <el-table-column label="司机 / 车队" min-width="220">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="scope.row.scene === 'AUTO_STOP' ? 'danger' : 'warning'">
-            {{ scope.row.scene === 'AUTO_STOP' ? '自动停充' : (scope.row.scene === 'START_CHECK' ? '下单拒绝' : '-') }}
-          </el-tag>
+          <div class="cell-main">{{ scope.row.userAccount || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>车队</em>{{ scope.row.fleetName || '未编队' }}</span>
+            <span class="cell-meta__item"><em>所属机构</em>{{ scope.row.orgName || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="命中类型" width="130" align="center">
-        <template slot-scope="scope">{{ hitTypeText(scope.row.hitType) }}</template>
+      <el-table-column label="场景 / 类型" min-width="190">
+        <template slot-scope="scope">
+          <div :class="['cell-normal', scope.row.scene === 'AUTO_STOP' ? 'text-danger' : '']">
+            {{ scope.row.scene === 'AUTO_STOP' ? '自动停充' : (scope.row.scene === 'START_CHECK' ? '下单拒绝' : '-') }}
+          </div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>命中类型</em>{{ hitTypeText(scope.row.hitType) }}</span>
+          </div>
+        </template>
       </el-table-column>
       <el-table-column prop="reason" label="命中原因" min-width="240" show-overflow-tooltip />
       <el-table-column prop="orderCode" label="订单号" width="200" show-overflow-tooltip />
-      <el-table-column prop="deviceCode" label="设备" width="160" show-overflow-tooltip />
-      <el-table-column prop="devicePort" label="枪口" width="70" align="center" />
+      <el-table-column label="设备 / 枪口" width="180">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.deviceCode || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>枪口</em>{{ scope.row.devicePort || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无命中日志</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -151,13 +181,6 @@ export default {
 </script>
 
 <style scoped>
-.fleet-hitlog-page .search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .pagination-container {
   margin-top: 10px;
   text-align: right;

@@ -1,84 +1,75 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入文件名"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-      <!-- 新增 -->
-      <addPage @getLists="getLists" />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="文件名">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 190px" placeholder="请输入文件名" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage @getLists="getLists" />
+        </el-form-item>
+      </el-form>
+
       <el-table
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="添加时间" align="center" sortable :show-overflow-tooltip="true">
+        <el-table-column label="升级文件 / 时间" min-width="230">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-main">{{ scope.row.fileName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>添加时间</em>{{ scope.row.createTime | formatDate }}</span>
+              <span class="cell-meta__item"><em>文件大小</em>{{ scope.row.fileSize || '-' }}</span>
+              <span class="cell-meta__item"><em>MD5</em>{{ scope.row.md5Value || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="fileName" label="文件名" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="upfileUrl" label="升级文件路径" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="md5Value" label="MD5值" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="fileSize" label="文件大小" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="remark" label="备注说明" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="successCount" label="下发指令成功次数" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="failCount" label="下发指令失败次数" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="lastTime" label="最后下发指令时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column prop="upfileUrl" label="升级文件路径" min-width="200" show-overflow-tooltip>
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.upfileUrl || '-' }}</span></template>
+        </el-table-column>
+        <el-table-column prop="remark" label="备注说明" min-width="150" show-overflow-tooltip>
+          <template slot-scope="scope"><span class="cell-normal">{{ scope.row.remark || '-' }}</span></template>
+        </el-table-column>
+        <el-table-column label="下发统计" min-width="220">
           <template slot-scope="scope">
-            <span>{{ scope.row.lastTime | formatDate }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>成功</em>{{ scope.row.successCount || 0 }} 次</span>
+              <span class="cell-meta__item"><em>失败</em>{{ scope.row.failCount || 0 }} 次</span>
+              <span class="cell-meta__item"><em>最后下发</em>{{ scope.row.lastTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="lastContent" label="最后下发指令内容" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="操作" align="center" width="300">
+        <el-table-column prop="lastContent" label="最后下发指令内容" min-width="180" show-overflow-tooltip>
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.lastContent || '-' }}</span></template>
+        </el-table-column>
+        <el-table-column label="操作" align="right" width="310" fixed="right">
           <template slot-scope="scope">
-            <div>
-              <!-- 编辑 -->
+            <div class="op-actions">
               <editPage :row_data="scope.row" @getLists="getLists" />
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':updateApp:deleteupdateAppFile')"
                 type="danger"
-                style="margin-left: 10px;"
                 size="mini"
                 @click="deleData(scope.row)"
-              >刪除
-              </el-button>
-            </div>
-            <div style="margin-top: 5px;">
-              <el-button
-                type="primary"
-                style="margin-left: 10px;"
-                size="mini"
-                @click="onAllUpDate(scope.row)"
-              >下发升级指令
-              </el-button>
-              <!-- <el-button type="primary" @click="onOneUpDate(scope.row)" style="margin-left: 10px;"
-                size="mini">指定单个设备升级
-              </el-button> -->
+              >删除</el-button>
+              <el-button type="primary" size="mini" @click="onAllUpDate(scope.row)">下发升级指令</el-button>
               <upgradeOne :row_data="scope.row" />
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无升级文件</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -193,7 +184,8 @@ export default {
       total: 10,
       listQuery: {
         page: 1,
-        limit: 10
+        limit: 10,
+        deviceCode: ''
       },
       tableKey: 0,
       showOneUpte: false,
@@ -313,6 +305,11 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
       this.listQuery.page = 1
       this.getLists()
     },

@@ -1,67 +1,87 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <div class="search-row">
-        <el-input v-model="query.plateNumber" class="filter-item" style="width: 180px;" placeholder="车牌号" clearable />
-        <el-input v-model="query.vinCode" class="filter-item" style="width: 200px;" placeholder="车架号VIN" clearable />
-        <el-select v-model="query.carType" class="filter-item" style="width: 160px;" placeholder="车辆类型" clearable>
-          <el-option v-for="opt in carTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-        </el-select>
-        <el-select v-model="query.belongToId" class="filter-item" style="width: 200px;" placeholder="归属机构" clearable filterable @change="onQueryOrgChange">
-          <el-option v-for="opt in belongToOrgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
-        </el-select>
-        <el-select v-model="query.mainOrgId" class="filter-item" style="width: 200px;" placeholder="主机构" clearable filterable>
-          <el-option v-for="opt in mainOrgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
-        </el-select>
-        <el-button class="filter-item" type="primary" icon="el-icon-search" @click="search">查询</el-button>
-        <el-button class="filter-item" plain @click="resetQuery">清空</el-button>
-      </div>
-
-      <div class="action-row">
-        <el-dropdown v-if="hasPerm(':charging:customer:car:import') || hasPerm(':charging:customer:car:delete')" class="filter-item" trigger="click" @command="handleBatchCommand">
-          <el-button type="primary">
-            批量处理<i class="el-icon-arrow-down el-icon--right" />
-          </el-button>
-          <el-dropdown-menu slot="dropdown">
-            <el-dropdown-item v-if="hasPerm(':charging:customer:car:import')" command="batchImport">批量导入</el-dropdown-item>
-            <el-dropdown-item v-if="hasPerm(':charging:customer:car:delete')" command="batchDelete">批量删除</el-dropdown-item>
-          </el-dropdown-menu>
-        </el-dropdown>
-
-        <el-button v-if="hasPerm(':charging:customer:car:add')" class="filter-item" type="primary" icon="el-icon-plus" @click="openDrawer('create')">新增</el-button>
-        <el-button v-if="hasPerm(':charging:customer:car:export')" class="filter-item" type="primary" icon="el-icon-download" :loading="exportLoading" @click="download">导出</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="车牌号">
+          <el-input v-model="query.plateNumber" style="width: 150px" placeholder="请输入车牌号" clearable />
+        </el-form-item>
+        <el-form-item label="车架号VIN">
+          <el-input v-model="query.vinCode" style="width: 170px" placeholder="请输入车架号VIN" clearable />
+        </el-form-item>
+        <el-form-item label="车辆类型">
+          <el-select v-model="query.carType" style="width: 140px" placeholder="全部" clearable>
+            <el-option v-for="opt in carTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="归属机构">
+          <el-select v-model="query.belongToId" style="width: 180px" placeholder="全部" clearable filterable @change="onQueryOrgChange">
+            <el-option v-for="opt in belongToOrgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="主机构">
+          <el-select v-model="query.mainOrgId" style="width: 180px" placeholder="全部" clearable filterable>
+            <el-option v-for="opt in mainOrgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+          <el-dropdown v-if="hasPerm(':charging:customer:car:import') || hasPerm(':charging:customer:car:delete')" trigger="click" @command="handleBatchCommand">
+            <el-button type="primary">批量处理<i class="el-icon-arrow-down el-icon--right" /></el-button>
+            <el-dropdown-menu slot="dropdown">
+              <el-dropdown-item v-if="hasPerm(':charging:customer:car:import')" command="batchImport">批量导入</el-dropdown-item>
+              <el-dropdown-item v-if="hasPerm(':charging:customer:car:delete')" command="batchDelete">批量删除</el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
+          <el-button v-if="hasPerm(':charging:customer:car:add')" type="primary" icon="el-icon-plus" @click="openDrawer('create')">新增</el-button>
+          <el-button v-if="hasPerm(':charging:customer:car:export')" type="primary" icon="el-icon-download" :loading="exportLoading" @click="download">导出</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row @selection-change="onSelectionChange">
+    <el-table v-loading="loading" :data="list" element-loading-text="加载中..." fit highlight-current-row @selection-change="onSelectionChange">
       <el-table-column type="selection" width="50" align="center" />
-      <el-table-column type="index" label="序号" width="60" align="center">
-        <template slot-scope="scope">{{ scope.$index + (query.page - 1) * query.limit + 1 }}</template>
-      </el-table-column>
-      <el-table-column prop="plateNumber" label="车牌号码" align="center" />
-      <el-table-column prop="vinCode" label="车架号VIN" align="center" />
-      <!-- <el-table-column prop="carType" label="车辆类型" min-width="100" align="center">
-        <template slot-scope="scope">{{ carTypeLabel(scope.row.carType) }}</template>
-      </el-table-column> -->
-      <el-table-column prop="purpose" label="用途" align="center">
-        <template slot-scope="scope">{{ purposeLabel(scope.row.purpose) }}</template>
-      </el-table-column>
-      <el-table-column prop="propertyRight" label="产权" align="center">
-        <template slot-scope="scope">{{ propertyRightLabel(scope.row.propertyRight) }}</template>
-      </el-table-column>
-      <el-table-column prop="belongToName" label="归属机构" align="center" show-overflow-tooltip />
-      <el-table-column prop="fleetName" label="车队" align="center" width="130" show-overflow-tooltip>
-        <template slot-scope="scope">{{ scope.row.fleetName || '未编队' }}</template>
-      </el-table-column>
-      <el-table-column prop="mainOrgName" label="主机构" align="center" show-overflow-tooltip />
-      <el-table-column prop="createTime" label="创建时间" align="center">
-        <template slot-scope="scope">{{ scope.row.createTime | formatDate }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="120" align="center">
+      <el-table-column label="车辆 / VIN" min-width="220">
         <template slot-scope="scope">
-          <el-button v-if="hasPerm(':charging:customer:car:edit')" size="mini" type="warning" @click="openDrawer('edit', scope.row)">编辑</el-button>
+          <div class="cell-main">{{ scope.row.plateNumber || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>VIN</em>{{ scope.row.vinCode || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
+      <el-table-column label="用途 / 产权" min-width="180">
+        <template slot-scope="scope">
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>用途</em>{{ purposeLabel(scope.row.purpose) }}</span>
+            <span class="cell-meta__item"><em>产权</em>{{ propertyRightLabel(scope.row.propertyRight) }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="归属 / 车队" min-width="240">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.belongToName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>车队</em>{{ scope.row.fleetName || '未编队' }}</span>
+            <span class="cell-meta__item"><em>主机构</em>{{ scope.row.mainOrgName || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="createTime" label="创建时间" width="180">
+        <template slot-scope="scope">{{ scope.row.createTime | formatDate }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="120" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button v-if="hasPerm(':charging:customer:car:edit')" size="mini" type="primary" @click="openDrawer('edit', scope.row)">编辑</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无客户车辆</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -582,18 +602,6 @@ export default {
 </script>
 
 <style scoped>
-.filter-container {
-  padding-bottom: 10px;
-}
-.search-row, .action-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-.action-row {
-  margin-top: 10px;
-}
 .drawer-body {
   padding: 0 20px 70px;
   overflow-y: auto;

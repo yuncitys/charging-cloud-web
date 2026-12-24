@@ -1,83 +1,90 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="deviceQuery.deviceCode"
-        style="width: 200px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="请输入设备号"
-        clearable
-        @keyup.enter.native="handleDeviceFilter"
-        @clear="handleDeviceFilter"
-      />
-      <el-select
-        v-model="deviceQuery.deviceStatus"
-        style="width: 160px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="在线状态"
-        clearable
-        @change="handleDeviceFilter"
-      >
-        <el-option label="在线" :value="1" />
-        <el-option label="离线" :value="0" />
-      </el-select>
-      <el-button type="primary" icon="el-icon-search" class="filter-item" @click="handleDeviceFilter">查询</el-button>
-      <el-button
-        v-if="canSend"
-        type="primary"
-        icon="el-icon-upload"
-        class="filter-item"
-        :disabled="selectedDevices.length === 0"
-        @click="openSendDrawer()"
-      >下发升级</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="设备号">
+          <el-input v-model.trim="deviceQuery.deviceCode" style="width: 180px" placeholder="请输入设备号" clearable @keyup.enter.native="handleDeviceFilter" @clear="handleDeviceFilter" />
+        </el-form-item>
+        <el-form-item label="在线状态">
+          <el-select v-model="deviceQuery.deviceStatus" style="width: 130px" placeholder="全部" clearable @change="handleDeviceFilter">
+            <el-option label="在线" :value="1" />
+            <el-option label="离线" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleDeviceFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetDeviceFilter">重置</el-button>
+          <el-button
+            v-if="canSend"
+            type="primary"
+            icon="el-icon-upload"
+            :disabled="selectedDevices.length === 0"
+            @click="openSendDrawer()"
+          >下发升级</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         v-loading="deviceLoading"
         :data="deviceList"
-        :header-cell-style="headerCellStyle"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
-        style="width: 100%;margin-top: 15px;"
+        style="width: 100%;"
         @selection-change="onDeviceSelectionChange"
       >
         <el-table-column type="selection" width="50" align="center" :selectable="canSelectDevice" />
-        <el-table-column prop="deviceCode" label="设备号" align="center" min-width="140" />
-        <el-table-column prop="networkName" label="站点" align="center" min-width="140" :show-overflow-tooltip="true" />
-        <el-table-column label="在线状态" align="center" width="100">
+        <el-table-column label="设备 / 站点" min-width="210">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="Number(scope.row.deviceStatus) === 1 ? 'success' : 'info'">
+            <div class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>站点</em>{{ scope.row.networkName || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="在线 / 版本" width="170">
+          <template slot-scope="scope">
+            <div :class="['cell-normal', Number(scope.row.deviceStatus) === 1 ? '' : 'text-danger']">
               {{ Number(scope.row.deviceStatus) === 1 ? '在线' : '离线' }}
-            </el-tag>
+            </div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>版本</em>{{ scope.row.deviceVersion || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="deviceVersion" label="当前版本" align="center" min-width="110" />
-        <el-table-column label="交直流" align="center" width="90">
+        <el-table-column label="类型 / 功率" width="150">
           <template slot-scope="scope">
-            {{ pileTypeLabel(scope.row.deviceType) }}
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>类型</em>{{ pileTypeLabel(scope.row.deviceType) }}</span>
+              <span class="cell-meta__item"><em>功率</em>{{ scope.row.devicePower == null || scope.row.devicePower === '' ? '-' : scope.row.devicePower }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="devicePower" label="功率" align="center" width="80" />
-        <el-table-column label="充电中" align="center" width="80">
+        <el-table-column label="充电中" align="center" width="90">
           <template slot-scope="scope">
-            {{ Number(scope.row.charging) === 1 ? '是' : '否' }}
+            <span class="cell-normal">{{ Number(scope.row.charging) === 1 ? '是' : '否' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180" fixed="right">
+        <el-table-column label="操作" align="right" width="180" fixed="right">
           <template slot-scope="scope">
-            <el-button
-              v-if="canSend"
-              size="mini"
-              type="primary"
-              :disabled="Number(scope.row.deviceStatus) !== 1"
-              @click="openSendDrawer(scope.row)"
-            >升级</el-button>
-            <el-button
-              v-if="canRecord"
-              size="mini"
-              @click="openRecordDrawer(scope.row)"
-            >下发记录</el-button>
+            <div class="op-actions">
+              <el-button
+                v-if="canSend"
+                size="mini"
+                type="primary"
+                :disabled="Number(scope.row.deviceStatus) !== 1"
+                @click="openSendDrawer(scope.row)"
+              >升级</el-button>
+              <el-button v-if="canRecord" size="mini" @click="openRecordDrawer(scope.row)">下发记录</el-button>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无设备</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -122,9 +129,7 @@
               <div class="ykc-device-chip__code">{{ item.deviceCode }}</div>
               <div class="ykc-device-chip__meta">
                 {{ disp(item.networkName) }}
-                <span class="ykc-device-chip__dot" />
                 {{ pileTypeLabel(item.deviceType) }}
-                <span class="ykc-device-chip__dot" />
                 {{ item.devicePower == null || item.devicePower === '' ? '-' : item.devicePower }}
               </div>
             </div>
@@ -227,15 +232,13 @@
             <div class="ykc-record-hero__code">{{ recordDevice.deviceCode }}</div>
             <div class="ykc-record-hero__meta">
               {{ disp(recordDevice.networkName) }}
-              <span class="ykc-device-chip__dot" />
               {{ pileTypeLabel(recordDevice.deviceType) }}
-              <span class="ykc-device-chip__dot" />
               {{ disp(recordDevice.deviceVersion) }}
             </div>
           </div>
-          <el-tag size="mini" :type="Number(recordDevice.deviceStatus) === 1 ? 'success' : 'info'">
+          <span :class="['cell-normal', Number(recordDevice.deviceStatus) === 1 ? '' : 'text-danger']">
             {{ Number(recordDevice.deviceStatus) === 1 ? '在线' : '离线' }}
-          </el-tag>
+          </span>
         </div>
 
         <div class="ykc-record-toolbar">
@@ -254,7 +257,6 @@
         <el-table
           v-loading="recordLoading"
           :data="recordList"
-          :header-cell-style="headerCellStyle"
           fit
           highlight-current-row
           size="small"
@@ -268,9 +270,7 @@
           </el-table-column>
           <el-table-column label="下发结果" align="center" min-width="120">
             <template slot-scope="scope">
-              <el-tag size="mini" :type="sendStatusTag[scope.row.sendStatus] || 'info'">
-                {{ scope.row.sendStatusLabel || scope.row.sendStatus }}
-              </el-tag>
+              <span class="cell-normal">{{ scope.row.sendStatusLabel || scope.row.sendStatus }}</span>
               <div class="ykc-table-sub">{{ scope.row.updateStateLabel || scope.row.updateState || '待应答' }}</div>
             </template>
           </el-table-column>
@@ -316,13 +316,10 @@
             <div class="ykc-record-hero__code">{{ recordDetail.deviceCode }}</div>
             <div class="ykc-record-hero__meta">
               {{ disp(recordDetail.createUser) }}
-              <span class="ykc-device-chip__dot" />
               {{ disp(recordDetail.sendTime) }}
             </div>
           </div>
-          <el-tag size="small" :type="sendStatusTag[recordDetail.sendStatus] || 'info'">
-            {{ recordDetail.sendStatusLabel || recordDetail.sendStatus }}
-          </el-tag>
+          <span class="cell-normal">{{ recordDetail.sendStatusLabel || recordDetail.sendStatus }}</span>
         </div>
 
         <section class="ykc-drawer-section">
@@ -429,7 +426,6 @@ export default {
   name: 'CarYkcRemoteUpdate',
   data() {
     return {
-      headerCellStyle: { background: '#f2f2f2', color: '#333' },
       pileTypeOptions: PILE_TYPE_OPTIONS,
       sendStatusOptions: SEND_STATUS_OPTIONS,
       sendStatusTag: SEND_STATUS_TAG,
@@ -541,6 +537,12 @@ export default {
       })
     },
     handleDeviceFilter() {
+      this.deviceQuery.page = 1
+      this.loadDevices()
+    },
+    resetDeviceFilter() {
+      this.deviceQuery.deviceCode = ''
+      this.deviceQuery.deviceStatus = undefined
       this.deviceQuery.page = 1
       this.loadDevices()
     },
