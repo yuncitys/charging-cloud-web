@@ -2,58 +2,63 @@
   <div class="app-container">
     <el-page-header :content="'兑换码管理 - ' + (activityName || activityId)" @back="goBack" />
 
-    <div class="filter-container" style="margin-top: 20px;">
-      <el-form inline>
+    <div class="filter-container list-filter" style="margin-top: 20px;">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item label="发放总数量">
-          <span>{{ sendTotalCount }}</span>
+          <span class="cell-normal">{{ sendTotalCount }}</span>
         </el-form-item>
         <el-form-item label="已生成">
-          <span>{{ generatedTotal }}</span>
+          <span class="cell-normal">{{ generatedTotal }}</span>
         </el-form-item>
         <el-form-item label="剩余可生成">
-          <span>{{ remainingCount }}</span>
+          <span class="cell-normal">{{ remainingCount }}</span>
         </el-form-item>
         <el-form-item label="生成数量">
-          <el-input-number v-model="generateCount" :min="1" :max="maxGenerateCount" :disabled="remainingCount <= 0" />
-        </el-form-item>
-        <el-form-item>
-          <el-button v-if="canGenerate" type="primary" :loading="generating" :disabled="remainingCount <= 0" icon="el-icon-plus" @click="handleGenerate">批量生成</el-button>
+          <el-input-number v-model="generateCount" :min="1" :max="maxGenerateCount" :disabled="remainingCount <= 0" size="small" controls-position="right" style="width: 120px" />
         </el-form-item>
         <el-form-item label="状态筛选">
-          <el-select v-model="statusFilter" clearable placeholder="全部" @change="handleFilter">
+          <el-select v-model="statusFilter" style="width: 150px" clearable placeholder="全部" @change="handleFilter">
             <el-option v-for="item in exchangeStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="canGenerate" type="primary" :loading="generating" :disabled="remainingCount <= 0" icon="el-icon-plus" @click="handleGenerate">批量生成</el-button>
           <el-button v-if="canExport" type="primary" :loading="exporting" icon="el-icon-download" @click="handleExport">导出 Excel</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
         </el-form-item>
       </el-form>
 
       <el-table
         v-loading="listLoading"
         :data="codeList"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        empty-text="暂无兑换码，请批量生成"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="conversionCode" label="兑换码" align="center" min-width="200" />
-        <el-table-column prop="conversionStatus" label="状态" align="center" width="100">
+        <el-table-column label="兑换码 / 状态" min-width="260">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.conversionStatus === '1' ? 'success' : 'info'" size="mini">
-              {{ $dict.formatDictLabel('marketing_exchange_code_status', scope.row.conversionStatus) }}
-            </el-tag>
+            <div class="cell-main">{{ scope.row.conversionCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>状态</em>{{ $dict.formatDictLabel('marketing_exchange_code_status', scope.row.conversionStatus) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="conversionUserAccount" label="兑换用户" align="center" min-width="120" />
-        <el-table-column prop="conversionTime" label="兑换时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.conversionTime | formatDate }}</span></template>
+        <el-table-column label="兑换用户 / 时间" min-width="220">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.conversionUserAccount || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>兑换时间</em>{{ scope.row.conversionTime | formatDate }}</span>
+            </div>
+          </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无兑换码，请批量生成</p>
+          </div>
+        </template>
       </el-table>
-
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
@@ -191,6 +196,11 @@ export default {
       this.generateCount = Math.min(this.generateCount, remaining)
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.loadCodeList()
+    },
+    resetFilter() {
+      this.statusFilter = ''
       this.listQuery.page = 1
       this.loadCodeList()
     },

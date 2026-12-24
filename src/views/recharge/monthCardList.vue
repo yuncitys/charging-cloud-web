@@ -1,106 +1,86 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.name"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入套餐名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-
-      <addPage @getLists="getLists" />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="套餐名称">
+          <el-input v-model.trim="listQuery.name" style="width: 190px" placeholder="请输入套餐名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage @getLists="getLists" />
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
         row-key="id"
         :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="operatorName" label="运营商户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="networkName" label="运营站点" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="name" label="套餐名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="monthCardType" label="月卡类型" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="套餐 / 站点" min-width="240">
           <template slot-scope="scope">
-            <span v-if="scope.row.monthCardType == 0" type="success">仅充电</span>
-            <span v-if="scope.row.monthCardType == 1" type="success">仅停车</span>
-            <span v-if="scope.row.monthCardType == 2" type="success">停车+充电</span>
+            <div class="cell-main">{{ scope.row.name || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>运营商户</em>{{ scope.row.operatorName || '-' }}</span>
+              <span class="cell-meta__item"><em>运营站点</em>{{ scope.row.networkName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="buyLimit" label="购买权限" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="规则" min-width="260">
           <template slot-scope="scope">
-            <span v-if="scope.row.buyLimit == 0">无限制</span>
-            <span v-if="scope.row.buyLimit == 1">仅小区用户</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>月卡类型</em>{{ monthCardTypeText(scope.row.monthCardType) }}</span>
+              <span class="cell-meta__item"><em>购买权限</em>{{ buyLimitText(scope.row.buyLimit) }}</span>
+              <span class="cell-meta__item"><em>续费规则</em>{{ renewTypeText(scope.row.renewType) }}</span>
+              <span class="cell-meta__item"><em>虚拟卡</em>{{ virtualCardText(scope.row.virtualCardEnabled) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="renewType" label="续费规则" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="包月限制" min-width="220">
           <template slot-scope="scope">
-            <span v-if="scope.row.renewType == 0" type="success">常规续费</span>
-            <span v-if="scope.row.renewType == 1" type="success">从过期时间开始续费</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>包月类型</em>{{ chargingMonthTypeText(scope.row.chargingMonthType) }}</span>
+              <span class="cell-meta__item"><em>单月</em>{{ scope.row.monthTotalStr || '-' }}</span>
+              <span class="cell-meta__item"><em>单日</em>{{ scope.row.dayTotalStr || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="virtualCardEnabled" label="虚拟卡" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="创建 / 更新" width="240">
           <template slot-scope="scope">
-            <span v-if="scope.row.virtualCardEnabled == 0">否</span>
-            <span v-if="scope.row.virtualCardEnabled == 1">是</span>
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>编辑人</em>{{ scope.row.updateUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="chargingMonthType" label="包月类型" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="操作" align="right" width="170" fixed="right">
           <template slot-scope="scope">
-            <span v-if="scope.row.chargingMonthType == 1">限次数包月</span>
-            <span v-if="scope.row.chargingMonthType == 2">限总时长包月</span>
+            <div class="op-actions">
+              <editPage :row_data="scope.row" @getLists="getLists" />
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':sys:month:card:delete')"
+                type="danger"
+                size="mini"
+                @click="del(scope.row.id)"
+              >删除</el-button>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="monthTotalStr" label="单月限制" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="dayTotalStr" label="单日限制" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="编辑用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-            <!--编辑方案-->
-            <editPage :row_data="scope.row" @getLists="getLists" />
-
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':sys:month:card:delete')"
-              type="danger"
-              style="margin-left: 10px;"
-              size="mini"
-              icon="el-icon-delete"
-              @click="del(scope.row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无月卡套餐</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -164,6 +144,26 @@ export default {
     this.isPc = !this.$common.isMobile()
   },
   methods: {
+    monthCardTypeText(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      return { 0: '仅充电', 1: '仅停车', 2: '停车+充电' }[Number(value)] || '-'
+    },
+    buyLimitText(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      return { 0: '无限制', 1: '仅小区用户' }[Number(value)] || '-'
+    },
+    renewTypeText(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      return { 0: '常规续费', 1: '从过期时间开始续费' }[Number(value)] || '-'
+    },
+    virtualCardText(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      return Number(value) === 1 ? '是' : '否'
+    },
+    chargingMonthTypeText(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      return { 1: '限次数包月', 2: '限总时长包月' }[Number(value)] || '-'
+    },
     getLists() {
       this.listLoading = true
       page(this.listQuery).then(res => {
@@ -222,6 +222,11 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.name = ''
       this.listQuery.page = 1
       this.getLists()
     },

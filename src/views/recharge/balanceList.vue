@@ -1,73 +1,73 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.operatorName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入所属运营商户"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="运营商户">
+          <el-input v-model.trim="listQuery.operatorName" style="width: 190px" placeholder="请输入所属运营商户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage :recharge_type="recharge_type" @getLists="getLists" />
+        </el-form-item>
+      </el-form>
 
-      <!-- 新增方案 type:0 (IC卡)   1(余额)-->
-      <addPage :recharge_type="recharge_type" @getLists="getLists" />
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
         row-key="id"
         :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="operatorName" label="运营商户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="rechargeAmount" label="充值金额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="giftAmount" label="赠送金额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column prop="operatorName" label="运营商户" min-width="220" show-overflow-tooltip>
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <span class="cell-main">{{ scope.row.operatorName || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column prop="rechargeAmount" label="充值金额" width="140" align="right">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
+            <span class="cell-normal">{{ displayValue(scope.row.rechargeAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
+        <el-table-column prop="giftAmount" label="赠送金额" width="140" align="right">
           <template slot-scope="scope">
-            <!--编辑方案 type:0 (IC卡)   1(余额)-->
-            <editPage :recharge_type="recharge_type" :row_data="scope.row" @getLists="getLists" />
-
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':sys:recharge:deleteRecharge')"
-              type="danger"
-              style="margin-left: 10px;"
-              size="mini"
-              icon="el-icon-delete"
-              @click="del(scope.row.id)"
-            >
-              删除
-            </el-button>
+            <span class="cell-normal">{{ displayValue(scope.row.giftAmount) }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="创建 / 更新" width="250">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新人</em>{{ scope.row.updateUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="right" width="170" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <editPage :recharge_type="recharge_type" :row_data="scope.row" @getLists="getLists" />
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':sys:recharge:deleteRecharge')"
+                type="danger"
+                size="mini"
+                @click="del(scope.row.id)"
+              >删除</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无充值方案</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -133,6 +133,9 @@ export default {
     this.isPc = !this.$common.isMobile()
   },
   methods: {
+    displayValue(val) {
+      return val === null || val === undefined || val === '' ? '-' : val
+    },
     getLists() {
       this.listLoading = true
       getList(this.listQuery).then(res => {
@@ -178,6 +181,11 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.operatorName = ''
       this.listQuery.page = 1
       this.getLists()
     },

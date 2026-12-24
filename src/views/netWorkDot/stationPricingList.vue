@@ -1,88 +1,72 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.networkName"
-        class="filter-item"
-        style="width: 200px; margin-right: 20px;"
-        placeholder="充电站名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.merchantId"
-        class="filter-item"
-        style="width: 200px; margin-right: 20px;"
-        placeholder="运营商户"
-        filterable
-        clearable
-        @change="handleFilter()"
-      >
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-      <el-button
-        class="filter-item"
-        style="margin-right: 20px;"
-        type="primary"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        查询
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="充电站名称">
+          <el-input v-model.trim="listQuery.networkName" style="width: 180px" placeholder="请输入充电站名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="运营商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" placeholder="全部" filterable clearable @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
+        <el-table-column label="充电站 / 运营商户" min-width="240">
           <template slot-scope="scope">
-            <span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span>
+            <div class="cell-main">{{ scope.row.networkName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>运营商户</em>{{ scope.row.merchantName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="networkName" label="充电站名称" align="center" show-overflow-tooltip />
-        <el-table-column prop="merchantName" label="运营商户" align="center" show-overflow-tooltip />
-        <el-table-column label="直连/互联" align="center" width="120">
+        <el-table-column label="类型 / 状态" width="180">
           <template slot-scope="scope">
-            <span>{{ formatType(scope.row.type) }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>直连/互联</em>{{ formatType(scope.row.type) }}</span>
+              <span class="cell-meta__item"><em>配置状态</em>{{ formatSetPrice(scope.row.isSetPrice) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" align="center" width="120">
+        <el-table-column label="更新时间 / 用户" width="220">
           <template slot-scope="scope">
-            <span>{{ formatSetPrice(scope.row.isSetPrice) }}</span>
+            <div class="cell-normal">{{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>更新用户</em>{{ scope.row.updateUser || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="updateUser" label="更新用户" align="center" show-overflow-tooltip />
-        <el-table-column prop="updateTime" label="更新时间" align="center" width="170" show-overflow-tooltip>
+        <el-table-column label="操作" align="right" width="170" fixed="right">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':station:charge:carCharge:set')"
+                type="primary"
+                size="mini"
+                @click="toPricingAddPage(scope.row)"
+              >设置</el-button>
+              <el-button type="primary" size="mini" @click="toPricingDetailPage(scope.row)">详情</el-button>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="200" fixed="right">
-          <template slot-scope="scope">
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':station:charge:carCharge:set')"
-              type="primary"
-              size="mini"
-              @click="toPricingAddPage(scope.row)"
-            >
-              设置
-            </el-button>
-            <el-button type="info" size="mini" @click="toPricingDetailPage(scope.row)">
-              详情
-            </el-button>
-          </template>
-        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无电价配置</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -148,6 +132,12 @@ export default {
       return '-'
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.networkName = ''
+      this.listQuery.merchantId = ''
       this.listQuery.page = 1
       this.getLists()
     },

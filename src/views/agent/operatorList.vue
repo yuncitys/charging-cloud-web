@@ -9,7 +9,7 @@
       description="为租户开通业务模块与三方渠道。只开「电动单车」的租户登录后看不到新能源汽车相关菜单与订单页签；未授权渠道的支付/开票会被拦下。"
     />
 
-    <div class="filter-container tenant-filter">
+    <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item label="租户名称">
           <el-input v-model="listQuery.name" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="handleFilter" />
@@ -63,25 +63,21 @@
 
       <el-table-column label="已开通能力" min-width="280">
         <template slot-scope="scope">
-          <div v-if="summaryOf(scope.row).unlimited" class="cap-cell">
-            <el-tag size="mini" type="warning" effect="light">未物化 · 不限制</el-tag>
-            <span class="cap-extra">等同全量菜单</span>
+          <div v-if="summaryOf(scope.row).unlimited" class="cell-meta">
+            <span class="cell-meta__item"><em>状态</em>未物化</span>
+            <span class="cell-meta__item"><em>能力</em>不限制</span>
+            <span class="cell-meta__item"><em>范围</em>等同全量菜单</span>
           </div>
-          <div v-else-if="summaryOf(scope.row).modules.length" class="cap-cell">
-            <el-tag
-              v-for="code in summaryOf(scope.row).modules"
-              :key="code"
-              size="mini"
-              :type="moduleTagType(code)"
-              effect="light"
-              class="cap-tag"
-            >{{ moduleLabel(code) }}</el-tag>
-            <span class="cap-extra">
-              {{ summaryOf(scope.row).services.length ? summaryOf(scope.row).services.length + ' 个渠道' : '未开通渠道' }}
-              · {{ summaryOf(scope.row).menuCount }} 菜单
+          <div v-else-if="summaryOf(scope.row).modules.length" class="cell-meta">
+            <span v-for="code in summaryOf(scope.row).modules" :key="code" class="cell-meta__item">
+              <em>模块</em>{{ moduleLabel(code) }}
             </span>
+            <span class="cell-meta__item">
+              <em>渠道</em>{{ summaryOf(scope.row).services.length ? summaryOf(scope.row).services.length + ' 个渠道' : '未开通渠道' }}
+            </span>
+            <span class="cell-meta__item"><em>菜单</em>{{ summaryOf(scope.row).menuCount }} 个</span>
           </div>
-          <el-tag v-else-if="summaryOf(scope.row).loaded" size="mini" type="info">未开通能力</el-tag>
+          <span v-else-if="summaryOf(scope.row).loaded" class="cell-normal">未开通能力</span>
           <span v-else-if="!canEdit" class="cell-sub">无权限查看</span>
           <el-button v-else-if="summariesError" type="text" size="mini" @click="loadSummaries">加载失败，重试</el-button>
           <span v-else class="cell-sub">加载中…</span>
@@ -262,11 +258,6 @@ export default {
     moduleLabel(code) {
       return MODULE_LABELS[code] || code
     },
-    moduleTagType(code) {
-      if (code === 'bike') return 'success'
-      if (code === 'car') return 'primary'
-      return 'info'
-    },
     resetFilter() {
       this.listQuery = { page: 1, limit: this.listQuery.limit, name: '', manageName: '', managePhone: '', companyName: '', socialCreditCode: '' }
       this.getLists()
@@ -343,82 +334,5 @@ export default {
     }
   }
 
-  .tenant-filter {
-    padding-bottom: 0;
-
-    .filter-form {
-      ::v-deep .el-form-item {
-        margin-bottom: 12px;
-      }
-
-      ::v-deep .el-form-item__label {
-        color: #606266;
-        font-weight: 400;
-      }
-
-      .filter-actions {
-        margin-left: auto;
-      }
-    }
-  }
-
-  .cell-main {
-    font-size: 14px;
-    color: #1f2d3d;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-
-  .cell-normal {
-    color: #303133;
-  }
-
-  .cell-sub {
-    font-size: 12px;
-    color: #909399;
-    line-height: 1.6;
-  }
-
-  .cap-cell {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-
-    .cap-tag {
-      border-radius: 4px;
-    }
-
-    .cap-extra {
-      font-size: 12px;
-      color: #909399;
-      margin-left: 4px;
-    }
-  }
-
-  .empty-block {
-    padding: 32px 0;
-    color: #909399;
-
-    i {
-      font-size: 32px;
-      color: #c0c4cc;
-    }
-
-    p {
-      margin: 8px 0 16px;
-    }
-  }
-}
-
-.op-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-
-  .el-button {
-    margin-left: 0 !important;
-  }
 }
 </style>

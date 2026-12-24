@@ -9,40 +9,44 @@
       description="按手机号导入或维护用户分组，用于定向发放、扫码领券等活动的精准人群圈选。"
     />
 
-    <div class="filter-container">
-      <el-input v-model="listQuery.groupName" class="filter-item" placeholder="分组名称" clearable style="width: 200px;margin-right: 20px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button v-if="canCreate" class="filter-item" type="primary" icon="el-icon-plus" @click="openDrawer()">新增分组</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="分组名称">
+          <el-input v-model.trim="listQuery.groupName" style="width: 180px" placeholder="请输入分组名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canCreate" type="primary" icon="el-icon-plus" @click="openDrawer()">新增分组</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="groupName" label="分组名称" align="center" min-width="160" />
-        <el-table-column prop="groupDimension" label="分组维度" align="center" width="110">
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="分组信息" min-width="240">
           <template slot-scope="scope">
-            <span>{{ groupDimensionLabel(scope.row.groupDimension) }}</span>
+            <div class="cell-main">{{ scope.row.groupName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>分组维度</em>{{ groupDimensionLabel(scope.row.groupDimension) }}</span>
+              <span class="cell-meta__item"><em>用户数</em>{{ scope.row.userCount || 0 }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="userCount" label="用户数" align="center" width="100" />
-        <el-table-column prop="labelStatus" label="状态" align="center" width="90">
+        <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="scope.row.labelStatus === '1' ? 'info' : 'success'">
+            <span :class="['cell-normal', scope.row.labelStatus === '1' ? 'text-danger' : '']">
               {{ scope.row.labelStatus === '1' ? '停用' : '启用' }}
-            </el-tag>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.createTime | formatDate }}</span></template>
+        <el-table-column prop="createTime" label="创建时间" width="180">
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.createTime | formatDate }}</span></template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="170" fixed="right">
+        <el-table-column label="操作" align="right" width="170" fixed="right">
           <template slot-scope="scope">
-            <div class="marketing-table-actions">
+            <div class="op-actions">
               <el-button v-if="canDetail" type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
               <el-dropdown v-if="hasMoreActions(scope.row)" trigger="click" @command="(cmd) => handleMoreCommand(cmd, scope.row)">
-                <el-button type="primary" size="mini">
-                  更多<i class="el-icon-arrow-down el-icon--right" />
-                </el-button>
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item v-if="canUpdate" command="edit">编辑</el-dropdown-item>
                   <el-dropdown-item v-if="canMoveIn && canMoveMembers(scope.row)" command="moveIn" divided>迁入</el-dropdown-item>
@@ -56,8 +60,13 @@
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无用户分组</p>
+          </div>
+        </template>
       </el-table>
-
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
@@ -184,6 +193,11 @@ export default {
       }).catch(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.groupName = ''
       this.listQuery.page = 1
       this.getList()
     },

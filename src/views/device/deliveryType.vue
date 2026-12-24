@@ -1,6 +1,6 @@
 <template>
   <div class="app-container device-type-page">
-    <div class="filter-container dt-filter">
+    <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item v-if="!lockedRuleId" label="归属系列">
           <el-select
@@ -72,9 +72,9 @@
       <el-table-column label="设备类型" min-width="220">
         <template slot-scope="scope">
           <div class="cell-main">{{ scope.row.deviceTypeName || '-' }}</div>
-          <div class="cell-sub">
-            ID：{{ scope.row.deviceTypeId }}
-            <template v-if="!lockedRuleId"> · {{ $dict.formatDeviceRule(scope.row.ruleId) }}</template>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>ID</em>{{ scope.row.deviceTypeId || '-' }}</span>
+            <span v-if="!lockedRuleId" class="cell-meta__item"><em>归属系列</em>{{ $dict.formatDeviceRule(scope.row.ruleId) }}</span>
           </div>
         </template>
       </el-table-column>
@@ -82,9 +82,9 @@
       <el-table-column label="产品档案" min-width="220">
         <template slot-scope="scope">
           <div class="cell-normal">{{ scope.row.brandName ? $dict.formatDeviceBrand(scope.row.brandName) : '-' }}</div>
-          <div v-if="Number(scope.row.ruleId) === 2 && (scope.row.manufacturerName || scope.row.equipmentModel)" class="cell-sub">
-            {{ scope.row.manufacturerName || '-' }}
-            <template v-if="scope.row.equipmentModel"> · {{ scope.row.equipmentModel }}</template>
+          <div v-if="Number(scope.row.ruleId) === 2 && (scope.row.manufacturerName || scope.row.equipmentModel)" class="cell-meta">
+            <span class="cell-meta__item"><em>厂商</em>{{ scope.row.manufacturerName || '-' }}</span>
+            <span v-if="scope.row.equipmentModel" class="cell-meta__item"><em>型号</em>{{ scope.row.equipmentModel }}</span>
           </div>
         </template>
       </el-table-column>
@@ -104,8 +104,9 @@
 
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.typeStatus === 0" type="info" size="mini">停用</el-tag>
-          <el-tag v-else type="success" size="mini">启用</el-tag>
+          <span :class="['cell-normal', scope.row.typeStatus === 0 ? 'text-danger' : '']">
+            {{ scope.row.typeStatus === 0 ? '停用' : '启用' }}
+          </span>
         </template>
       </el-table-column>
 
@@ -256,7 +257,7 @@ export default {
       const parts = []
       if (Number(row.ruleId) === 2) parts.push(this.formatDeviceForm(row.deviceForm))
       if (row.portCount != null) parts.push(row.portCount + this.portUnit(row))
-      return parts.join(' · ') || '-'
+      return parts.join('，') || '-'
     },
     isSplitCar(row) {
       return !!row && Number(row.ruleId) === 2 && Number(row.deviceForm) === 1
@@ -325,80 +326,11 @@ export default {
 
 <style lang="scss" scoped>
 .device-type-page {
-  .dt-filter {
-    padding-bottom: 0;
-
-    .filter-form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-
-      ::v-deep .el-form-item {
-        margin-right: 16px;
-        margin-bottom: 12px;
-      }
-
-      ::v-deep .el-form-item__label {
-        color: #606266;
-        font-weight: 400;
-      }
-
-      .filter-actions {
-        margin-left: auto;
-        margin-right: 0;
-
-        ::v-deep .el-form-item__content {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          line-height: normal;
-        }
-
-        ::v-deep .filter-add {
-          display: inline-flex;
-          align-items: center;
-        }
-
-        ::v-deep .el-button {
-          margin-left: 0 !important;
-        }
-      }
-    }
-  }
-
-  .cell-main {
-    font-size: 14px;
-    color: #1f2d3d;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-
-  .cell-normal {
-    color: #303133;
-  }
-
-  .cell-sub {
-    font-size: 12px;
-    color: #909399;
-    line-height: 1.6;
-  }
-
   .spec-summary {
     font-size: 13px;
     font-weight: 500;
     color: #303133;
     line-height: 1.6;
-  }
-
-  .op-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-
-    ::v-deep .el-button {
-      margin-left: 0 !important;
-    }
   }
 }
 </style>

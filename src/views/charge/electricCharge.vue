@@ -1,100 +1,81 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.feeName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入方案名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="方案名称">
+          <el-input v-model.trim="listQuery.feeName" style="width: 170px" placeholder="请输入方案名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage @getLists="getLists" />
+        </el-form-item>
+      </el-form>
+    </div>
 
-      <addPage @getLists="getLists" />
-
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-        row-key="id"
-        :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="feeName" label="方案名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="remark" label="收费说明" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="detail" label="方案详情" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="realTimeCharging" label="计费周期" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ $dict.formatChargeBillingCycle(scope.row.realTimeCharging) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="createUser"
-          label="创建用户"
-          align="center"
-          width="150"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          prop="updateUser"
-          label="更新用户"
-          align="center"
-          width="150"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
+    <el-table
+      id="tableBox"
+      :key="tableKey"
+      v-loading="listLoading"
+      :data="list"
+      element-loading-text="加载中..."
+      fit
+      highlight-current-row
+      style="width: 100%;"
+      row-key="id"
+      :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
+    >
+      <el-table-column label="方案名称 / 计费周期" min-width="220">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.feeName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>计费周期</em>{{ $dict.formatChargeBillingCycle(scope.row.realTimeCharging) }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="remark" label="收费说明" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="detail" label="方案详情" min-width="220" show-overflow-tooltip />
+      <el-table-column label="创建 / 更新" width="230">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+            <span class="cell-meta__item"><em>更新人</em>{{ scope.row.updateUser || '-' }}</span>
+            <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="right" width="160" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
             <editPage :row_data="scope.row" @getLists="getLists" />
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':netWorkDot:charge:electricCharge:delete')"
               type="danger"
-              style="margin-left: 10px;"
-              icon="el-icon-delete"
               size="mini"
               @click="del(scope.row.id)"
-            >删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
+            >删除</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无收费方案</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 20, 30, 50]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
     </div>
   </div>
 </template>
@@ -207,6 +188,11 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.feeName = ''
       this.listQuery.page = 1
       this.getLists()
     }

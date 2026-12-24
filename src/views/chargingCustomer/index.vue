@@ -9,7 +9,7 @@
       description="管理充电客户机构及其站点范围、车队、车辆与司机；可选开通客户自助后台账号，只读查看本机构车队、账单与对账数据。"
     />
 
-    <div class="filter-container tenant-filter">
+    <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item label="客户名称">
           <el-input v-model="query.organizationName" placeholder="请输入" clearable style="width: 180px" @keyup.enter.native="search" />
@@ -1023,66 +1023,6 @@ export default {
     }
   }
 
-  .tenant-filter {
-    padding-bottom: 0;
-
-    .filter-form {
-      ::v-deep .el-form-item {
-        margin-bottom: 12px;
-      }
-
-      ::v-deep .el-form-item__label {
-        color: #606266;
-        font-weight: 400;
-      }
-
-      .filter-actions {
-        margin-left: auto;
-      }
-    }
-  }
-
-  .cell-main {
-    font-size: 14px;
-    color: #1f2d3d;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-
-  .cell-normal {
-    color: #303133;
-  }
-
-  .cell-sub {
-    font-size: 12px;
-    color: #909399;
-    line-height: 1.6;
-  }
-
-  .empty-block {
-    padding: 32px 0;
-    color: #909399;
-
-    i {
-      font-size: 32px;
-      color: #c0c4cc;
-    }
-
-    p {
-      margin: 8px 0 16px;
-    }
-  }
-}
-
-.op-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-
-  .el-button {
-    margin-left: 0 !important;
-  }
 }
 
 .station-search {

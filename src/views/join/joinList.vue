@@ -1,78 +1,67 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.phone"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入手机号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="手机号">
+          <el-input v-model.trim="listQuery.phone" style="width: 170px" placeholder="请输入手机号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="运营商户 / 姓名" min-width="210">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.operatorName || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.userName || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="手机号 / 地址" min-width="200">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.phoneNumber || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.city || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="时间" width="180">
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无加盟合作数据</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 100, 500, 1000]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
       />
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="operatorName" label="运营商户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="userName" label="姓名" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="phoneNumber" label="手机号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="city" label="地址" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <!-- <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-
-          </template>
-        </el-table-column> -->
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,100,500, 1000]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
     </div>
   </div>
 </template>
@@ -126,6 +115,14 @@ export default {
   },
   methods: {
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.phone = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },
