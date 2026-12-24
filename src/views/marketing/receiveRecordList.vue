@@ -174,17 +174,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.table-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20px;
-}
-.table-section-header__title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-</style>

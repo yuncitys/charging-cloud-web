@@ -37,7 +37,7 @@
     <div class="filter-container list-filter pi-toolbar">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="reload">
         <el-form-item label="账单状态">
-          <el-select v-model="status" clearable placeholder="全部" class="pi-toolbar__status" style="width: 150px" @change="reload">
+          <el-select v-model="status" clearable placeholder="全部" class="pi-toolbar__status" @change="reload">
             <el-option v-for="s in statusOptions" :key="s.value" :value="s.value" :label="s.label" />
           </el-select>
         </el-form-item>

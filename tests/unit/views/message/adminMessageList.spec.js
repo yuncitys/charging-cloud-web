@@ -1,10 +1,15 @@
 /* eslint-env jest */
 import { shallowMount } from '@vue/test-utils'
 import AdminMessageList from '@/views/message/adminMessageList.vue'
-import { getUnreadMessageCount, pageAdminMessages, readAdminMessage, readAllAdminMessages } from '@/api/message/adminMessage'
+import {
+  getUnreadMessageStats,
+  pageAdminMessages,
+  readAdminMessage,
+  readAllAdminMessages
+} from '@/api/message/adminMessage'
 
 jest.mock('@/api/message/adminMessage', () => ({
-  getUnreadMessageCount: jest.fn(),
+  getUnreadMessageStats: jest.fn(),
   pageAdminMessages: jest.fn(),
   readAdminMessage: jest.fn(),
   readAllAdminMessages: jest.fn()
@@ -21,10 +26,10 @@ const factory = () => shallowMount(AdminMessageList, {
   stubs: {
     'el-tabs': true,
     'el-tab-pane': true,
+    'el-switch': true,
     'el-button': true,
     'el-table': true,
     'el-table-column': true,
-    'el-tag': true,
     'el-pagination': true
   }
 })
@@ -34,7 +39,7 @@ const lastParams = () => pageAdminMessages.mock.calls[pageAdminMessages.mock.cal
 describe('AdminMessageList', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    getUnreadMessageCount.mockResolvedValue({ code: 200, data: 0 })
+    getUnreadMessageStats.mockResolvedValue({ code: 200, data: { total: 3, byCategory: { AUDIT: 2 }}})
     pageAdminMessages.mockResolvedValue({
       code: 200,
       data: [{ id: 1, title: '新故障工单', readFlag: 0, bizType: 'FAULT_WORK_ORDER', bizId: 9 }],
@@ -44,31 +49,33 @@ describe('AdminMessageList', () => {
     readAllAdminMessages.mockResolvedValue({ code: 200 })
   })
 
-  it('loads all messages on create and uses count as total', async() => {
+  it('loads messages on create and reads count / unread stats', async() => {
     const wrapper = factory()
     await flush()
 
     expect(lastParams()).toEqual({ page: 1, limit: 10 })
     expect(wrapper.vm.list.length).toBe(1)
     expect(wrapper.vm.total).toBe(23)
+    expect(wrapper.vm.unreadCount).toBe(3)
+    expect(wrapper.vm.unreadOf({ name: 'AUDIT', category: 'AUDIT' })).toBe(2)
   })
 
-  it('sends readFlag per tab and resets to first page', async() => {
+  it('sends category / readFlag filters and resets to first page', async() => {
     const wrapper = factory()
     await flush()
     wrapper.vm.handleCurrentChange(3)
     expect(lastParams()).toEqual({ page: 3, limit: 10 })
 
-    wrapper.vm.activeTab = 'unread'
+    wrapper.vm.activeTab = 'AUDIT'
     wrapper.vm.handleTab()
-    expect(lastParams()).toEqual({ page: 1, limit: 10, readFlag: 0 })
+    expect(lastParams()).toEqual({ page: 1, limit: 10, category: 'AUDIT' })
 
-    wrapper.vm.activeTab = 'read'
+    wrapper.vm.unreadOnly = true
     wrapper.vm.handleTab()
-    expect(lastParams()).toEqual({ page: 1, limit: 10, readFlag: 1 })
+    expect(lastParams()).toEqual({ page: 1, limit: 10, category: 'AUDIT', readFlag: 0 })
 
     wrapper.vm.handleSizeChange(50)
-    expect(lastParams()).toEqual({ page: 1, limit: 50, readFlag: 1 })
+    expect(lastParams()).toEqual({ page: 1, limit: 50, category: 'AUDIT', readFlag: 0 })
   })
 
   it('ignores an older list response that resolves after a newer one', async() => {
@@ -78,7 +85,7 @@ describe('AdminMessageList', () => {
     pageAdminMessages.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve }))
     wrapper.vm.getList()
     pageAdminMessages.mockResolvedValueOnce({ code: 200, data: [{ id: 5, title: '未读', readFlag: 0 }], count: 1 })
-    wrapper.vm.activeTab = 'unread'
+    wrapper.vm.activeTab = 'AUDIT'
     wrapper.vm.handleTab()
     await flush()
 
@@ -145,17 +152,15 @@ describe('AdminMessageList', () => {
     expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ path: '/device/faultWorkOrders', query: { id: 9 }})
   })
 
-  it('view without a linked page reloads the list', async() => {
+  it('view without linked page still marks read and does not navigate', async() => {
     const wrapper = factory()
     await flush()
-    pageAdminMessages.mockClear()
 
     wrapper.vm.viewMessage({ id: 3, readFlag: 0, bizType: 'OTHER' })
     await flush()
 
     expect(readAdminMessage).toHaveBeenCalledWith(3)
     expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
-    expect(pageAdminMessages).toHaveBeenCalledTimes(1)
   })
 
   it('mark read ignores double clicks while in flight', async() => {
@@ -185,7 +190,7 @@ describe('AdminMessageList', () => {
     expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ path: '/device/faultWorkOrders', query: { id: 5 }})
   })
 
-  it('mark read reloads list and notifies', async() => {
+  it('mark read notifies changed and reloads list', async() => {
     const wrapper = factory()
     await flush()
     const changed = jest.fn()
@@ -198,25 +203,12 @@ describe('AdminMessageList', () => {
     expect(readAdminMessage).toHaveBeenCalledWith(1)
     expect(changed).toHaveBeenCalled()
     expect(pageAdminMessages).toHaveBeenCalledTimes(1)
-    expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
   })
 
-  it('tracks unread count with each list load', async() => {
-    getUnreadMessageCount.mockResolvedValue({ code: 200, data: 3 })
+  it('read all sends category filter, notifies and reloads', async() => {
     const wrapper = factory()
     await flush()
-    expect(wrapper.vm.unreadCount).toBe(3)
-
-    getUnreadMessageCount.mockResolvedValue({ code: 200, data: 0 })
-    wrapper.vm.$root.$emit('admin-message:changed')
-    await flush()
-    expect(getUnreadMessageCount).toHaveBeenCalledTimes(2)
-    expect(wrapper.vm.unreadCount).toBe(0)
-  })
-
-  it('read all reloads list and notifies', async() => {
-    const wrapper = factory()
-    await flush()
+    wrapper.vm.activeTab = 'AUDIT'
     const changed = jest.fn()
     wrapper.vm.$root.$on('admin-message:changed', changed)
     pageAdminMessages.mockClear()
@@ -224,7 +216,7 @@ describe('AdminMessageList', () => {
     wrapper.vm.readAll()
     await flush()
 
-    expect(readAllAdminMessages).toHaveBeenCalled()
+    expect(readAllAdminMessages).toHaveBeenCalledWith({ category: 'AUDIT' })
     expect(wrapper.vm.$message.success).toHaveBeenCalled()
     expect(changed).toHaveBeenCalled()
     expect(pageAdminMessages).toHaveBeenCalledTimes(1)

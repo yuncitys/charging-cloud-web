@@ -9,7 +9,7 @@
     <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
         <el-form-item label="卡券编号">
-          <el-input v-model.trim="listQuery.userCardCouponId" style="width: 160px" placeholder="优惠券编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+          <el-input v-model.trim="listQuery.userCardCouponId" style="width: 160px" placeholder="请输入卡券编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
         </el-form-item>
         <el-form-item label="使用状态">
           <el-select v-model="listQuery.usedStatus" style="width: 130px" placeholder="全部" clearable @change="handleFilter">
@@ -17,10 +17,10 @@
           </el-select>
         </el-form-item>
         <el-form-item label="领取用户">
-          <el-input v-model.trim="listQuery.userAccount" style="width: 140px" placeholder="领取用户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+          <el-input v-model.trim="listQuery.userAccount" style="width: 140px" placeholder="请输入领取用户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
         </el-form-item>
         <el-form-item label="关联活动">
-          <el-input v-model.trim="listQuery.activityName" style="width: 160px" placeholder="关联活动" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+          <el-input v-model.trim="listQuery.activityName" style="width: 160px" placeholder="请输入关联活动" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
         </el-form-item>
         <el-form-item label="发放时间">
           <el-date-picker
