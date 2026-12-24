@@ -9,25 +9,30 @@
       description="开票前要先在这里登记开票账号，并用短信验证码登录一次（部分渠道还需要人脸验证）。登录一次 1 小时内有效，过期需要重新登录。"
     />
 
-    <div class="filter-container">
-      <div class="filter-row">
-        <el-input
-          v-model="query.taxNumber"
-          style="width: 260px;"
-          placeholder="企业税号（必填，与商户开票档案一致）"
-          clearable
-          @keyup.enter.native="handleFilter"
-          @clear="handleFilter"
-        />
-        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:refresh')" icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionResult')"
-          icon="el-icon-camera"
-          @click="handleFace"
-        >人脸验证</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="企业税号">
+          <el-input
+            v-model.trim="query.taxNumber"
+            style="width: 260px"
+            placeholder="企业税号（必填，与商户开票档案一致）"
+            clearable
+            @keyup.enter.native="handleFilter"
+            @clear="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增开票员账号</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:refresh')" icon="el-icon-refresh" @click="handleRefresh">刷新渠道登录</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:queryFaceRecognitionResult')"
+            icon="el-icon-camera"
+            @click="handleFace"
+          >人脸验证</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-alert
@@ -50,45 +55,38 @@
       description="到期后开票会失败，请尽快在该账号上重新登录渠道，或在「授权有效期」里更新到期时间。"
     />
 
-    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
-      <el-table-column type="index" width="55" label="序号" align="center" />
-      <el-table-column prop="taxNumber" label="税号" width="200" show-overflow-tooltip>
+    <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="税号 / 登录账号" min-width="230">
         <template slot="header">
-          税号
+          税号 / 登录账号
           <el-tooltip effect="dark" placement="top" content="销方纳税人识别号，必须与「商户开票档案」里的销方税号一致，否则渠道侧无法登录。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.taxNumber || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.account || '-' }}</div>
+        </template>
       </el-table-column>
-      <el-table-column prop="account" label="登录账号" width="150" show-overflow-tooltip />
-      <el-table-column prop="telephoneNumber" label="手机号" width="140" />
-      <el-table-column prop="name" label="姓名" width="120" />
-      <el-table-column prop="roleType" label="身份" width="140">
+      <el-table-column label="姓名 / 手机号" min-width="170">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.name || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.telephoneNumber || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="身份 / 线路地区" min-width="190">
         <template slot="header">
-          身份
-          <el-tooltip effect="dark" placement="top" content="开票员用于开票，财务负责人/法定代表人用于企业授权；不同渠道要求的身份不同。">
+          身份 / 线路地区
+          <el-tooltip effect="dark" placement="top" content="开票员用于开票，财务负责人/法定代表人用于企业授权；线路标识（1/2/3）按渠道要求填写，地区编码为省份全拼（如 fujian）。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
-        <template slot-scope="scope">{{ roleText(scope.row.roleType) }}</template>
-      </el-table-column>
-      <el-table-column prop="channelFlag" label="线路" width="110">
-        <template slot="header">
-          线路
-          <el-tooltip effect="dark" placement="top" content="渠道侧线路标识（1/2/3），一般按渠道方要求填写，不填用默认线路。">
-            <i class="el-icon-warning-outline hint-icon" />
-          </el-tooltip>
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ roleText(scope.row.roleType) }}</div>
+          <div class="cell-sub">线路 {{ scope.row.channelFlag || '-' }} · 地区 {{ scope.row.regionCode || '-' }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="regionCode" label="地区编码" width="140">
-        <template slot="header">
-          地区编码
-          <el-tooltip effect="dark" placement="top" content="省份全拼（如 fujian），用于渠道侧按地区路由开票服务。">
-            <i class="el-icon-warning-outline hint-icon" />
-          </el-tooltip>
-        </template>
-      </el-table-column>
-      <el-table-column label="授权有效期" width="170" align="center">
+      <el-table-column label="授权有效期" width="180">
         <template slot="header">
           授权有效期
           <el-tooltip effect="dark" placement="top" content="渠道授权的到期时间，到期前 7 天系统会给平台运营发站内信；不填则不做提醒。">
@@ -96,7 +94,7 @@
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <span v-if="!scope.row.authExpireTime" style="color:#909399;">未登记</span>
+          <span v-if="!scope.row.authExpireTime" class="cell-sub">未登记</span>
           <el-tag v-else :type="expireTagType(scope.row.authExpireTime)" size="mini">
             {{ formatDateTime(scope.row.authExpireTime) }}
           </el-tag>
@@ -109,17 +107,25 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="260" align="center" fixed="right">
+      <el-table-column label="操作" width="250" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:update')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button
-            v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:getVerificationCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"
-            size="mini"
-            @click="handleLogin(scope.row)"
-          >短信登录</el-button>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:delete')" type="danger" size="mini" plain @click="handleDelete(scope.row)">删除</el-button>
+          <div class="op-actions">
+            <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:update')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+            <el-button
+              v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:getVerificationCode') && btnAuthen.permsVerifAuthention(':invoiceLoginConfig:validateLogin')"
+              size="mini"
+              @click="handleLogin(scope.row)"
+            >短信登录</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceLoginConfig:delete')" type="danger" size="mini" @click="handleDelete(scope.row)">删除</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无开票员账号</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -283,6 +289,14 @@ export default {
       this.query.page = 1
       this.getList()
     },
+    resetFilter() {
+      this.query.taxNumber = ''
+      this.query.page = 1
+      this.list = []
+      this.total = 0
+      this.channelHint = null
+      this.loginState = null
+    },
     /** 渠道登录状态（当前登录商户是否已用渠道账号登录，1 小时有效） */
     refreshLoginState() {
       isLogin().then(res => {
@@ -422,19 +436,8 @@ export default {
 </script>
 
 <style scoped>
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 .page-alert {
   margin-bottom: 16px;
-}
-
-.filter-row > .el-button + .el-button {
-  margin-left: 0;
 }
 
 .hint-icon {

@@ -1,145 +1,115 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.cardNo"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入卡号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.cardStatus"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择卡状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询
-      </el-button>
-
-      <div style="margin: 15px 0;">
-        <!-- 新增 -->
-        <addPage @getLists="getLists" />
-        <el-button
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          :loading="downloadLoading"
-          icon="el-icon-download"
-          @click="handleDownload1"
-        >模板下载
-        </el-button>
-        <!-- <el-button style="margin-right: 20px ;" type="primary" class="filter-item" @click="showExcel=true"
-          icon="el-icon-upload" v-if="btnAuthen.permsVerifAuthention(':card:cardList:allAdd')">导入Excel
-        </el-button> -->
-        <uploadExcel @getLists="getLists" />
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="卡号">
+          <el-input v-model.trim="listQuery.cardNo" style="width: 170px" placeholder="请输入卡号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="卡状态">
+          <el-select v-model="listQuery.cardStatus" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage @getLists="getLists" />
+          <el-button
+            type="primary"
+            :loading="downloadLoading"
+            icon="el-icon-download"
+            @click="handleDownload1"
+          >模板下载</el-button>
+          <uploadExcel @getLists="getLists" />
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="cardNo" label="卡号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="userName" label="用户名" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="cardCash" label="余额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="realityPayMoney" label="支付金额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="giveMoney" label="赠送金额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="perPayMoney" label="每次刷卡支付金额" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="cardStatus" label="卡状态" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="卡号 / 用户" min-width="190">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.cardStatus == 1 ? 'danger' : 'success'">
+            <div class="cell-main">{{ scope.row.cardNo || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.userName || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="金额信息" min-width="240">
+          <template slot-scope="scope">
+            <div class="cell-normal">余额 {{ displayValue(scope.row.cardCash) }} · 支付 {{ displayValue(scope.row.realityPayMoney) }}</div>
+            <div class="cell-sub">赠送 {{ displayValue(scope.row.giveMoney) }} · 单次 {{ displayValue(scope.row.perPayMoney) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="卡状态" width="110" align="center">
+          <template slot-scope="scope">
+            <el-tag size="mini" :type="scope.row.cardStatus == 1 ? 'danger' : 'success'">
               {{ $dict.formatChargeCardStatus(scope.row.cardStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="创建 / 更新" width="200" prop="createTime" sortable>
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-sub">{{ scope.row.createUser || '-' }} · {{ scope.row.updateUser || '-' }} · 更新 {{ scope.row.updateTime | formatDate }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="操作" width="300" align="right" fixed="right">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="300">
-          <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-              <!-- 编辑 -->
+            <div class="op-actions">
               <editPage :row_data="scope.row" @getLists="getLists" />
-              <!-- 充值 -->
               <addMoney :row_data="scope.row" @getLists="getLists" />
               <el-button
                 v-if="scope.row.cardStatus == 0 && btnAuthen.permsVerifAuthention(':card:cardList:loss')"
                 type="warning"
-                style="margin-left: 10px;"
                 size="mini"
-                @click="onlossCard(scope.row.cardNo,1)"
-              >挂失
-              </el-button>
+                @click="onlossCard(scope.row.cardNo, 1)"
+              >挂失</el-button>
               <el-button
                 v-if="scope.row.cardStatus == 1 && btnAuthen.permsVerifAuthention(':card:cardList:loss')"
                 type="primary"
-                style="margin-left: 10px;"
                 size="mini"
-                @click="onlossCard(scope.row.cardNo,0)"
-              >恢复
-              </el-button>
+                @click="onlossCard(scope.row.cardNo, 0)"
+              >恢复</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':card:cardList:delete')"
                 type="danger"
-                style="margin-left: 10px;"
-                icon="el-icon-delete"
                 size="mini"
                 @click="del(scope.row.id)"
-              >删除
-              </el-button>
+              >删除</el-button>
             </div>
-
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无电卡用户</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -218,6 +188,9 @@ export default {
     this.getLists()
   },
   methods: {
+    displayValue(val) {
+      return val === null || val === undefined || val === '' ? '-' : val
+    },
     // 模板下载
     handleDownload1() {
       import('@/vendor/Export2Excel').then(excel => {
@@ -320,6 +293,15 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.cardNo = ''
+      this.listQuery.cardStatus = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

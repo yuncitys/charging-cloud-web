@@ -1,89 +1,86 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="登录状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="登录状态">
+          <el-select v-model="listQuery.status" placeholder="全部" clearable style="width: 150px" @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="用户 / IP" min-width="190">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.adminName || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.ipaddr || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="登录地点" min-width="160">
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.loginLocation || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="终端环境" min-width="200">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.browser || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.os || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="msg" label="提示消息" min-width="180" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.msg || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100" align="center">
+        <template slot-scope="scope">
+          <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'" size="mini">
+            {{ $dict.formatSysCommonResult(scope.row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="登录时间" width="170">
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.loginTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无登录日志</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 100, 500, 1000]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
       />
-
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="adminName" label="用户账号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="ipaddr" label="登录IP" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="loginLocation" label="登录地点" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="browser" label="浏览器类型" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="os" label="操作系统" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="msg" label="提示消息" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="status" label="登录状态" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'">
-              {{ $dict.formatSysCommonResult(scope.row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="loginTime" label="登录时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.loginTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <!-- <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-
-          </template>
-        </el-table-column> -->
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,100,500, 1000]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
     </div>
   </div>
 </template>
@@ -147,6 +144,14 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.status = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

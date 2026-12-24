@@ -1,12 +1,12 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
-        <el-form-item label="">
-          <el-input v-model="searchForm.serialNumber" placeholder="请输入流水号" clearable />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="流水号">
+          <el-input v-model.trim="searchForm.serialNumber" placeholder="请输入流水号" clearable style="width: 190px" @keyup.enter.native="search" />
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.paymentStatus" placeholder="支付状态" clearable>
+        <el-form-item label="支付状态">
+          <el-select v-model="searchForm.paymentStatus" placeholder="全部" clearable style="width: 140px" @change="search">
             <el-option
               v-for="(item,index) in payStatusList"
               :key="index"
@@ -15,47 +15,60 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.serviceProviderId" clearable placeholder="渠道商" class="filter-item" style="width: 180px" @change="search">
+        <el-form-item label="渠道商">
+          <el-select v-model="searchForm.serviceProviderId" clearable filterable placeholder="全部" style="width: 180px" @change="search">
             <el-option v-for="item in serviceProviderList" :key="item.enCode" :label="item.fullName" :value="item.enCode" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
         </el-form-item>
       </el-form>
 
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column prop="serviceProviderId" label="渠道服务商">
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="流水号 / 支付方式" min-width="220">
           <template slot-scope="scope">
-            <span>{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+            <div class="cell-main">{{ scope.row.serialNumber || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.paymentMethodCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="paymentMethodCode" label="支付方式" />
-        <el-table-column prop="serialNumber" label="流水号" min-width="140px" />
-        <el-table-column prop="paymentAmount" label="支付金额">
-          <template #default="{row}">
-            <span>{{ row.paymentAmount | amount }}元</span>
+        <el-table-column label="渠道服务商 / 第三方流水" min-width="230">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ formatServiceProvider(scope.row.serviceProviderId) }}</div>
+            <div class="cell-sub">{{ scope.row.channelSn || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="paymentStatus" label="支付状态">
-          <template #default="scope">
-            <span>{{ formatPaymentStatus(scope.row.paymentStatus) }}</span>
+        <el-table-column label="金额 / 状态" width="150">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.paymentAmount | amount }} 元</div>
+            <div class="cell-sub">{{ formatPaymentStatus(scope.row.paymentStatus) }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="request" label="请求第三方数据">
-          <template #default="scope">
-            <el-button
-              v-if="scope.row.request || scope.row.response"
-              type="text"
-              @click="showReqAndRes(scope.row.request, scope.row.response, scope.row.serialNumber)"
-            >查看
-            </el-button>
+        <el-table-column label="返回信息" min-width="200">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.returnInfo || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.returnCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="channelSn" label="第三方流水号" show-overflow-tooltip />
-        <el-table-column prop="returnCode" label="支付机构返回代码" />
-        <el-table-column prop="returnInfo" label="支付机构返回信息" />
+        <el-table-column label="请求数据" width="100" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button
+                v-if="scope.row.request || scope.row.response"
+                type="primary"
+                size="mini"
+                @click="showReqAndRes(scope.row.request, scope.row.response, scope.row.serialNumber)"
+              >查看</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无支付日志</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -139,6 +152,13 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.serialNumber = ''
+      this.searchForm.paymentStatus = ''
+      this.searchForm.serviceProviderId = ''
       this.searchForm.page = 1
       this.getLists()
     },

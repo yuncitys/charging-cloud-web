@@ -1,141 +1,108 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.userCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入用户ID"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.phone"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入用户手机号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.payCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入付款编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.userName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入用户昵称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.type"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择交易类型"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select
-        v-model="listQuery.payStatus"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择交易状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in payStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select
-        v-model="listQuery.isProfitSharing"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="是否分账"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in yesNoOptions" :key="'yn'+item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-
-      <div style="margin: 15px 0;">
-        <el-button
-          type="primary"
-          style="margin-right: 20px ;"
-          class="filter-item"
-          icon="el-icon-search"
-          @click="handleFilter"
-        >查询</el-button>
-        <downExcel :query-data="listQuery" />
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="用户ID">
+          <el-input v-model.trim="listQuery.userCode" style="width: 150px" placeholder="请输入用户ID" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="手机号">
+          <el-input v-model.trim="listQuery.phone" style="width: 150px" placeholder="请输入手机号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="付款编号">
+          <el-input v-model.trim="listQuery.payCode" style="width: 170px" placeholder="请输入付款编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="用户昵称">
+          <el-input v-model.trim="listQuery.userName" style="width: 140px" placeholder="请输入用户昵称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="交易类型">
+          <el-select v-model="listQuery.type" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="交易状态">
+          <el-select v-model="listQuery.payStatus" style="width: 130px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in payStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="是否分账">
+          <el-select v-model="listQuery.isProfitSharing" style="width: 110px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in yesNoOptions" :key="'yn'+item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <downExcel :query-data="listQuery" />
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column label="付款编号" prop="payCode" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column label="用户ID" prop="userCode" align="center" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="payMoney" label="付款金额" align="center" min-width="100" show-overflow-tooltip />
-        <el-table-column prop="giftMoney" label="赠送金额" align="center" min-width="100" show-overflow-tooltip sortable />
-        <el-table-column prop="refundMoney" label="退款金额" align="center" min-width="100" show-overflow-tooltip sortable />
-        <el-table-column prop="remainingShareMoney" label="剩余分账金额" align="center" min-width="120" show-overflow-tooltip sortable>
+        <el-table-column label="付款编号 / 用户" min-width="230">
           <template slot-scope="scope">
-            <span>{{ formatMoney(scope.row.remainingShareMoney) }}</span>
+            <div class="cell-main">{{ scope.row.payCode || '-' }}</div>
+            <div class="cell-sub">
+              {{ scope.row.userName || '-' }}
+              <template v-if="scope.row.userCode"> · ID {{ scope.row.userCode }}</template>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="type" label="交易类型" align="center" min-width="100" show-overflow-tooltip>
+        <el-table-column label="金额信息" min-width="220" prop="payMoney" sortable>
           <template slot-scope="scope">
-            <span>{{ formatTradeType(scope.row.type) }}</span>
+            <div class="cell-normal">付款 {{ formatMoney(scope.row.payMoney) }} · 赠送 {{ formatMoney(scope.row.giftMoney) }}</div>
+            <div class="cell-sub">退款 {{ formatMoney(scope.row.refundMoney) }} · 剩余分账 {{ formatMoney(scope.row.remainingShareMoney) }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="payStatus" label="状态" align="center" min-width="100" show-overflow-tooltip>
+        <el-table-column label="交易类型" min-width="120">
           <template slot-scope="scope">
-            <el-tag :type="payStatusTagType(scope.row.payStatus)">{{ formatPayStatus(scope.row.payStatus) }}</el-tag>
+            <span class="cell-normal">{{ formatTradeType(scope.row.type) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="120" fixed="right">
+        <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-button type="primary" size="mini" @click="handleDetail(scope.row)">详情</el-button>
+            <el-tag size="mini" :type="payStatusTagType(scope.row.payStatus)">{{ formatPayStatus(scope.row.payStatus) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="90" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button type="primary" size="mini" @click="handleDetail(scope.row)">详情</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无充值记录</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -263,6 +230,20 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.userCode = ''
+      this.listQuery.phone = ''
+      this.listQuery.payCode = ''
+      this.listQuery.userName = ''
+      this.listQuery.type = ''
+      this.listQuery.payStatus = ''
+      this.listQuery.isProfitSharing = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

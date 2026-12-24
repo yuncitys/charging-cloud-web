@@ -1,95 +1,64 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.organizationName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入机构名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.administratorName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入管理员名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.administratorPhone"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入联系方式"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.companyName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入公司名称名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.socialCreditCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入社会统一信用代码"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-      <!-- 新增互联机构 -->
-      <!-- <organizationDialog @getOrganizeList="getOrganizeList" /> -->
-      <div style="margin: 15px 0;">
-        <el-button v-if="btnAuthen.permsVerifAuthention(':interconnection:organization:add')" type="primary" @click="addOrUpdateHandle()">添加</el-button>
-      </div>
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="name" label="机构名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="companyName" label="公司名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="socialCreditCode" label="社会信用代码" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="orgType" label="机构类型" align="center" :show-overflow-tooltip="isPc">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="机构名称">
+          <el-input v-model.trim="listQuery.organizationName" style="width: 170px" placeholder="请输入机构名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="管理员">
+          <el-input v-model.trim="listQuery.administratorName" style="width: 150px" placeholder="请输入管理员名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="联系方式">
+          <el-input v-model.trim="listQuery.administratorPhone" style="width: 150px" placeholder="请输入联系方式" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="公司名称">
+          <el-input v-model.trim="listQuery.companyName" style="width: 170px" placeholder="请输入公司名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="信用代码">
+          <el-input v-model.trim="listQuery.socialCreditCode" style="width: 190px" placeholder="请输入统一社会信用代码" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':interconnection:organization:add')" type="primary" icon="el-icon-plus" @click="addOrUpdateHandle()">添加</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="机构 / 公司" min-width="220">
           <template slot-scope="scope">
-            {{ $dict.formatOrgType(scope.row.orgType) }}
+            <div class="cell-main">{{ scope.row.name || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.companyName || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="manageName" label="机构管理员" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="contactInfo" label="联系方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="信用代码 / 类型" min-width="210">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.socialCreditCode || '-' }}</div>
+            <div class="cell-sub">{{ $dict.formatOrgType(scope.row.orgType) }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="管理员 / 联系方式" min-width="180">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.manageName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.contactInfo || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="230">
+        <el-table-column label="创建 / 更新" width="220" prop="createTime" sortable>
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-sub">{{ scope.row.createUser || '-' }} · 更新 {{ scope.row.updateUser || '-' }} {{ scope.row.updateTime | formatDate }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="200" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':interconnection:organization:edit')"
                 type="primary"
                 size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
+                @click="addOrUpdateHandle(scope.row, false)"
               >编辑</el-button>
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row,true)">详情</el-button>
+              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row, true)">详情</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':interconnection:organization:delete')"
                 type="danger"
@@ -99,11 +68,17 @@
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无互联客户</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -206,6 +181,15 @@ export default {
       this.getOrganizeList()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getOrganizeList()
+    },
+    resetFilter() {
+      this.listQuery.organizationName = ''
+      this.listQuery.administratorName = ''
+      this.listQuery.administratorPhone = ''
+      this.listQuery.companyName = ''
+      this.listQuery.socialCreditCode = ''
       this.listQuery.page = 1
       this.getOrganizeList()
     },

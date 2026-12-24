@@ -7,84 +7,76 @@
       show-icon
       style="margin-bottom: 12px;"
     />
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.userOpenid"
-        style="width: 280px; margin-right: 16px;"
-        class="filter-item"
-        placeholder="用户标识 openid"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.walletNetMin"
-        style="width: 140px; margin-right: 8px;"
-        class="filter-item"
-        placeholder="钱包净额≥"
-        clearable
-        @keyup.enter.native="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.walletNetMax"
-        style="width: 140px; margin-right: 16px;"
-        class="filter-item"
-        placeholder="钱包净额≤"
-        clearable
-        @keyup.enter.native="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.prepayNetMin"
-        style="width: 140px; margin-right: 8px;"
-        class="filter-item"
-        placeholder="预缴净额≥"
-        clearable
-        @keyup.enter.native="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.prepayNetMax"
-        style="width: 140px; margin-right: 16px;"
-        class="filter-item"
-        placeholder="预缴净额≤"
-        clearable
-        @keyup.enter.native="handleFilter"
-      />
-      <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="用户标识">
+          <el-input v-model.trim="listQuery.userOpenid" style="width: 220px" placeholder="请输入 openid" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="钱包净额">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <el-input v-model.trim="listQuery.walletNetMin" style="width: 110px" placeholder="最小值" clearable @keyup.enter.native="handleFilter" />
+            <span>~</span>
+            <el-input v-model.trim="listQuery.walletNetMax" style="width: 110px" placeholder="最大值" clearable @keyup.enter.native="handleFilter" />
+          </div>
+        </el-form-item>
+        <el-form-item label="预缴净额">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <el-input v-model.trim="listQuery.prepayNetMin" style="width: 110px" placeholder="最小值" clearable @keyup.enter.native="handleFilter" />
+            <span>~</span>
+            <el-input v-model.trim="listQuery.prepayNetMax" style="width: 110px" placeholder="最大值" clearable @keyup.enter.native="handleFilter" />
+          </div>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
-        style="width: 100%; margin-top: 16px;"
-        align="center"
+        style="width: 100%;"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
+        <el-table-column label="用户标识 / 账单起止" min-width="240">
           <template slot-scope="scope">
-            <span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span>
+            <div class="cell-main">{{ scope.row.userOpenid || '-' }}</div>
+            <div class="cell-sub">{{ formatRange(scope.row.billTimeMin, scope.row.billTimeMax) }} · 明细 {{ scope.row.lineCount || 0 }} 条</div>
           </template>
         </el-table-column>
-        <el-table-column label="用户标识" prop="userOpenid" align="center" min-width="220" show-overflow-tooltip />
-        <el-table-column label="钱包支付" prop="walletPayAmount" align="center" min-width="100" />
-        <el-table-column label="钱包退款" prop="walletRefundAmount" align="center" min-width="100" />
-        <el-table-column label="钱包净额" prop="walletNetAmount" align="center" min-width="100" />
-        <el-table-column label="预缴支付" prop="prepayPayAmount" align="center" min-width="100" />
-        <el-table-column label="预缴退款" prop="prepayRefundAmount" align="center" min-width="100" />
-        <el-table-column label="预缴净额" prop="prepayNetAmount" align="center" min-width="100" />
-        <el-table-column label="停车净额" prop="parkingNetAmount" align="center" min-width="100" />
-        <el-table-column label="全部净额" prop="totalNetAmount" align="center" min-width="100" />
-        <el-table-column label="明细条数" prop="lineCount" align="center" width="90" />
-        <el-table-column label="账单起止" align="center" min-width="180" show-overflow-tooltip>
+        <el-table-column label="钱包净额" width="180">
           <template slot-scope="scope">
-            <span>{{ formatRange(scope.row.billTimeMin, scope.row.billTimeMax) }}</span>
+            <div class="cell-normal">{{ displayValue(scope.row.walletNetAmount) }}</div>
+            <div class="cell-sub">支付 {{ displayValue(scope.row.walletPayAmount) }} · 退款 {{ displayValue(scope.row.walletRefundAmount) }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="100" fixed="right">
+        <el-table-column label="预缴净额" width="180">
           <template slot-scope="scope">
-            <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" size="mini" @click="handleDetail(scope.row)">明细</el-button>
+            <div class="cell-normal">{{ displayValue(scope.row.prepayNetAmount) }}</div>
+            <div class="cell-sub">支付 {{ displayValue(scope.row.prepayPayAmount) }} · 退款 {{ displayValue(scope.row.prepayRefundAmount) }}</div>
           </template>
         </el-table-column>
+        <el-table-column label="其他净额" width="170">
+          <template slot-scope="scope">
+            <div class="cell-normal">全部 {{ displayValue(scope.row.totalNetAmount) }}</div>
+            <div class="cell-sub">停车 {{ displayValue(scope.row.parkingNetAmount) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="90" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button v-if="btnAuthen.permsVerifAuthention(':finance:wechatBillReconcile:list')" type="primary" size="mini" @click="handleDetail(scope.row)">明细</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无账单对账数据</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -128,6 +120,9 @@ export default {
     this.getLists()
   },
   methods: {
+    displayValue(val) {
+      return val === null || val === undefined || val === '' ? '-' : val
+    },
     getLists() {
       this.listLoading = true
       const q = { ...this.listQuery }
@@ -143,6 +138,15 @@ export default {
       })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.userOpenid = ''
+      this.listQuery.walletNetMin = ''
+      this.listQuery.walletNetMax = ''
+      this.listQuery.prepayNetMin = ''
+      this.listQuery.prepayNetMax = ''
       this.listQuery.page = 1
       this.getLists()
     },

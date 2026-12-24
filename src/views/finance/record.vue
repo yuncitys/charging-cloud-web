@@ -1,116 +1,104 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
+    <div class="filter-container list-filter">
       <div class="flex total">
         <div class="totalAmount">总收益金额:<span>{{ totalAmount }}</span></div>
         <div class="balanceAmount">余额:<span>{{ balanceAmount }}</span></div>
       </div>
-      <el-input
-        v-model="listQuery.withdrawCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入流水号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择提现状态"
-        clearable
-        @change="handleFilter"
-        @clear="handleFilter()"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" @click="showDialog=true">
-        提现
-      </el-button>
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="流水号">
+          <el-input v-model.trim="listQuery.withdrawCode" style="width: 170px" placeholder="请输入流水号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="提现状态">
+          <el-select v-model="listQuery.status" style="width: 150px" placeholder="全部" clearable @change="handleFilter" @clear="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button type="primary" icon="el-icon-plus" @click="showDialog = true">提现</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column label="运营商户" prop="operatorName" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="商户流水" prop="withdrawCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="打款账号" prop="openId" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="申请用户" prop="withdrawUser" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="申请金额" prop="money" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="付款金额" prop="actualAmount" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="打款用户" prop="payUser" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="打款费率(%)" prop="withdrawRate" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="status" label="状态" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="流水 / 运营商户" min-width="230">
           <template slot-scope="scope">
-            <span>{{ $dict.formatWithdrawCashStatus(scope.row.status) }}</span>
+            <div class="cell-main">{{ scope.row.withdrawCode || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.operatorName || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="payType" label="打款方式" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="打款账号 / 用户" min-width="220">
           <template slot-scope="scope">
-            <span>{{ $dict.formatWithdrawPayType(scope.row.payType) }}</span>
+            <div class="cell-normal">{{ scope.row.openId || '-' }}</div>
+            <div class="cell-sub">申请 {{ scope.row.withdrawUser || '-' }} · 打款 {{ scope.row.payUser || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="payTime" label="打款时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="金额信息" width="170">
           <template slot-scope="scope">
-            <span>{{ scope.row.payTime | formatDate }}</span>
+            <div class="cell-normal">申请 {{ displayValue(scope.row.money) }}</div>
+            <div class="cell-sub">付款 {{ displayValue(scope.row.actualAmount) }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="remarks" label="付款备注" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="failReason" label="驳回原因" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="申请时间" prop="createTime" align="center" :show-overflow-tooltip="isPc" sortable>
+        <el-table-column label="状态 / 打款方式" min-width="170">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-normal">{{ $dict.formatWithdrawCashStatus(scope.row.status) }}</div>
+            <div class="cell-sub">
+              {{ $dict.formatWithdrawPayType(scope.row.payType) }}
+              <template v-if="scope.row.withdrawRate !== null && scope.row.withdrawRate !== undefined && scope.row.withdrawRate !== ''"> · 费率 {{ scope.row.withdrawRate }}%</template>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" prop="updateTime" align="center" :show-overflow-tooltip="isPc" sortable>
+        <el-table-column label="备注 / 驳回原因" min-width="180">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.remarks || '-' }}</div>
+            <div :class="['cell-sub', scope.row.failReason ? 'text-danger' : '']">{{ scope.row.failReason || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
+        <el-table-column label="时间" width="210" prop="createTime" sortable>
           <template slot-scope="scope">
-            <el-button
-              v-if="scope.row.status === 'APPLYING' && btnAuthen.permsVerifAuthention(':finance:record:addMoney')"
-              type="primary"
-              style="margin-left: 10px;"
-              size="mini"
-              @click="openPayWindow(scope.row)"
-            >打款
-            </el-button>
-            <el-button
-              v-if="scope.row.status === 'APPLYING' && btnAuthen.permsVerifAuthention(':finance:record:reject')"
-              type="primary"
-              style="margin-left: 10px;"
-              size="mini"
-              @click="openRejectWindow(scope.row)"
-            >驳回
-            </el-button>
+            <div class="cell-normal">申请 {{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-sub">打款 {{ scope.row.payTime | formatDate }} · 更新 {{ scope.row.updateTime | formatDate }}</div>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="150" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button
+                v-if="scope.row.status === 'APPLYING' && btnAuthen.permsVerifAuthention(':finance:record:addMoney')"
+                type="primary"
+                size="mini"
+                @click="openPayWindow(scope.row)"
+              >打款</el-button>
+              <el-button
+                v-if="scope.row.status === 'APPLYING' && btnAuthen.permsVerifAuthention(':finance:record:reject')"
+                type="primary"
+                size="mini"
+                @click="openRejectWindow(scope.row)"
+              >驳回</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无提现记录</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -325,7 +313,16 @@ export default {
     this.isPc = !this.$common.isMobile()
   },
   methods: {
+    displayValue(val) {
+      return val === null || val === undefined || val === '' ? '-' : val
+    },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.withdrawCode = ''
+      this.listQuery.status = ''
       this.listQuery.page = 1
       this.getLists()
     },

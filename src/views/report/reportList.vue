@@ -1,99 +1,100 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.reservedPhone"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入预留手机号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择故障处理状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd"
-        @change="dateChange"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="预留手机号">
+          <el-input v-model.trim="listQuery.reservedPhone" style="width: 170px" placeholder="请输入预留手机号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="处理状态">
+          <el-select v-model="listQuery.status" style="width: 150px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="故障时间">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            format="yyyy-MM-dd"
+            value-format="yyyy-MM-dd"
+            style="width: 280px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="userName" label="用户名" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="headImg" label="头像" align="center">
-          <template slot-scope="scope">
-            <imgView :img-src="scope.row.headImg" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="reservedPhone" label="预留手机号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="设备号" prop="deviceCode" align="center" sortable :show-overflow-tooltip="isPc" />
-        <el-table-column label="端口号" prop="port" align="center" sortable :show-overflow-tooltip="isPc" />
-        <el-table-column prop="status" label="故障处理状态" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <el-tag :type="scope.row.status == 1 ? 'success' : 'danger'">{{ formatFeedbackStatus(scope.row.status) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="feebackContent" label="反馈内容" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="故障时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-            <el-button v-if="scope.row.status == 0 && btnAuthen.permsVerifAuthention(':report:reportList:confirm')" type="primary" style="margin-left: 10px;" size="mini" @click="update(scope.row.id)">确认处理
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
+    <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="头像" width="70" align="center">
+        <template slot-scope="scope">
+          <imgView :img-src="scope.row.headImg" />
+        </template>
+      </el-table-column>
+      <el-table-column label="用户 / 手机号" min-width="170">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.userName || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.reservedPhone || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="设备 / 端口" min-width="170" prop="deviceCode" sortable>
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.deviceCode || '-' }}</div>
+          <div class="cell-sub">端口 {{ scope.row.port || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="反馈内容" min-width="220" prop="feebackContent" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.feebackContent || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="处理状态" width="130" align="center">
+        <template slot-scope="scope">
+          <el-tag :type="scope.row.status == 1 ? 'success' : 'danger'" size="mini">
+            {{ formatFeedbackStatus(scope.row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="故障时间" width="170" prop="createTime" sortable>
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="120" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button
+              v-if="scope.row.status == 0 && btnAuthen.permsVerifAuthention(':report:reportList:confirm')"
+              type="primary"
+              size="mini"
+              @click="update(scope.row.id)"
+            >确认处理</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无故障申诉</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 20, 30, 50]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
     </div>
   </div>
 </template>
@@ -164,6 +165,15 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.reservedPhone = ''
+      this.listQuery.status = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

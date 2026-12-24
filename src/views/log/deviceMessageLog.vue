@@ -1,6 +1,6 @@
 <template>
   <div class="app-container msg-log-page">
-    <div class="filter-container msg-log-filter">
+    <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item label="设备号">
           <el-input
@@ -383,71 +383,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss" scoped>
-.msg-log-filter {
-  padding-bottom: 0;
-
-  .filter-form {
-    ::v-deep .el-form-item {
-      margin-bottom: 12px;
-    }
-
-    ::v-deep .el-form-item__label {
-      color: #606266;
-      font-weight: 400;
-    }
-
-    .filter-actions {
-      margin-left: auto;
-    }
-  }
-}
-
-.cell-main {
-  font-size: 14px;
-  color: #1f2d3d;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.cell-normal {
-  color: #303133;
-  line-height: 1.5;
-}
-
-.cell-sub {
-  font-size: 12px;
-  color: #909399;
-  line-height: 1.6;
-}
-
-.text-danger {
-  color: #f56c6c !important;
-}
-
-.op-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-
-  .el-button {
-    margin-left: 0 !important;
-  }
-}
-
-.empty-block {
-  padding: 32px 0;
-  color: #909399;
-
-  i {
-    font-size: 32px;
-    color: #c0c4cc;
-  }
-
-  p {
-    margin: 8px 0 0;
-  }
-}
-</style>

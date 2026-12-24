@@ -34,3 +34,80 @@
 .flex {
   display: flex;
 }
+
+// 列表页统一规范（对齐设备报文日志页面）
+.filter-container.list-filter {
+  padding-bottom: 0;
+
+  .filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+
+    .el-form-item {
+      margin-bottom: 12px;
+    }
+
+    .el-form-item__label {
+      color: #606266;
+      font-weight: 400;
+    }
+
+    .filter-actions {
+      margin-left: auto;
+
+      .el-button + .el-button {
+        margin-left: 8px;
+      }
+    }
+  }
+}
+
+.cell-main {
+  font-size: 14px;
+  color: #1f2d3d;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.cell-normal {
+  color: #303133;
+  line-height: 1.5;
+}
+
+.cell-sub {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.6;
+}
+
+.text-danger {
+  color: #f56c6c !important;
+}
+
+.op-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  .el-button {
+    margin-left: 0 !important;
+  }
+}
+
+.empty-block {
+  padding: 32px 0;
+  color: #909399;
+  text-align: center;
+
+  i {
+    font-size: 32px;
+    color: #c0c4cc;
+  }
+
+  p {
+    margin: 8px 0 0;
+  }
+}

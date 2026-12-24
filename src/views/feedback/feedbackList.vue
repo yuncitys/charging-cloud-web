@@ -1,38 +1,40 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.contactPhone"
-        style="width: 200px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="请输入联系方式"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="处理状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd"
-        @change="dateChange"
-      />
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="联系方式">
+          <el-input
+            v-model.trim="listQuery.contactPhone"
+            style="width: 170px"
+            placeholder="请输入联系方式"
+            clearable
+            @keyup.enter.native="handleFilter"
+            @clear="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item label="处理状态">
+          <el-select v-model="listQuery.status" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="提交时间">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            format="yyyy-MM-dd"
+            value-format="yyyy-MM-dd"
+            style="width: 280px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         v-loading="listLoading"
@@ -40,7 +42,7 @@
         fit
         highlight-current-row
         row-key="groupKey"
-        style="width: 100%;margin-top: 20px;"
+        style="width: 100%;"
       >
         <el-table-column type="expand">
           <template slot-scope="scope">
@@ -50,36 +52,48 @@
               <el-table-column prop="description" label="问题描述" align="center" min-width="220" show-overflow-tooltip />
               <el-table-column prop="status" label="状态" align="center" width="90">
                 <template slot-scope="childScope">
-                  <el-tag :type="feedbackStatusTagType(childScope.row.status)">{{ formatFeedbackStatus(childScope.row.status) }}</el-tag>
+                  <el-tag size="mini" :type="feedbackStatusTagType(childScope.row.status)">{{ formatFeedbackStatus(childScope.row.status) }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column prop="handleRemark" label="处理备注" align="center" min-width="160" show-overflow-tooltip />
             </el-table>
           </template>
         </el-table-column>
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="userName" label="用户名" align="center" />
-        <el-table-column prop="contactPhone" label="联系方式" align="center" />
-        <el-table-column prop="typeName" label="反馈类型" align="center" />
-        <!-- <el-table-column prop="issueCount" label="子问题数" align="center" width="100" /> -->
-        <el-table-column prop="descriptionSummary" label="问题摘要" align="center" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" align="center">
+        <el-table-column label="用户 / 联系方式" min-width="170">
           <template slot-scope="scope">
-            <el-tag :type="feedbackStatusTagType(scope.row.status)">{{ formatFeedbackStatus(scope.row.status) }}</el-tag>
+            <div class="cell-main">{{ scope.row.userName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.contactPhone || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="提交时间" align="center">
+        <el-table-column label="反馈类型 / 摘要" min-width="240">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.typeName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.descriptionSummary || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="160">
+        <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-button type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
+            <el-tag size="mini" :type="feedbackStatusTagType(scope.row.status)">{{ formatFeedbackStatus(scope.row.status) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="提交时间" width="170">
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button type="primary" size="mini" @click="openDetail(scope.row)">详情</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-chat-dot-square" />
+            <p>暂无意见反馈</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
@@ -278,6 +292,15 @@ export default {
       }).catch(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.contactPhone = ''
+      this.listQuery.status = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getList()
     },

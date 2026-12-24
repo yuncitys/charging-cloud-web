@@ -1,107 +1,100 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="queryParams.jobName"
-        placeholder="请输入任务名称"
-        clearable
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        @keyup.enter.native="handleQuery"
-      />
-      <el-select v-model="queryParams.jobGroup" placeholder="请选择任务组名" clearable style="margin-right: 20px ;" class="filter-item">
-        <el-option
-          v-for="dict in sys_job_group"
-          :key="dict.value"
-          :label="dict.label"
-          :value="dict.value"
-        />
-      </el-select>
-      <el-select v-model="queryParams.status" placeholder="请选择任务状态" clearable style="margin-right: 20px ;" class="filter-item">
-        <el-option
-          v-for="dict in sys_job_status"
-          :key="dict.value"
-          :label="dict.label"
-          :value="dict.value"
-        />
-      </el-select>
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleQuery">
-        查询
-      </el-button>
-      <el-button icon="el-icon-refresh" type="primary" style="margin-right: 20px ;" class="filter-item" @click="resetQuery">
-        重置
-      </el-button>
-
-      <div style="margin: 15px 0;">
-        <!-- 新增 -->
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':monitor:job:add')"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="handleAdd"
-        >新增</el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':monitor:job:edit')"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          :disabled="single"
-          @click="handleUpdate"
-        >修改</el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':monitor:job:remove')"
-          type="danger"
-          icon="el-icon-delete"
-          class="filter-item"
-          style="margin-right: 20px ;"
-          :disabled="multiple"
-          @click="handleDelete"
-        >删除</el-button>
-        <!-- <el-button
-          type="warning"
-          icon="el-icon-download"
-          class="filter-item"
-          style="margin-right: 20px ;"
-          @click="handleExport"
-          v-if="btnAuthen.permsVerifAuthention(':monitor:job:export')"
-        >导出</el-button> -->
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
-          type="info"
-          icon="el-icon-s-operation"
-          class="filter-item"
-          style="margin-right: 20px ;"
-          @click="handleJobLog"
-        >日志</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="任务名称">
+          <el-input
+            v-model.trim="queryParams.jobName"
+            placeholder="请输入任务名称"
+            clearable
+            style="width: 170px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="任务组名">
+          <el-select v-model="queryParams.jobGroup" placeholder="全部" clearable style="width: 140px">
+            <el-option
+              v-for="dict in sys_job_group"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="queryParams.status" placeholder="全部" clearable style="width: 120px">
+            <el-option
+              v-for="dict in sys_job_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleQuery">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':monitor:job:add')"
+            type="primary"
+            icon="el-icon-plus"
+            @click="handleAdd"
+          >新增</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':monitor:job:edit')"
+            type="primary"
+            :disabled="single"
+            @click="handleUpdate"
+          >修改</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':monitor:job:remove')"
+            type="danger"
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+          >删除</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
+            type="primary"
+            icon="el-icon-s-operation"
+            @click="handleJobLog"
+          >日志</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         v-loading="loading"
         :data="jobList"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="60" align="center" />
-        <el-table-column type="index" width="100" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column label="任务编号" align="center" prop="jobId" />
-        <el-table-column label="任务名称" align="center" prop="jobName" :show-overflow-tooltip="true" />
-        <el-table-column label="任务组名" align="center" prop="jobGroup">
+        <el-table-column type="selection" width="50" align="center" />
+        <el-table-column label="任务 / 分组" min-width="220">
           <template slot-scope="scope">
-            <span v-if="scope.row.jobGroup === 'DEFAULT'">默认</span>
-            <span v-if="scope.row.jobGroup === 'SYSTEM'">系统</span>
+            <div class="cell-main">{{ scope.row.jobName || '-' }}</div>
+            <div class="cell-sub">
+              编号 {{ scope.row.jobId }}
+              <template v-if="scope.row.jobGroup === 'DEFAULT'"> · 默认</template>
+              <template v-else-if="scope.row.jobGroup === 'SYSTEM'"> · 系统</template>
+              <template v-else-if="scope.row.jobGroup"> · {{ scope.row.jobGroup }}</template>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="调用目标字符串" align="center" prop="invokeTarget" :show-overflow-tooltip="true" />
-        <el-table-column label="cron执行表达式" align="center" prop="cronExpression" :show-overflow-tooltip="true" />
-        <el-table-column label="状态" align="center">
+        <el-table-column label="调用目标字符串" min-width="220" prop="invokeTarget" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.invokeTarget || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="cron 表达式" min-width="170" prop="cronExpression" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.cronExpression || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
           <template slot-scope="scope">
             <el-switch
               v-model="scope.row.status"
@@ -111,44 +104,50 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="280" fixed="right">
+        <el-table-column label="操作" width="260" align="right" fixed="right">
           <template slot-scope="scope">
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':monitor:job:edit')"
-              size="mini"
-              type="primary"
-              icon="el-icon-edit"
-              @click="handleUpdate(scope.row)"
-            >修改</el-button>
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':monitor:job:remove')"
-              size="mini"
-              type="primary"
-              icon="el-icon-delete"
-              @click="handleDelete(scope.row)"
-            >删除</el-button>
-            <el-dropdown size="mini" @command="(command) => handleCommand(command, scope.row)">
-              <el-button size="mini" type="primary" icon="el-icon-d-arrow-right" style="margin-left: 10px;">更多</el-button>
-              <el-dropdown-menu slot="dropdown">
-                <el-dropdown-item
-                  v-if="btnAuthen.permsVerifAuthention(':monitor:job:changeStatus')"
-                  command="handleRun"
-                  icon="el-icon-caret-right"
-                >执行一次</el-dropdown-item>
-                <el-dropdown-item
-                  v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
-                  command="handleView"
-                  icon="el-icon-view"
-                >任务详细</el-dropdown-item>
-                <el-dropdown-item
-                  v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
-                  command="handleJobLog"
-                  icon="el-icon-s-operation"
-                >调度日志</el-dropdown-item>
-              </el-dropdown-menu>
-            </el-dropdown>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':monitor:job:edit')"
+                size="mini"
+                type="primary"
+                @click="handleUpdate(scope.row)"
+              >修改</el-button>
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':monitor:job:remove')"
+                size="mini"
+                type="danger"
+                @click="handleDelete(scope.row)"
+              >删除</el-button>
+              <el-dropdown size="mini" @command="(command) => handleCommand(command, scope.row)">
+                <el-button size="mini" type="primary">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':monitor:job:changeStatus')"
+                    command="handleRun"
+                    icon="el-icon-caret-right"
+                  >执行一次</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
+                    command="handleView"
+                    icon="el-icon-view"
+                  >任务详细</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="btnAuthen.permsVerifAuthention(':monitor:job:query')"
+                    command="handleJobLog"
+                    icon="el-icon-s-operation"
+                  >调度日志</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无定时任务</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">

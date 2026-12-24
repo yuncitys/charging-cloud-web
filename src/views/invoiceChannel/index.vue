@@ -9,71 +9,79 @@
       description="这里是平台对接开票服务商的配置（服务地址、平台编码、密钥）。每个渠道配一套凭据，多个商户可以共用同一个渠道；新增入驻商户时不用再配渠道，只要给商户选好渠道、填好税率即可。"
     />
 
-    <div class="filter-container">
-      <div class="filter-row">
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
-        <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" icon="el-icon-refresh" @click="handleReencrypt">批量升级凭据</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增渠道</el-button>
+          <el-button icon="el-icon-key" @click="$router.push('/finance/invoiceLoginConfig')">渠道登录授权</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" icon="el-icon-refresh" @click="handleReencrypt">批量升级凭据</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
-      <el-table-column prop="channelName" label="渠道名称" min-width="160" show-overflow-tooltip />
-      <el-table-column label="渠道类型" width="120" align="center">
-        <template slot-scope="scope">{{ providerText(scope.row.providerType) }}</template>
+    <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="渠道 / 类型" min-width="210">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.channelName || '-' }}</div>
+          <div class="cell-sub">{{ providerText(scope.row.providerType) }} · 平台编码 {{ scope.row.platformCode || '-' }}</div>
+        </template>
       </el-table-column>
-      <el-table-column label="授权模式" width="160" align="center">
+      <el-table-column label="授权模式 / 凭据" min-width="210">
         <template slot="header">
-          授权模式
-          <el-tooltip effect="dark" placement="top" content="凭据直连（票通）：平台账号凭据可直接开票；需企业授权（数电）：需在「渠道登录授权」为每个销方税号完成一次登录/授权。">
+          授权模式 / 凭据
+          <el-tooltip effect="dark" placement="top" content="凭据直连（票通）：平台账号凭据可直接开票；需企业授权（数电）：需在「渠道登录授权」为每个销方税号完成一次登录/授权。凭据为渠道接入密钥，保存后加密入库，列表只展示脱敏串；编辑时留空表示不修改。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
-        <template slot-scope="scope">{{ scope.row.authMode === 2 ? '需企业授权' : '凭据直连' }}</template>
-      </el-table-column>
-      <el-table-column prop="platformCode" label="平台编码" width="140" show-overflow-tooltip />
-      <el-table-column prop="credentialMask" label="凭据" width="160" show-overflow-tooltip>
-        <template slot="header">
-          凭据
-          <el-tooltip effect="dark" placement="top" content="渠道接入密钥，保存后加密入库，列表只展示脱敏串；编辑时留空表示不修改。">
-            <i class="el-icon-warning-outline hint-icon" />
-          </el-tooltip>
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.authMode === 2 ? '需企业授权' : '凭据直连' }}</div>
+          <div class="cell-sub">{{ scope.row.credentialMask || '-' }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="支持纳税人" width="200" align="center">
+      <el-table-column label="支持纳税人" min-width="180">
         <template slot="header">
           支持纳税人
           <el-tooltip effect="dark" placement="top" content="该渠道可服务的纳税人性质；商户档案的纳税人性质必须在范围内，否则建档时会被拒绝。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
-        <template slot-scope="scope">{{ taxpayerText(scope.row.supportTaxpayerTypes) }}</template>
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ taxpayerText(scope.row.supportTaxpayerTypes) }}</span>
+        </template>
       </el-table-column>
       <el-table-column label="默认" width="80" align="center">
         <template slot-scope="scope">
           <el-tag v-if="scope.row.isDefault === 1" type="success" size="mini">默认</el-tag>
+          <span v-else class="cell-sub">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="100" align="center">
+      <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
           <el-tag :type="scope.row.status === 0 ? 'success' : 'info'" size="mini">
             {{ scope.row.status === 0 ? '启用' : '停用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="250" align="center" fixed="right">
+      <el-table-column label="操作" width="240" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:view')" size="mini" @click="handleCheck(scope.row)">自检</el-button>
-          <el-button
-            v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:toggle')"
-            :type="scope.row.status === 0 ? 'danger' : 'success'"
-            size="mini"
-            plain
-            @click="handleToggle(scope.row)"
-          >{{ scope.row.status === 0 ? '停用' : '启用' }}</el-button>
+          <div class="op-actions">
+            <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+            <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:view')" size="mini" @click="handleCheck(scope.row)">自检</el-button>
+            <el-button
+              v-if="btnAuthen.permsVerifAuthention(':invoiceChannel:toggle')"
+              :type="scope.row.status === 0 ? 'danger' : 'success'"
+              size="mini"
+              @click="handleToggle(scope.row)"
+            >{{ scope.row.status === 0 ? '停用' : '启用' }}</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无开票渠道</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -282,19 +290,8 @@ export default {
 </script>
 
 <style scoped>
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 .page-alert {
   margin-bottom: 16px;
-}
-
-.filter-row > .el-button + .el-button {
-  margin-left: 0;
 }
 
 .hint-icon {

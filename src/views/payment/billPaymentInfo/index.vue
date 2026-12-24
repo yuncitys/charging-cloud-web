@@ -1,71 +1,81 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
-        <el-form-item label="">
-          <el-select v-model="searchForm.paymentStatus" placeholder="请选择支付状态" clearable>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="支付状态">
+          <el-select v-model="searchForm.paymentStatus" placeholder="全部" clearable style="width: 150px">
             <el-option v-for="item in payStatus" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-input v-model="searchForm.paymentSn" placeholder="支付流水号" clearable style="width: 280px" />
+        <el-form-item label="支付流水号">
+          <el-input v-model.trim="searchForm.paymentSn" placeholder="请输入支付流水号" clearable style="width: 200px" @keyup.enter.native="search" />
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.serviceProviderId" clearable placeholder="渠道商" class="filter-item" style="width: 180px" @change="search">
+        <el-form-item label="渠道商">
+          <el-select v-model="searchForm.serviceProviderId" clearable filterable placeholder="全部" style="width: 180px" @change="search">
             <el-option v-for="item in serviceProviderList" :key="item.enCode" :label="item.fullName" :value="item.enCode" />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
+        <el-form-item label="时间范围">
           <el-date-picker
             v-model="startTimeAndEndTime"
             type="datetimerange"
+            range-separator="至"
             value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
             :default-time="['00:00:00', '23:59:59']"
-            style="width: 380px;"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
+            style="width: 340px"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
             @change="aeTimer"
           />
         </el-form-item>
-
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
         </el-form-item>
       </el-form>
 
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column type="index" width="100" label="序号" />
-        <el-table-column prop="serviceProviderId" label="渠道服务商">
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="支付流水 / 渠道" min-width="240">
           <template slot-scope="scope">
-            <span>{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+            <div class="cell-main">
+              <router-link :to="{ name: 'rechargeRecord', query: { payCode: scope.row.paymentSn } }" style="color: inherit;">
+                {{ scope.row.paymentSn || '-' }}
+              </router-link>
+            </div>
+            <div class="cell-sub">{{ formatServiceProvider(scope.row.serviceProviderId) }} · {{ scope.row.paymentMethodCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="paymentMethodCode" label="支付方式" />
-        <el-table-column prop="paymentChannelSn" label="支付渠道流水号" width="180px" />
-        <el-table-column prop="paymentSn" label="支付流水号" width="180px">
-          <template #default="scope">
-            <router-link :to="{ name: 'rechargeRecord', query: { payCode: scope.row.paymentSn } }" style="color: blue;">
-              {{ scope.row.paymentSn }}
-            </router-link>
-          </template>
-        </el-table-column>
-        <el-table-column prop="paymentAccount" label="付款账号" show-overflow-tooltip />
-        <el-table-column prop="paymentAmount" label="支付金额" width="100px">
-          <template #default="{row}">
-            <span>{{ row.paymentAmount | amount }} 元</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" />
-        <el-table-column prop="paymentTime" label="支付时间" />
-        <el-table-column prop="paymentStatus" label="支付状态" width="100px">
+        <el-table-column label="渠道流水 / 付款账号" min-width="230">
           <template slot-scope="scope">
-            <span>{{ formatPaymentStatus(scope.row.paymentStatus) }}</span>
+            <div class="cell-normal">{{ scope.row.paymentChannelSn || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.paymentAccount || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column v-if="searchForm.paymentstatus == 13" label="支付机构" header-align="center">
-          <el-table-column prop="returnInfo" label="返回信息" />
-          <el-table-column prop="returnCode" label="返回代码" />
+        <el-table-column label="金额 / 状态" width="150">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.paymentAmount | amount }} 元</div>
+            <div class="cell-sub">{{ formatPaymentStatus(scope.row.paymentStatus) }}</div>
+          </template>
         </el-table-column>
+        <el-table-column label="时间" width="190">
+          <template slot-scope="scope">
+            <div class="cell-normal">创建 {{ scope.row.createTime || '-' }}</div>
+            <div class="cell-sub">支付 {{ scope.row.paymentTime || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="searchForm.paymentstatus == 13" label="支付机构返回">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.returnInfo || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.returnCode || '-' }}</div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无支付流水</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
@@ -147,6 +157,16 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.paymentStatus = 11
+      this.searchForm.paymentSn = ''
+      this.searchForm.serviceProviderId = ''
+      this.searchForm.createTimeStart = ''
+      this.searchForm.createTimeEnd = ''
+      this.startTimeAndEndTime = []
       this.searchForm.page = 1
       this.getLists()
     },
