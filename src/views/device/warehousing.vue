@@ -75,147 +75,103 @@
         @selection-change="selectionChange"
       >
         <el-table-column type="selection" align="center" />
-        <el-table-column class-name="cell-normal" prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            {{ $dict.formatDeviceRule(scope.row.ruleId) }}
-          </template>
-        </el-table-column>
         <el-table-column
-          v-if="formThead.deviceCode"
-          class-name="cell-main"
-          label="设备号"
-          prop="deviceCode"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceTypeName"
-          class-name="cell-normal"
-          prop="deviceTypeName"
-          label="设备类型"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceStatus"
-          prop="deviceStatus"
-          label="设备状态"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.ruleId || formThead.deviceCode || formThead.deviceName || formThead.deviceTypeName"
+          label="设备信息"
+          min-width="250"
         >
           <template slot-scope="scope">
-            <span :class="['cell-normal', Number(scope.row.deviceStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</span>
+            <div v-if="formThead.deviceCode" class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
+            <div class="cell-meta">
+              <span v-if="formThead.deviceName" class="cell-meta__item"><em>名称</em>{{ scope.row.deviceName || '-' }}</span>
+              <span v-if="formThead.ruleId" class="cell-meta__item"><em>产品</em>{{ $dict.formatDeviceRule(scope.row.ruleId) }}</span>
+              <span v-if="formThead.deviceTypeName" class="cell-meta__item"><em>类型</em>{{ scope.row.deviceTypeName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.deviceSignal"
-          class-name="cell-sub"
-          prop="deviceSignal"
-          label="设备信号"
+          v-if="formThead.deviceStatus || formThead.activateStatus || formThead.deviceChargePattern"
+          label="状态"
+          width="160"
           align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceVersion"
-          class-name="cell-sub"
-          prop="deviceVersion"
-          label="设备版本"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceImei"
-          class-name="cell-sub"
-          prop="deviceImei"
-          label="imei号"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceSim"
-          class-name="cell-sub"
-          prop="deviceSim"
-          label="sim号"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceChargePattern"
-          class-name="cell-normal"
-          prop="deviceChargePattern"
-          label="是否免费"
-          align="center"
-          :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <span>{{ $dict.formatDeviceIsFree(scope.row.deviceChargePattern) }}</span>
+            <div
+              v-if="formThead.deviceStatus"
+              :class="['cell-main', Number(scope.row.deviceStatus) !== 1 ? 'text-danger' : '']"
+            >{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</div>
+            <div class="cell-meta">
+              <span v-if="formThead.activateStatus" class="cell-meta__item">
+                <em>激活</em>
+                <span :class="Number(scope.row.activateStatus) !== 1 ? 'text-danger' : ''">
+                  {{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}
+                </span>
+              </span>
+              <span v-if="formThead.deviceChargePattern" class="cell-meta__item">
+                <em>免费</em>{{ $dict.formatDeviceIsFree(scope.row.deviceChargePattern) }}
+              </span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.priceType"
-          class-name="cell-normal"
-          prop="priceType"
-          label="计费类型"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.deviceSignal || formThead.deviceVersion || formThead.deviceImei || formThead.deviceSim"
+          label="通信 / 版本"
+          min-width="230"
         >
           <template slot-scope="scope">
-            <span>{{ $dict.formatPriceType(scope.row.priceType) }}</span>
+            <div class="cell-meta">
+              <span v-if="formThead.deviceSignal" class="cell-meta__item"><em>信号</em>{{ scope.row.deviceSignal || '-' }}</span>
+              <span v-if="formThead.deviceVersion" class="cell-meta__item"><em>版本</em>{{ scope.row.deviceVersion || '-' }}</span>
+              <span v-if="formThead.deviceImei" class="cell-meta__item"><em>IMEI</em>{{ scope.row.deviceImei || '-' }}</span>
+              <span v-if="formThead.deviceSim" class="cell-meta__item"><em>SIM</em>{{ scope.row.deviceSim || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.feeName"
-          class-name="cell-normal"
-          prop="feeName"
-          label="计费标准"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
+          v-if="formThead.networkName || formThead.networkAddress"
+          label="站点 / 地址"
+          min-width="220"
+        >
+          <template slot-scope="scope">
+            <div v-if="formThead.networkName" class="cell-normal">{{ scope.row.networkName || '-' }}</div>
+            <div v-if="formThead.networkAddress" class="cell-meta">
+              <span class="cell-meta__item"><em>地址</em>{{ scope.row.networkAddress || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column v-if="formThead.adminId" prop="adminId" label="代理商" align="center" width="120">
           <template slot-scope="scope">
             <div v-if="scope.row.adminId">
               <deviceAdmin :row_data="scope.row" />
             </div>
-            <div v-else>
-              未分配代理商
+            <div v-else>未分配代理商</div>
+          </template>
+        </el-table-column>
+        <el-table-column
+          v-if="formThead.priceType || formThead.feeName"
+          label="计费配置"
+          min-width="190"
+        >
+          <template slot-scope="scope">
+            <div class="cell-meta">
+              <span v-if="formThead.priceType" class="cell-meta__item"><em>计费类型</em>{{ $dict.formatPriceType(scope.row.priceType) }}</span>
+              <span v-if="formThead.feeName" class="cell-meta__item"><em>计费标准</em>{{ scope.row.feeName || '-' }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.activateStatus"
-          prop="activateStatus"
-          label="激活状态"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.activateTime || formThead.createTime"
+          label="时间"
+          min-width="210"
         >
           <template slot-scope="scope">
-            <span :class="['cell-normal', Number(scope.row.activateStatus) === 1 ? '' : 'text-danger']">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</span>
+            <div class="cell-meta">
+              <span v-if="formThead.activateTime" class="cell-meta__item"><em>激活</em>{{ scope.row.activateTime | formatDate }}</span>
+              <span v-if="formThead.createTime" class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column
-          v-if="formThead.activateTime"
-          class-name="cell-sub"
-          prop="activateTime"
-          label="激活时间"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.activateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="formThead.createTime"
-          class-name="cell-sub"
-          prop="createTime"
-          label="创建时间"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
+
         <el-table-column label="操作" align="center" width="280">
           <template slot-scope="scope">
             <device-table-actions :show-more="hasDeviceMoreActions()">

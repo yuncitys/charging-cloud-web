@@ -35,35 +35,35 @@
       fit
       highlight-current-row
       style="width: 100%;"
-      align="center"
     >
-      <el-table-column class-name="cell-main" prop="qrCode" label="二维码编号" align="center" :show-overflow-tooltip="isPc">
-        <template slot-scope="scope"><span class="cell-main">{{ scope.row.qrCode || '-' }}</span></template>
-      </el-table-column>
-      <el-table-column class-name="cell-normal" prop="status" label="是否绑定" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column label="二维码 / 设备" min-width="250">
         <template slot-scope="scope">
-          <span :class="['cell-normal', Number(scope.row.status) === 1 ? '' : 'text-danger']">{{ $dict.formatBindStatus(scope.row.status) }}</span>
+          <div class="cell-main">{{ scope.row.qrCode || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>设备编号</em>{{ scope.row.deviceCode || '-' }}</span>
+            <span v-if="Number(scope.row.status) === 1" class="cell-meta__item">
+              <em>绑定类型</em>{{ Number(scope.row.port) === 0 ? '主机二维码' : scope.row.port + '号插座' }}
+            </span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column class-name="cell-normal" prop="deviceCode" label="设备编号" align="center" :show-overflow-tooltip="isPc">
-        <template slot-scope="scope"><span class="cell-normal">{{ scope.row.deviceCode || '-' }}</span></template>
-      </el-table-column>
-      <el-table-column class-name="cell-sub" prop="port" label="绑定类型" align="center" :show-overflow-tooltip="isPc">
+      <el-table-column label="绑定信息" min-width="210">
         <template slot-scope="scope">
-          <span v-if="Number(scope.row.port) === 0 && Number(scope.row.status) === 1">主机二维码</span>
-          <span v-if="Number(scope.row.port) !== 0 && Number(scope.row.status) === 1">{{ scope.row.port }}号插座</span>
+          <div :class="['cell-main', Number(scope.row.status) === 1 ? '' : 'text-danger']">
+            {{ $dict.formatBindStatus(scope.row.status) }}
+          </div>
+          <div class="cell-meta">
+            <span v-if="scope.row.bandingUser" class="cell-meta__item"><em>绑定用户</em>{{ scope.row.bandingUser }}</span>
+            <span v-if="scope.row.unbandingUser" class="cell-meta__item"><em>解绑用户</em>{{ scope.row.unbandingUser }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column class-name="cell-sub" prop="bandingUser" label="绑定用户" align="center" :show-overflow-tooltip="isPc" />
-      <el-table-column class-name="cell-sub" prop="unbandingUser" label="解绑用户" align="center" :show-overflow-tooltip="isPc" />
-      <el-table-column class-name="cell-sub" prop="createTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
+      <el-table-column label="时间" width="230" prop="createTime" sortable>
         <template slot-scope="scope">
-          <span>{{ scope.row.createTime | formatDate }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column class-name="cell-sub" prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
-        <template slot-scope="scope">
-          <span>{{ scope.row.updateTime | formatDate }}</span>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
+            <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="操作" align="right" width="170" fixed="right">
