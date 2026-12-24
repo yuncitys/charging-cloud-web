@@ -8,8 +8,8 @@
       title="子表为选配：只录关口总表时，抄见电量 = 总表电量，不做扣减。站内有便利店/照明/其他商户用电，请另录一条「子表」，否则损耗率会偏高。"
       style="margin-bottom: 12px"
     />
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="账期">
           <el-date-picker
             v-model="searchForm.periodKey"
@@ -38,8 +38,9 @@
             <el-option :value="2" label="已作废" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:page')" type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:page')" icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:save')" type="primary" icon="el-icon-plus" @click="onAdd">录入抄表</el-button>
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:meter:import')" type="primary" icon="el-icon-upload2" @click="onOpenImport">导入 Excel</el-button>
           <el-button
@@ -78,9 +79,6 @@
       </div>
 
       <el-table :key="tableKey" v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }}</span></template>
-        </el-table-column>
         <el-table-column prop="periodKey" label="账期" align="center" width="90" />
         <el-table-column prop="stationName" label="站点" align="center" min-width="150" show-overflow-tooltip />
         <el-table-column prop="meterNo" label="电表编号" align="center" min-width="120" show-overflow-tooltip />
@@ -92,9 +90,7 @@
             </el-tooltip>
           </template>
           <template slot-scope="scope">
-            <el-tag :type="scope.row.meterRole === 2 ? 'warning' : ''">
-              {{ scope.row.meterRole === 2 ? '子表' : '关口总表' }}
-            </el-tag>
+            <span class="cell-normal">{{ scope.row.meterRole === 2 ? '子表' : '关口总表' }}</span>
           </template>
         </el-table-column>
         <el-table-column align="center" width="90">
@@ -125,7 +121,7 @@
         </el-table-column>
         <el-table-column label="状态" align="center" width="100">
           <template slot-scope="scope">
-            <el-tag :type="statusTag(scope.row.status)">{{ scope.row.statusText || statusText(scope.row.status) }}</el-tag>
+            <span class="cell-normal">{{ scope.row.statusText || statusText(scope.row.status) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" align="center" width="190" fixed="right">
@@ -386,6 +382,14 @@ export default {
       this.searchForm.page = 1
       this.getLists()
       this.loadAggregate()
+    },
+    resetFilter() {
+      this.searchForm.periodKey = currentMonth()
+      this.searchForm.stationId = null
+      this.searchForm.meterRole = null
+      this.searchForm.status = null
+      this.searchForm.page = 1
+      this.search()
     },
     loadAggregate() {
       if (!this.searchForm.stationId || !this.searchForm.periodKey) {

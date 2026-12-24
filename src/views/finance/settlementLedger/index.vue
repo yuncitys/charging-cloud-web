@@ -58,8 +58,8 @@
       </el-table>
     </div>
 
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" @submit.native.prevent="search">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="账期类型">
           <el-select v-model="searchForm.periodType" clearable placeholder="全部" style="width: 150px">
             <el-option v-for="item in periodTypeOptions" :key="item.value" :value="item.value" :label="item.label" />
@@ -101,13 +101,18 @@
             @change="onDateRange"
           />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="filter-actions">
           <el-button
             v-if="btnAuthen.permsVerifAuthention(':web:settlementLedger:page')"
             type="primary"
             icon="el-icon-search"
             @click="search"
           >查询</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':web:settlementLedger:page')"
+            icon="el-icon-refresh-left"
+            @click="resetLedgerFilter"
+          >重置</el-button>
         </el-form-item>
       </el-form>
 
@@ -121,7 +126,6 @@
         style="width: 100%;"
         align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center" :index="indexMethod" />
         <el-table-column label="商户" min-width="140" align="center" show-overflow-tooltip>
           <template slot-scope="scope">
             <span>{{ scope.row.merchantName || '—' }}</span>
@@ -136,9 +140,9 @@
         </el-table-column>
         <el-table-column label="分账方式" width="180" align="center">
           <template slot-scope="scope">
-            <el-tag :type="payoutModeTagType(scope.row.payoutMode)" size="small">
+            <span :class="['cell-normal', payoutModeTagType(scope.row.payoutMode) === 'danger' ? 'text-danger' : '']">
               {{ payoutModeLabel(scope.row.payoutMode) }}
-            </el-tag>
+            </span>
             <div v-if="scope.row.payoutMode === 2" class="fund-source-tip">
               {{ fundSourceLabel(scope.row.fundSource) }}
             </div>
@@ -151,11 +155,10 @@
         </el-table-column>
         <el-table-column label="状态" width="140" align="center">
           <template slot-scope="scope">
-            <el-tag
+            <span
               v-if="scope.row.status !== null && scope.row.status !== undefined && scope.row.status !== ''"
-              :type="statusTagType(scope.row.status)"
-              size="small"
-            >{{ statusLabel(scope.row.status) }}</el-tag>
+              :class="['cell-normal', statusTagType(scope.row.status) === 'danger' ? 'text-danger' : '']"
+            >{{ statusLabel(scope.row.status) }}</span>
             <span v-else>—</span>
           </template>
         </el-table-column>
@@ -371,8 +374,7 @@
                 >
                   <el-table-column label="收款方" min-width="190" header-align="center" show-overflow-tooltip>
                     <template slot-scope="itemScope">
-                      <el-tag v-if="itemScope.row.isPlatformMerchant" type="warning" size="mini">平台</el-tag>
-                      <el-tag v-else type="success" size="mini">商户</el-tag>
+                      <span class="cell-sub">{{ itemScope.row.isPlatformMerchant ? '平台' : '商户' }}</span>
                       <span style="margin-left: 6px">{{ splitMerchantLabel(itemScope.row) }}</span>
                     </template>
                   </el-table-column>
@@ -461,7 +463,7 @@
           </el-table-column>
           <el-table-column label="预分账概览" min-width="220" align="center">
             <template slot-scope="scope">
-              <el-tag size="mini" type="info">明细 {{ splitItemCount(scope.row) }} 条</el-tag>
+              <span class="cell-sub">明细 {{ splitItemCount(scope.row) }} 条</span>
               <span style="margin-left: 6px">合计 {{ money(splitItemTotal(scope.row)) }}</span>
               <span v-if="splitChannelFeeTotal(scope.row) > 0" style="margin-left: 6px; color: #e6a23c">
                 通道费 {{ money(splitChannelFeeTotal(scope.row)) }}
@@ -550,7 +552,7 @@
         <el-table-column prop="orderCode" label="订单号" min-width="160" show-overflow-tooltip />
         <el-table-column label="结果" width="96" align="center">
           <template slot-scope="scope">
-            <el-tag v-if="scope.row.itemStatus" :type="payoutItemStatusTagType(scope.row.itemStatus)" size="mini">{{ payoutItemStatusLabel(scope.row.itemStatus) }}</el-tag>
+            <span v-if="scope.row.itemStatus" class="cell-normal">{{ payoutItemStatusLabel(scope.row.itemStatus) }}</span>
             <span v-else>—</span>
           </template>
         </el-table-column>
@@ -1045,6 +1047,19 @@ export default {
       this.$dict.getSelector('settlement_payout_trigger_type')
     },
     search() {
+      this.searchForm.page = 1
+      this.getList()
+    },
+    resetLedgerFilter() {
+      this.searchForm.merchantId = ''
+      this.searchForm.periodType = ''
+      this.searchForm.settlementMode = ''
+      this.searchForm.payoutMode = ''
+      this.searchForm.status = ''
+      this.searchForm.periodKey = ''
+      this.searchForm.startDateFrom = ''
+      this.searchForm.startDateTo = ''
+      this.dateRange = []
       this.searchForm.page = 1
       this.getList()
     },

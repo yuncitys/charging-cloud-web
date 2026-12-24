@@ -20,33 +20,32 @@
       <el-button v-if="canAudit" type="warning" size="mini" @click="showPending">去处理</el-button>
     </div>
 
-    <div class="filter-container">
-      <div class="filter-row">
-        <el-input
-          v-model="listQuery.keyword"
-          style="width: 240px;"
-          placeholder="商户名称 / 销方抬头 / 税号"
-          clearable
-          @keyup.enter.native="handleFilter"
-          @clear="handleFilter"
-        />
-        <el-select v-model="listQuery.status" style="width: 150px;" clearable placeholder="档案状态" @change="handleFilter">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
-        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
-        <el-button v-if="canSubmit" :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
-          批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
-        </el-button>
-        <el-button v-if="canView" icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
-        <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="关键词">
+          <el-input v-model.trim="listQuery.keyword" style="width: 220px" placeholder="商户名称 / 销方抬头 / 税号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="档案状态">
+          <el-select v-model="listQuery.status" style="width: 150px" clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
+          <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
+          <el-button v-if="canSubmit" :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
+            批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
+          </el-button>
+          <el-button v-if="canView" icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
+          <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" align="center" />
-      <el-table-column type="index" width="55" label="序号" align="center" />
       <el-table-column prop="merchantName" label="商户名称" min-width="160" show-overflow-tooltip />
       <el-table-column prop="sellerName" label="销方抬头" min-width="180" show-overflow-tooltip />
       <el-table-column prop="sellerTaxNo" label="纳税人识别号" width="200" show-overflow-tooltip />
@@ -79,7 +78,7 @@
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <el-tag :type="statusTagType(scope.row.status)" size="mini">{{ statusText(scope.row.status) }}</el-tag>
+          <span class="cell-normal">{{ statusText(scope.row.status) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="更新时间" width="170" align="center">
@@ -98,6 +97,12 @@
           <el-button size="mini" icon="el-icon-key" @click="toLoginConfig(scope.row)">渠道登录</el-button>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无商户开票档案</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -186,6 +191,12 @@ export default {
       }).finally(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.keyword = ''
+      this.listQuery.status = undefined
       this.listQuery.page = 1
       this.getList()
     },

@@ -1,8 +1,8 @@
 <template>
   <div class="app-container">
     <loss-guide :steps="guideSteps" />
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="站点">
           <el-select v-model="searchForm.stationId" clearable filterable placeholder="全部" style="width: 220px">
             <el-option v-for="s in stationList" :key="s.id" :label="s.networkName" :value="s.id" />
@@ -18,12 +18,13 @@
             <el-option v-for="o in lossModeOptions" :key="'lm' + o.value" :label="o.label" :value="o.value" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+        <el-form-item label="筛选">
+          <el-checkbox v-model="searchForm.onlyCurrent" @change="search">只看当前生效版本</el-checkbox>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:page')" type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:page')" icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
           <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:config:save')" type="primary" icon="el-icon-plus" @click="onAdd">新增电损配置</el-button>
-          <el-checkbox v-model="searchForm.onlyCurrent" style="margin-left: 12px" @change="search">
-            只看当前生效版本
-          </el-checkbox>
         </el-form-item>
       </el-form>
 
@@ -36,14 +37,11 @@
       />
 
       <el-table :key="tableKey" v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }}</span></template>
-        </el-table-column>
         <el-table-column prop="stationName" label="站点" align="center" min-width="180" show-overflow-tooltip />
         <el-table-column prop="merchantName" label="归属商户" align="center" min-width="130" show-overflow-tooltip />
         <el-table-column label="计算方式" align="center" width="120">
           <template slot-scope="scope">
-            <el-tag :type="lossModeTag(scope.row.lossMode)">{{ lossModeText(scope.row.lossMode) }}</el-tag>
+            <span class="cell-normal">{{ lossModeText(scope.row.lossMode) }}</span>
           </template>
         </el-table-column>
         <el-table-column align="center" width="200">
@@ -388,6 +386,14 @@ export default {
       }).catch(() => { this.stationList = [] })
     },
     search() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.stationId = null
+      this.searchForm.merchantId = null
+      this.searchForm.lossMode = null
+      this.searchForm.onlyCurrent = true
       this.searchForm.page = 1
       this.getLists()
     },

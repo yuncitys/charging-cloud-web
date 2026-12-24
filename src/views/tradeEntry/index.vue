@@ -1,42 +1,58 @@
 <template>
   <div class="app-container trade-entry-page">
-    <div class="filter-container">
-      <el-input v-model="listQuery.merName" placeholder="商户名称" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.busTradeMerNo" placeholder="业务方商户编号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.merchantNo" placeholder="渠道商户号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.serviceProviderId" placeholder="渠道代码" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.managerMobile" placeholder="管理员手机号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.merCertNo" placeholder="证件号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-select v-model="listQuery.status" placeholder="入驻状态" clearable class="filter-item" style="width: 130px">
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select v-model="listQuery.auditStatus" placeholder="审核状态" clearable class="filter-item" style="width: 130px">
-        <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-date-picker
-        v-model="dateRange"
-        type="daterange"
-        range-separator="至"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        value-format="yyyy-MM-dd"
-        class="filter-item"
-        style="width: 260px;"
-        @change="handleDateChange"
-      />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">
-        搜索
-      </el-button>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
-        class="filter-item"
-        style="margin-left: 10px;"
-        type="primary"
-        icon="el-icon-edit"
-        @click="handleCreate"
-      >
-        新增进件
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="商户名称">
+          <el-input v-model.trim="listQuery.merName" placeholder="请输入商户名称" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="业务方商户编号">
+          <el-input v-model.trim="listQuery.busTradeMerNo" placeholder="请输入业务方商户编号" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="渠道商户号">
+          <el-input v-model.trim="listQuery.merchantNo" placeholder="请输入渠道商户号" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="渠道代码">
+          <el-input v-model.trim="listQuery.serviceProviderId" placeholder="请输入渠道代码" style="width: 140px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="管理员手机号">
+          <el-input v-model.trim="listQuery.managerMobile" placeholder="请输入管理员手机号" style="width: 140px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="证件号">
+          <el-input v-model.trim="listQuery.merCertNo" placeholder="请输入证件号" style="width: 160px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="入驻状态">
+          <el-select v-model="listQuery.status" placeholder="全部" clearable style="width: 130px">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="审核状态">
+          <el-select v-model="listQuery.auditStatus" placeholder="全部" clearable style="width: 130px">
+            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="申请时间">
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="yyyy-MM-dd"
+            style="width: 260px"
+            @change="handleDateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+            type="primary"
+            icon="el-icon-edit"
+            @click="handleCreate"
+          >新增进件</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-table
@@ -67,7 +83,7 @@
       </el-table-column>
       <el-table-column label="商户类型" width="110" align="center">
         <template slot-scope="{row}">
-          <el-tag>{{ row.merType | typeFilter }}</el-tag>
+          <span class="cell-normal">{{ row.merType | typeFilter }}</span>
         </template>
       </el-table-column>
       <!-- <el-table-column label="渠道服务商" width="120" align="center">
@@ -88,12 +104,12 @@
       <!-- 最长文案如「待签署协议」；100px 会被 cell 省略号裁成末尾小点 -->
       <el-table-column label="入驻状态" width="130" align="center">
         <template slot-scope="{row}">
-          <el-tag :type="row.status | statusTypeFilter">{{ row.status | statusFilter }}</el-tag>
+          <span class="cell-normal">{{ row.status | statusFilter }}</span>
         </template>
       </el-table-column>
       <el-table-column label="审核状态" width="120" align="center">
         <template slot-scope="{row}">
-          <el-tag :type="row.auditStatus | auditStatusTypeFilter">{{ row.auditStatus | auditStatusFilter }}</el-tag>
+          <span class="cell-normal">{{ row.auditStatus | auditStatusFilter }}</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" align="center" width="310" fixed="right" class-name="table-action-cell">
@@ -298,6 +314,21 @@ export default {
     },
     handleFilter() {
       this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.merName = undefined
+      this.listQuery.busTradeMerNo = undefined
+      this.listQuery.merchantNo = undefined
+      this.listQuery.serviceProviderId = undefined
+      this.listQuery.managerMobile = undefined
+      this.listQuery.merCertNo = undefined
+      this.listQuery.status = undefined
+      this.listQuery.auditStatus = undefined
+      this.listQuery.createTimeStart = undefined
+      this.listQuery.createTimeEnd = undefined
+      this.listQuery.page = 1
+      this.dateRange = []
       this.getList()
     },
     handleCreate() {
@@ -506,16 +537,6 @@ export default {
 </script>
 
 <style scoped>
-.filter-container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.filter-item {
-  margin: 0 12px 12px 0 !important;
-}
-
 .trade-entry-submit-mask {
   position: fixed;
   inset: 0;
