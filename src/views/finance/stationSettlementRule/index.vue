@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <div class="filter-container list-filter">
-      <el-form ref="form" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
+      <el-form ref="form" size="small" :model="searchForm" class="filter-form" @submit.native.prevent>
         <el-form-item label="电站名称">
           <el-input v-model.trim="searchForm.stationName" placeholder="请输入电站名称" clearable style="width: 170px" @keyup.enter.native="search" />
         </el-form-item>

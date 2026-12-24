@@ -13,32 +13,41 @@
     <el-table
       v-loading="listLoading"
       :data="list"
-      element-loading-text="拼命加载中......"
+      element-loading-text="加载中..."
       fit
       highlight-current-row
       style="width: 100%;"
     >
-      <el-table-column label="状态" width="90" align="center">
+      <el-table-column label="状态" width="80" align="center">
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.readFlag" size="mini" type="info">已读</el-tag>
-          <el-tag v-else size="mini" type="danger">未读</el-tag>
+          <span :class="['cell-normal', scope.row.readFlag ? '' : 'text-danger']">{{ scope.row.readFlag ? '已读' : '未读' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip>
+      <el-table-column label="标题" min-width="200" show-overflow-tooltip>
         <template slot-scope="scope">
-          <span :class="{ 'admin-message-list__unread': !scope.row.readFlag }">{{ scope.row.title }}</span>
+          <span :class="['cell-main', { 'admin-message-list__unread': !scope.row.readFlag }]">{{ scope.row.title || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="content" label="内容" min-width="320" show-overflow-tooltip />
+      <el-table-column prop="content" label="内容" min-width="320" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-normal">{{ scope.row.content || '-' }}</span></template>
+      </el-table-column>
       <el-table-column label="时间" width="170" align="center">
-        <template slot-scope="scope">{{ time(scope.row.createTime) }}</template>
+        <template slot-scope="scope"><span class="cell-sub">{{ time(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="180" align="center">
+      <el-table-column label="操作" width="190" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="primary" @click="viewMessage(scope.row)">查看</el-button>
-          <el-button v-if="!scope.row.readFlag" size="mini" :loading="isReading(scope.row)" @click="markRead(scope.row)">标为已读</el-button>
+          <div class="op-actions">
+            <el-button size="mini" type="primary" @click="viewMessage(scope.row)">查看</el-button>
+            <el-button v-if="!scope.row.readFlag" size="mini" :loading="isReading(scope.row)" @click="markRead(scope.row)">标为已读</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-bell" />
+          <p>暂无消息</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">

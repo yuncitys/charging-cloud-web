@@ -6,75 +6,96 @@
 
     <div class="issue-page-title">{{ pageTitle }}</div>
 
-    <div class="filter-container">
-      <el-input v-model="listQuery.userCardCouponId" class="filter-item" placeholder="优惠券编号" clearable style="width: 180px;margin-right: 20px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-select v-model="listQuery.usedStatus" class="filter-item" placeholder="使用状态" clearable style="width: 120px;margin-right: 20px;" @change="handleFilter">
-        <el-option v-for="item in usedStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-input v-model="listQuery.userAccount" class="filter-item" placeholder="领取用户" clearable style="width: 140px;margin-right: 20px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-input v-model="listQuery.activityName" class="filter-item" placeholder="关联活动" clearable style="width: 160px;margin-right: 20px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-date-picker
-        v-model="issueTimeRange"
-        class="filter-item"
-        type="datetimerange"
-        range-separator="—"
-        start-placeholder="发放开始"
-        end-placeholder="发放结束"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        style="width: 340px;margin-right: 20px;"
-        @change="onIssueTimeChange"
-      />
-      <el-date-picker
-        v-model="useTimeRange"
-        class="filter-item"
-        type="datetimerange"
-        range-separator="—"
-        start-placeholder="使用开始"
-        end-placeholder="使用结束"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        style="width: 340px;margin-right: 20px;"
-        @change="onUseTimeChange"
-      />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">确认</el-button>
-      <el-button class="filter-item" @click="handleReset">清空</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="卡券编号">
+          <el-input v-model.trim="listQuery.userCardCouponId" style="width: 160px" placeholder="优惠券编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="使用状态">
+          <el-select v-model="listQuery.usedStatus" style="width: 130px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in usedStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="领取用户">
+          <el-input v-model.trim="listQuery.userAccount" style="width: 140px" placeholder="领取用户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="关联活动">
+          <el-input v-model.trim="listQuery.activityName" style="width: 160px" placeholder="关联活动" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="发放时间">
+          <el-date-picker
+            v-model="issueTimeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="发放开始"
+            end-placeholder="发放结束"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="onIssueTimeChange"
+          />
+        </el-form-item>
+        <el-form-item label="使用时间">
+          <el-date-picker
+            v-model="useTimeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="使用开始"
+            end-placeholder="使用结束"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="onUseTimeChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="userCardCouponId" label="优惠券编号" align="center" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="usedStatus" label="使用状态" align="center" width="100">
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="卡券 / 用户" min-width="230">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="statusTagType(scope.row.usedStatus)">{{ statusLabel(scope.row.usedStatus) }}</el-tag>
+            <div class="cell-main">{{ scope.row.userCardCouponId || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>领取用户</em>{{ scope.row.userAccount || '-' }}</span>
+              <span class="cell-meta__item"><em>归属客户</em>{{ scope.row.orgName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="userAccount" label="领取用户" align="center" min-width="120" />
-        <el-table-column prop="orgName" label="归属客户" align="center" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="activityName" label="关联活动" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="issueTime" label="发放时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.issueTime | formatDate }}</span></template>
-        </el-table-column>
-        <el-table-column label="使用时间" align="center" width="160">
+        <el-table-column label="状态 / 活动" min-width="230">
           <template slot-scope="scope">
-            <span>{{ (scope.row.useTime || scope.row.firstUseTime) | formatDate }}</span>
+            <div :class="['cell-main', statusTagType(scope.row.usedStatus) === 'danger' ? 'text-danger' : '']">{{ statusLabel(scope.row.usedStatus) }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>关联活动</em>{{ scope.row.activityName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="160" fixed="right">
+        <el-table-column label="时间" width="210">
           <template slot-scope="scope">
-            <el-button
-              v-if="canCancelUserCoupon(scope.row)"
-              type="primary"
-              size="mini"
-              @click="handleCancelUserCoupon(scope.row)"
-            >作废</el-button>
-            <el-button
-              v-if="scope.row.orderCode"
-              type="primary"
-              size="mini"
-              @click="viewOrder(scope.row)"
-            >查看订单</el-button>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>发放</em>{{ scope.row.issueTime | formatDate }}</span>
+              <span class="cell-meta__item"><em>使用</em>{{ (scope.row.useTime || scope.row.firstUseTime) | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="180" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button v-if="canCancelUserCoupon(scope.row)" type="primary" size="mini" @click="handleCancelUserCoupon(scope.row)">作废</el-button>
+              <el-button v-if="scope.row.orderCode" type="primary" size="mini" @click="viewOrder(scope.row)">查看订单</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-tickets" />
+            <p>暂无发放明细</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">

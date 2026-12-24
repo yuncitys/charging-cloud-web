@@ -59,14 +59,20 @@
     .filter-actions {
       margin-left: auto;
 
-      .el-button + .el-button {
-        margin-left: 8px;
+      .el-form-item__content {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
       }
 
-      // 兼容组件/按钮自带的 filter-item 与行内右间距，避免操作区间距不一致
+      .el-button + .el-button {
+        margin-left: 0;
+      }
+
+      // 兼容组件/按钮自带的 filter-item 与行内间距，统一由 flex gap 控制
       .filter-item {
-        margin-right: 8px !important;
-        margin-bottom: 0 !important;
+        margin: 0 !important;
       }
     }
   }
@@ -127,6 +133,10 @@
 
 .text-danger {
   color: #f56c6c !important;
+}
+
+.text-warning {
+  color: #e6a23c !important;
 }
 
 .op-actions {

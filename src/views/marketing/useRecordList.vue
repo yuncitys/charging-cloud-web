@@ -1,43 +1,47 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.userCardCouponId"
-        style="width: 220px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="用户卡券ID"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.orderCode"
-        style="width: 200px;margin-right: 20px;"
-        class="filter-item"
-        placeholder="订单号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="用户卡券ID">
+          <el-input v-model.trim="listQuery.userCardCouponId" style="width: 190px" placeholder="请输入用户卡券ID" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="订单号">
+          <el-input v-model.trim="listQuery.orderCode" style="width: 190px" placeholder="请输入订单号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="userCardCouponId" label="用户卡券ID" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="orderCode" label="订单号" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="discountAmount" label="抵扣金额" align="center" width="100" />
-        <el-table-column prop="confirmStatus" label="确认状态" align="center" width="100">
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="卡券 / 订单" min-width="240">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="scope.row.confirmStatus === '1' ? 'success' : (scope.row.confirmStatus === '2' ? 'info' : 'warning')">
-              {{ confirmStatusLabel(scope.row.confirmStatus) }}
-            </el-tag>
+            <div class="cell-main">{{ scope.row.userCardCouponId || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>订单号</em>{{ scope.row.orderCode || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="useTime" label="使用时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.useTime | formatDate }}</span></template>
+        <el-table-column label="金额 / 状态" width="180">
+          <template slot-scope="scope">
+            <div class="cell-normal">抵扣金额 {{ scope.row.discountAmount || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item">
+                <em>确认状态</em>{{ confirmStatusLabel(scope.row.confirmStatus) }}
+              </span>
+            </div>
+          </template>
         </el-table-column>
+        <el-table-column label="使用时间" width="190">
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.useTime | formatDate }}</span></template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-tickets" />
+            <p>暂无使用记录</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
@@ -52,8 +56,6 @@
           @current-change="handleCurrentChange"
         />
       </div>
-
-      <div v-if="!listLoading && !list.length" class="list-empty">暂无使用记录</div>
     </div>
   </div>
 </template>
@@ -101,6 +103,12 @@ export default {
       this.listQuery.page = 1
       this.getList()
     },
+    resetFilter() {
+      this.listQuery.userCardCouponId = ''
+      this.listQuery.orderCode = ''
+      this.listQuery.page = 1
+      this.getList()
+    },
     handleSizeChange(val) {
       this.listQuery.limit = val
       this.limit = val
@@ -114,13 +122,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.list-empty {
-  margin-top: 20px;
-  padding: 40px 16px;
-  text-align: center;
-  color: #909399;
-  font-size: 14px;
-}
-</style>

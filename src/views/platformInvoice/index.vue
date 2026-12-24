@@ -9,8 +9,8 @@
       description="费用分三种：电费抽成、服务费抽成、通道费。每月生成一张账单、开一张发票，发票里会按费目逐行列出金额与税率。流程：先生成账单 → 核对金额（有异议可调整）→ 提交开票 → 下载发票。"
     />
 
-    <div class="filter-container pi-filter">
-      <el-form :inline="true" label-width="auto">
+    <div class="filter-container list-filter pi-filter">
+      <el-form :inline="true" size="small" class="filter-form" label-width="auto" @submit.native.prevent="reloadAll">
         <el-form-item label="开票月份">
           <el-date-picker
             v-model="month"
@@ -27,7 +27,7 @@
             <el-option v-for="m in merchantList" :key="m.id" :value="m.id" :label="m.name" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="filter-actions">
           <el-button type="primary" icon="el-icon-refresh" @click="reloadAll">刷新</el-button>
         </el-form-item>
       </el-form>
@@ -61,7 +61,7 @@
           <div class="summary-value warn">{{ summary.pendingCount || 0 }} 笔</div>
           <div class="summary-sub">
             <span v-if="summary.blockedCount">暂不可开票 {{ summary.blockedCount }}</span>
-            <span v-if="summary.failedCount"> · 开票失败 {{ summary.failedCount }}</span>
+            <span v-if="summary.failedCount">开票失败 {{ summary.failedCount }}</span>
             <span v-if="!summary.blockedCount && !summary.failedCount">无异常</span>
           </div>
         </div>
