@@ -13,60 +13,11 @@
     />
 
     <div class="filter-container order-list-toolbar">
-      <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
-        <el-tab-pane v-for="item in ruleIdList" :key="item.id" :label="item.title" :name="item.id" />
-      </el-tabs>
-
-      <div class="filter-container" style="margin: 15px 0;">
-        <el-row>
-          <el-col :span="1"><span style="color:#08d374;font-weight:600;font-size:15px">订单：</span></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.orderType" label="订单类型">订单类型</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.orderCode" label="业务单号">业务单号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.payCode" label="支付单号">支付单号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.channel" label="渠道">渠道</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.createTime" label="订单创建">订单创建</el-checkbox></el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="1"><span style="color:#08d374;font-weight:600;font-size:15px">电站：</span></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.networkName" label="电站名称">电站名称</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.deviceCode" label="桩编号">桩编号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.devicePort" label="端口/枪号">端口/枪号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.electricOut" label="设备类型">设备类型</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.networkAddress" label="设备地址">设备地址</el-checkbox></el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="1"><span style="color:#08d374;font-weight:600;font-size:15px">用户：</span></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.userCode" label="用户编号">用户编号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.userName" label="用户帐号">用户帐号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.companyName" label="企业名称">企业名称</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.plateNumber" label="车牌号">车牌号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.phoneNumber" label="手机号">手机号</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.vinCode" label="VIN码">VIN码</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.startType" label="启动方式">启动方式</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.startCash" label="开始前余额">开始前余额</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.endCash" label="扣费后余额">扣费后余额</el-checkbox></el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="1"><span style="color:#08d374;font-weight:600;font-size:15px">充电：</span></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.orderStatus" label="充电状态">充电状态</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.startTime" label="充电开始时间">充电开始时间</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.endTime" label="充电结束时间">充电结束时间</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.actualDuration" label="实际充电时长">实际充电时长</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.hours" label="工作时长/电量">工作时长/电量</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.priceType" label="计费类型">计费类型</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.stopReason" label="停止原因">停止原因</el-checkbox></el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="1"><span style="color:#08d374;font-weight:600;font-size:15px">付款：</span></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.totalPower" label="订单电量">订单电量</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.totalPrice" label="订单原价金额">订单原价金额</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.electricityPrice" label="基础电费">基础电费</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.servicePrice" label="服务费">服务费</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.actualPrice" label="订单支付金额">订单支付金额</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.realityPayMoney" label="订单实付金额">订单实付金额</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.payStatus" label="支付状态">支付状态</el-checkbox></el-col>
-          <el-col :span="2"><el-checkbox v-model="formThead.payType" label="支付方式">支付方式</el-checkbox></el-col>
-        </el-row>
+      <div class="order-list-toolbar__head">
+        <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
+          <el-tab-pane v-for="item in ruleIdList" :key="item.id" :label="item.title" :name="item.id" />
+        </el-tabs>
+        <order-column-selector :form-thead="formThead" @input="formThead = $event" />
       </div>
 
       <el-table
@@ -226,6 +177,7 @@ import {
 } from '@/api/netWorkDot/netWorkDotList.js'
 import { getRuleIdTabs, getDefaultRuleIdTabName, getDefaultRuleIdNumber } from '@/utils/ruleIdTabs'
 import OrderSearchPanel from './components/OrderSearchPanel.vue'
+import OrderColumnSelector from './components/OrderColumnSelector.vue'
 import { createDefaultListQuery, sanitizeOrderListQuery } from './utils/orderListQuery.js'
 
 const ORDER_TYPE = 3
@@ -235,7 +187,8 @@ import { formatDictLabel, normalizeOrderPayMethodCode } from '@/utils/dictionary
 export default {
   name: 'MonthOrderList',
   components: {
-    OrderSearchPanel
+    OrderSearchPanel,
+    OrderColumnSelector
   },
   filters: {
     formatDate: function(time) {

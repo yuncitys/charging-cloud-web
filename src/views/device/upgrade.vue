@@ -3,7 +3,7 @@
     <div class="filter-container list-filter">
       <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
         <el-form-item label="文件名">
-          <el-input v-model.trim="listQuery.deviceCode" style="width: 190px" placeholder="请输入文件名" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+          <el-input v-model.trim="listQuery.fileName" style="width: 190px" placeholder="请输入文件名" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
         </el-form-item>
         <el-form-item class="filter-actions">
           <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
@@ -185,7 +185,7 @@ export default {
       listQuery: {
         page: 1,
         limit: 10,
-        deviceCode: ''
+        fileName: ''
       },
       tableKey: 0,
       showOneUpte: false,
@@ -309,7 +309,7 @@ export default {
       this.getLists()
     },
     resetFilter() {
-      this.listQuery.deviceCode = ''
+      this.listQuery.fileName = ''
       this.listQuery.page = 1
       this.getLists()
     },
