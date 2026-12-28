@@ -9,6 +9,10 @@
         placeholder="租户ID"
         style="width: 110px;"
       />
+      <el-select v-model="filter.recipientType" size="small" clearable placeholder="收件人类型" style="width: 130px;">
+        <el-option label="C端用户" value="APP_USER" />
+        <el-option label="管理端" value="ADMIN_USER" />
+      </el-select>
       <el-select v-model="filter.channel" size="small" clearable placeholder="通道" style="width: 140px;">
         <el-option v-for="c in channels" :key="c.code" :label="c.label" :value="c.code" />
       </el-select>
@@ -21,7 +25,7 @@
         <el-option label="跳过" value="SKIPPED" />
       </el-select>
       <el-input v-model.trim="filter.bizId" size="small" clearable placeholder="业务ID/订单号" style="width: 180px;" />
-      <el-input v-model.trim="filter.userId" size="small" clearable placeholder="用户ID" style="width: 110px;" />
+      <el-input v-model.trim="filter.userId" size="small" clearable placeholder="收件人ID" style="width: 110px;" />
       <el-date-picker
         v-model="timeRange"
         size="small"
@@ -37,9 +41,12 @@
 
     <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%;">
       <el-table-column prop="eventCode" label="事件" width="170" show-overflow-tooltip />
+      <el-table-column prop="recipientType" label="收件人类型" width="110" align="center">
+        <template slot-scope="scope">{{ recipientTypeLabel(scope.row.recipientType) }}</template>
+      </el-table-column>
       <el-table-column prop="channel" label="通道" width="120" align="center" />
       <el-table-column prop="bizId" label="业务ID" min-width="170" show-overflow-tooltip />
-      <el-table-column prop="userId" label="用户ID" width="90" align="center" />
+      <el-table-column prop="userId" label="收件人ID" width="90" align="center" />
       <el-table-column prop="targetMasked" label="收件人(脱敏)" width="140" show-overflow-tooltip />
       <el-table-column label="状态" width="95" align="center">
         <template slot-scope="scope">
@@ -80,7 +87,7 @@ export default {
     return {
       events: [],
       channels: [],
-      filter: { tenantId: '', channel: '', eventCode: '', status: '', bizId: '', userId: '' },
+      filter: { tenantId: '', recipientType: '', channel: '', eventCode: '', status: '', bizId: '', userId: '' },
       timeRange: [],
       list: [],
       loading: false,
@@ -111,10 +118,16 @@ export default {
     statusTagType(status) {
       return statusTagType(status)
     },
+    recipientTypeLabel(type) {
+      if (type === 'ADMIN_USER') return '管理端'
+      if (type === 'APP_USER') return 'C端用户'
+      return type || '-'
+    },
     loadList() {
       this.loading = true
       const params = {
         tenantId: this.isPlatformUser ? (this.filter.tenantId || undefined) : undefined,
+        recipientType: this.filter.recipientType || undefined,
         eventCode: this.filter.eventCode || undefined,
         channel: this.filter.channel || undefined,
         status: this.filter.status || undefined,
