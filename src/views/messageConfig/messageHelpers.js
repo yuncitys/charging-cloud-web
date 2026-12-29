@@ -19,10 +19,3 @@ export function statusLabel(status) {
   if (status === 'SKIPPED') return '跳过'
   return status || '-'
 }
-
-export function statusTagType(status) {
-  if (status === 'SUCCESS') return 'success'
-  if (status === 'FAILED') return 'danger'
-  if (status === 'SKIPPED') return 'warning'
-  return 'info'
-}

@@ -176,11 +176,10 @@ export default {
       return value ? (parseTime(value) || '-') : '-'
     },
     handleFilter() {
-      this.loadList()
+      this.filter = { ...this.filter }
     },
     resetFilter() {
       this.filter = { keyword: '' }
-      this.loadList()
     },
     emptyForm() {
       return {

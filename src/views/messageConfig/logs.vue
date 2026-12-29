@@ -111,9 +111,13 @@
       <el-table-column label="状态 / 原因" min-width="260">
         <template slot-scope="scope">
           <div :class="['cell-normal', statusClass(scope.row.status)]">{{ statusLabel(scope.row.status) }}</div>
-          <div class="cell-sub log-reason" :title="reasonText(scope.row)">
-            {{ reasonText(scope.row) }}
-          </div>
+          <el-tooltip
+            :content="reasonText(scope.row)"
+            :disabled="reasonText(scope.row) === '-'"
+            placement="top"
+          >
+            <div class="cell-sub log-reason">{{ reasonText(scope.row) }}</div>
+          </el-tooltip>
         </template>
       </el-table-column>
       <el-table-column label="渠道消息ID" width="170" show-overflow-tooltip>
