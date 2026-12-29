@@ -121,5 +121,60 @@ export default [
       title: 'Ops Agent 知识库',
       icon: 'el-icon-notebook-2'
     }
+  },
+  {
+    path: '/messageConfig/templates',
+    component: () => import('@/views/messageConfig/templates'),
+    name: 'messageConfigTemplates',
+    meta: {
+      title: '消息模板',
+      icon: 'el-icon-document'
+    }
+  },
+  {
+    path: '/messageConfig/routes',
+    component: () => import('@/views/messageConfig/routes'),
+    name: 'messageConfigRoutes',
+    meta: {
+      title: '事件通道路由',
+      icon: 'el-icon-share'
+    }
+  },
+  {
+    path: '/messageConfig/sms',
+    component: () => import('@/views/messageConfig/smsConfig'),
+    name: 'messageConfigSms',
+    meta: {
+      title: '短信服务商',
+      icon: 'el-icon-chat-dot-square'
+    }
+  },
+  {
+    path: '/messageConfig/email',
+    component: () => import('@/views/messageConfig/emailConfig'),
+    name: 'messageConfigEmail',
+    meta: {
+      title: '邮箱通知',
+      icon: 'el-icon-message'
+    }
+  },
+  {
+    path: '/messageConfig/logs',
+    component: () => import('@/views/messageConfig/logs'),
+    name: 'messageConfigLogs',
+    meta: {
+      title: '发送记录',
+      icon: 'el-icon-tickets'
+    }
+  },
+  {
+    path: '/messageConfig/index',
+    component: () => import('@/views/messageConfig/index'),
+    name: 'messageConfig',
+    hidden: true,
+    meta: {
+      title: '消息管理',
+      authFollow: '/messageConfig/templates'
+    }
   }
 ]
