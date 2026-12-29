@@ -127,3 +127,26 @@ export function deleteEmailRecipient(id) {
     method: 'delete'
   })
 }
+
+export function getEffectiveEmailConfig() {
+  return request({
+    url: '/api/web/message/email-configs/effective',
+    method: 'get'
+  })
+}
+
+export function updateEmailConfigEnabled(id, enabled) {
+  return request({
+    url: `/api/web/message/email-configs/${id}/enabled`,
+    method: 'post',
+    params: { enabled }
+  })
+}
+
+export function updateEmailRecipientEnabled(id, enabled) {
+  return request({
+    url: `/api/web/message/email-recipients/${id}/enabled`,
+    method: 'post',
+    params: { enabled }
+  })
+}
