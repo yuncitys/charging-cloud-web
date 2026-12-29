@@ -150,6 +150,15 @@ export default [
     }
   },
   {
+    path: '/messageConfig/email',
+    component: () => import('@/views/messageConfig/emailConfig'),
+    name: 'messageConfigEmail',
+    meta: {
+      title: '邮箱通知',
+      icon: 'el-icon-message'
+    }
+  },
+  {
     path: '/messageConfig/logs',
     component: () => import('@/views/messageConfig/logs'),
     name: 'messageConfigLogs',
