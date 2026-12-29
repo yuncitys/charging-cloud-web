@@ -1,76 +1,78 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="searchForm.name"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入渠道名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="searchForm.code"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入渠道编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        查询
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="渠道名称">
+          <el-input v-model.trim="searchForm.name" style="width: 170px" placeholder="请输入渠道名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="渠道编号">
+          <el-input v-model.trim="searchForm.code" style="width: 170px" placeholder="请输入渠道编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':payment:channel:add')"
+            type="primary"
+            icon="el-icon-plus"
+            @click="add"
+          >新增</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':payment:channel:add')"
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-plus"
-        @click="add"
-      >
-        新增
-      </el-button>
-
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="channelName" label="渠道名称" />
-        <el-table-column prop="channelCode" label="渠道代码" />
-        <el-table-column prop="serviceProviderId" label="渠道服务商">
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="渠道名称 / 代码" min-width="220">
           <template slot-scope="scope">
-            <span>{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+            <div class="cell-main">{{ scope.row.channelName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.channelCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="channelAccount" label="渠道账号" />
-        <el-table-column prop="channelPassword" label="渠道密码" />
-        <el-table-column prop="adminPeople" label="负责人" />
-        <el-table-column label="操作" width="150">
+        <el-table-column label="渠道服务商" min-width="180">
+          <template slot-scope="scope">
+            <span class="cell-normal">{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="渠道账号 / 密码" min-width="200">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.channelAccount || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.channelPassword || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="负责人" width="120">
+          <template slot-scope="scope">
+            <span class="cell-normal">{{ scope.row.adminPeople || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" align="right" fixed="right">
           <template #default="{row}">
-            <el-tooltip v-if="btnAuthen.permsVerifAuthention(':payment:channel:edit')" class="item" effect="dark" content="修改" placement="top">
-              <el-button type="primary" size="mini" icon="el-icon-edit" @click="edit(row)" />
-            </el-tooltip>
-
-            <el-tooltip v-if="btnAuthen.permsVerifAuthention(':payment:channel:delete')" class="item" effect="dark" content="删除本条数据" placement="top">
-              <el-button icon="el-icon-delete" size="mini" type="danger" @click="del(row)" />
-            </el-tooltip>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':payment:channel:edit')"
+                type="primary"
+                size="mini"
+                @click="edit(row)"
+              >修改</el-button>
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':payment:channel:delete')"
+                type="danger"
+                size="mini"
+                @click="del(row)"
+              >删除</el-button>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无支付渠道</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
         <el-pagination
           :current-page="searchForm.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="searchForm.limit"
           :total="total"
           background
@@ -131,6 +133,12 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.name = ''
+      this.searchForm.code = ''
       this.searchForm.page = 1
       this.getLists()
     },

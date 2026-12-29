@@ -1,29 +1,37 @@
 <template>
   <div class="app-container fleet-stat-page">
-    <div class="filter-container">
-      <div class="search-row">
-        <el-date-picker
-          v-model="dateRange"
-          type="daterange"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="yyyy-MM-dd"
-          style="width: 260px;"
-          :clearable="false"
-          @change="search"
-        />
-        <el-select v-model="query.fleetId" placeholder="全部车队" clearable filterable style="width: 200px;" @change="search">
-          <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
-        </el-select>
-        <el-select v-model="query.orgId" placeholder="全部机构" clearable filterable style="width: 220px;" @change="search">
-          <el-option v-for="o in orgOptions" :key="o.id" :label="o.name" :value="o.id" />
-        </el-select>
-        <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
-        <el-button plain @click="resetQuery">重置</el-button>
-        <el-button v-if="hasPerm(':charging:customer:fleet:stat:edit')" type="success" icon="el-icon-refresh" @click="openSync">重算统计</el-button>
-        <el-button v-if="hasPerm(':charging:customer:fleet:stat')" plain icon="el-icon-download" :loading="exporting" @click="handleExport">导出</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="日期范围">
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="yyyy-MM-dd"
+            style="width: 260px"
+            :clearable="false"
+            @change="search"
+          />
+        </el-form-item>
+        <el-form-item label="车队">
+          <el-select v-model="query.fleetId" placeholder="全部" clearable filterable style="width: 180px" @change="search">
+            <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="所属机构">
+          <el-select v-model="query.orgId" placeholder="全部" clearable filterable style="width: 200px" @change="search">
+            <el-option v-for="o in orgOptions" :key="o.id" :label="o.name" :value="o.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+          <el-button v-if="hasPerm(':charging:customer:fleet:stat:edit')" type="primary" icon="el-icon-refresh" @click="openSync">重算统计</el-button>
+          <el-button v-if="hasPerm(':charging:customer:fleet:stat')" icon="el-icon-download" :loading="exporting" @click="handleExport">导出</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <!-- 汇总卡 -->
@@ -542,13 +550,6 @@ export default {
 </script>
 
 <style scoped>
-.fleet-stat-page .search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .stat-cards {
   margin-bottom: 12px;
 }

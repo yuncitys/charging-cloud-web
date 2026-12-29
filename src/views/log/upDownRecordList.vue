@@ -1,123 +1,102 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-select
-        v-model="listQuery.networkDotId"
-        class="filter-item"
-        style="width: 220px; margin-right: 20px;"
-        filterable
-        remote
-        clearable
-        reserve-keyword
-        placeholder="请选择充电站"
-        :remote-method="searchStations"
-        :loading="stationLoading"
-        @visible-change="onStationVisible"
-        @change="handleFilter"
-        @clear="handleFilter"
-      >
-        <el-option
-          v-for="item in stationOptions"
-          :key="item.id"
-          :label="item.networkName"
-          :value="item.id"
-        />
-      </el-select>
-      <el-input
-        v-model="listQuery.alarmCode"
-        class="filter-item"
-        style="width: 180px; margin-right: 20px;"
-        placeholder="请输入日志编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.connectorCode"
-        class="filter-item"
-        style="width: 180px; margin-right: 20px;"
-        placeholder="请输入终端编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入设备号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-      <!-- 导出Excel -->
-      <downExcel :query-data="listQuery" />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="充电站">
+          <el-select
+            v-model="listQuery.networkDotId"
+            style="width: 200px"
+            filterable
+            remote
+            clearable
+            reserve-keyword
+            placeholder="请选择充电站"
+            :remote-method="searchStations"
+            :loading="stationLoading"
+            @visible-change="onStationVisible"
+            @change="handleFilter"
+            @clear="handleFilter"
+          >
+            <el-option v-for="item in stationOptions" :key="item.id" :label="item.networkName" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="设备号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 170px" placeholder="请输入设备号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="终端编号">
+          <el-input v-model.trim="listQuery.connectorCode" style="width: 150px" placeholder="请输入终端编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="日志编号">
+          <el-input v-model.trim="listQuery.alarmCode" style="width: 150px" placeholder="请输入日志编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <!-- 导出Excel -->
+          <downExcel :query-data="listQuery" />
+        </el-form-item>
+      </el-form>
+    </div>
 
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="deviceCode" label="设备编号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="connectorCode" label="终端编号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="networkName" label="充电站点" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="networkAddress" label="详细地址" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="alarmCode" label="日志编号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="alarmItem" label="日志事件" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="reason" label="故障原因" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <!-- <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-
-          </template>
-        </el-table-column> -->
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,100,500, 1000]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
+    <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="设备 / 站点" min-width="230">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>站点</em>{{ scope.row.networkName || '-' }}</span>
+            <span v-if="scope.row.networkAddress" class="cell-meta__item"><em>地址</em>{{ scope.row.networkAddress }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="终端 / 日志" min-width="170">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.connectorCode || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.alarmCode || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="事件 / 原因" min-width="260">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.alarmItem || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.reason || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="时间" width="170">
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.createTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无设备日志</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 100, 500, 1000]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
     </div>
   </div>
 </template>
@@ -211,6 +190,17 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
+      this.listQuery.connectorCode = ''
+      this.listQuery.alarmCode = ''
+      this.listQuery.networkDotId = null
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

@@ -1,37 +1,34 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
-        <el-form-item label="">
-          <el-input v-model="searchForm.stationName" placeholder="电站名称" clearable @keyup.enter.native="search" />
+    <div class="filter-container list-filter">
+      <el-form ref="form" :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent>
+        <el-form-item label="电站名称">
+          <el-input v-model.trim="searchForm.stationName" placeholder="请输入电站名称" clearable style="width: 170px" @keyup.enter.native="search" />
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.merchantId" clearable placeholder="归属商户" style="width: 220px">
+        <el-form-item label="归属商户">
+          <el-select v-model="searchForm.merchantId" clearable filterable placeholder="全部" style="width: 190px">
             <el-option v-for="item in merchantList" :key="item.id" :value="item.id" :label="item.name" />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.settlementCycleType" clearable placeholder="结算周期" style="width: 180px">
+        <el-form-item label="结算周期">
+          <el-select v-model="searchForm.settlementCycleType" clearable placeholder="全部" style="width: 160px">
             <el-option v-for="opt in cycleOptions" :key="opt.value" :value="opt.value" :label="opt.filterLabel" />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.settlementMode" clearable placeholder="结算方式" style="width: 140px">
+        <el-form-item label="结算方式">
+          <el-select v-model="searchForm.settlementMode" clearable placeholder="全部" style="width: 130px">
             <el-option v-for="m in modeOptions" :key="m.value" :value="m.value" :label="m.title" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-        </el-form-item>
-        <el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
           <el-button
             v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:stationSettlementRule:batchSave'))"
             type="primary"
             icon="el-icon-setting"
             @click="onBatchSet"
-          >
-            批量设置
-          </el-button>
+          >批量设置</el-button>
         </el-form-item>
       </el-form>
       <el-tabs v-model="activeName" type="card" @tab-click="handleTabClick">
@@ -43,55 +40,59 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
         align="center"
         @selection-change="onSelectionChange"
       >
-        <el-table-column type="selection" width="100" align="center" :selectable="isRowSelectable" />
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (searchForm.page - 1) * searchForm.limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="stationName" label="电站名称" align="center" width="280" show-overflow-tooltip />
-        <el-table-column prop="merchantName" label="归属商户" align="center" show-overflow-tooltip />
-        <el-table-column prop="isSettlementRule" label="配置状态" align="center" width="100">
+        <el-table-column type="selection" width="50" align="center" :selectable="isRowSelectable" />
+        <el-table-column label="电站 / 商户" min-width="260">
           <template slot-scope="scope">
-            <el-tag v-if="scope.row.isSettlementRule" type="success">已配置</el-tag>
-            <el-tag v-else type="info">未配置</el-tag>
+            <div class="cell-main">{{ scope.row.stationName || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>归属商户</em>{{ scope.row.merchantName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="settlementCycleType" label="结算周期" align="center" width="140">
+        <el-table-column label="结算规则" min-width="220">
           <template slot-scope="scope">
-            <span>{{ cycleLabel(scope.row.settlementCycleType) }}</span>
+            <div :class="['cell-main', scope.row.isSettlementRule ? '' : 'text-danger']">
+              {{ scope.row.isSettlementRule ? '已配置' : '未配置' }}
+            </div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>结算周期</em>{{ cycleLabel(scope.row.settlementCycleType) }}</span>
+              <span class="cell-meta__item"><em>结算方式</em>{{ modeLabel(scope.row.settlementMode) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="settlementMode" label="结算方式" align="center" width="100">
+        <el-table-column label="修改信息" width="220">
           <template slot-scope="scope">
-            <span>{{ modeLabel(scope.row.settlementMode) }}</span>
+            <div class="cell-normal">{{ scope.row.updateTime | formatDate }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>修改用户</em>{{ scope.row.updateUser || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <!-- <el-table-column prop="modifyCount" label="本月修改次数" align="center" width="120" /> -->
-        <el-table-column prop="updateUser" label="修改用户" align="center" show-overflow-tooltip />
-        <el-table-column prop="updateTime" label="修改时间" align="center" show-overflow-tooltip>
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="160" align="right" fixed="right">
           <template #default="{row}">
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:stationSettlementRule:save'))"
-              size="mini"
-              type="primary"
-              icon="el-icon-edit"
-              @click="onEdit(row)"
-            >
-              编辑
-            </el-button>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(rulePerm(':web:stationSettlementRule:save'))"
+                size="mini"
+                type="primary"
+                @click="onEdit(row)"
+              >编辑</el-button>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无结算规则</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -382,6 +383,14 @@ export default {
       })
     },
     search() {
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.stationName = ''
+      this.searchForm.merchantId = ''
+      this.searchForm.settlementCycleType = ''
+      this.searchForm.settlementMode = ''
+      this.searchForm.page = 1
       this.getLists()
     },
     getLists() {

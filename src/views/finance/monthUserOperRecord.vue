@@ -1,130 +1,111 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.monthCardCode"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入月卡编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.payCode"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入支付单号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.userName"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入用户昵称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.phoneNumber"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入手机号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.userCode"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入用户ID"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="月卡编号">
+          <el-input v-model.trim="listQuery.monthCardCode" style="width: 150px" placeholder="请输入月卡编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="支付单号">
+          <el-input v-model.trim="listQuery.payCode" style="width: 160px" placeholder="请输入支付单号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="用户昵称">
+          <el-input v-model.trim="listQuery.userName" style="width: 140px" placeholder="请输入用户昵称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="手机号">
+          <el-input v-model.trim="listQuery.phoneNumber" style="width: 140px" placeholder="请输入手机号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="用户ID">
+          <el-input v-model.trim="listQuery.userCode" style="width: 140px" placeholder="请输入用户ID" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column label="用户ID" prop="userCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="购买用户" prop="userName" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="手机号" prop="phoneNumber" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="月卡编号" prop="monthCardCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="支付单号" prop="payCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="购买月数" prop="months" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="购买金额" prop="money" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="renewType" label="续费规则" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="月卡 / 支付单" min-width="220">
           <template slot-scope="scope">
-            <span v-if="scope.row.renewType == 0" type="success">常规续费</span>
-            <span v-if="scope.row.renewType == 1" type="success">从过期时间开始续费</span>
+            <div class="cell-main">{{ scope.row.monthCardCode || '-' }}</div>
+            <div class="cell-sub">支付单号：{{ scope.row.payCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="operationWay" label="操作路径" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="购买用户" min-width="190">
           <template slot-scope="scope">
-            <span v-if="scope.row.operationWay == 0" type="success">用户自助</span>
-            <span v-if="scope.row.operationWay == 1" type="success">管理平台</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="续费前有效期" prop="renewBeforeTime" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="续费后有效期" prop="renewAfterTime" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="备注" prop="remark" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="startTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="endTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <!-- <el-table-column label="操作" align="center" width="320" fixed="right">
-          <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
-
+            <div class="cell-normal">{{ scope.row.userName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>ID</em>{{ scope.row.userCode || '-' }}</span>
+              <span v-if="scope.row.phoneNumber" class="cell-meta__item"><em>手机号</em>{{ scope.row.phoneNumber }}</span>
             </div>
           </template>
-        </el-table-column> -->
+        </el-table-column>
+        <el-table-column label="续费信息" min-width="220">
+          <template slot-scope="scope">
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>购买</em>{{ scope.row.months || 0 }} 月</span>
+              <span class="cell-meta__item"><em>金额</em>{{ displayValue(scope.row.money) }}</span>
+            </div>
+            <div class="cell-meta">
+              <span class="cell-meta__item">
+                <em>续费规则</em>{{ scope.row.renewType == 1 ? '从过期时间开始续费' : '常规续费' }}
+              </span>
+              <span class="cell-meta__item">
+                <em>操作路径</em>{{ scope.row.operationWay == 1 ? '管理平台' : '用户自助' }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="有效期" min-width="200">
+          <template slot-scope="scope">
+            <div class="cell-normal">续费后：{{ scope.row.renewAfterTime || '-' }}</div>
+            <div class="cell-sub">续费前：{{ scope.row.renewBeforeTime || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="150" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.remark || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="时间" width="190" prop="startTime" sortable>
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-sub">更新：{{ scope.row.updateTime | formatDate }}</div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无月卡操作记录</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -189,6 +170,9 @@ export default {
     }
   },
   methods: {
+    displayValue(val) {
+      return val === null || val === undefined || val === '' ? '-' : val
+    },
     handleSizeChange(val) {
       this.listQuery.limit = val
       this.getLists()
@@ -208,6 +192,18 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.monthCardCode = ''
+      this.listQuery.payCode = ''
+      this.listQuery.userName = ''
+      this.listQuery.phoneNumber = ''
+      this.listQuery.userCode = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

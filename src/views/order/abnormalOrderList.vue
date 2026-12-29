@@ -27,56 +27,58 @@
       </el-col>
     </el-row>
 
-    <el-form :inline="true" size="small" class="filter-row" @submit.native.prevent>
-      <el-form-item label="状态">
-        <el-select v-model="listQuery.status" clearable style="width: 130px;" @change="handleFilter">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="异常类型">
-        <el-select v-model="listQuery.abnormalType" clearable style="width: 190px;" @change="handleFilter">
-          <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="订单号">
-        <el-input v-model="listQuery.orderCode" clearable placeholder="业务单号" style="width: 190px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      </el-form-item>
-      <el-form-item label="设备号">
-        <el-input v-model="listQuery.deviceCode" clearable placeholder="精确设备号" style="width: 170px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      </el-form-item>
-      <el-form-item label="检测时间">
-        <el-date-picker
-          v-model="timeRange"
-          type="datetimerange"
-          value-format="yyyy-MM-dd HH:mm:ss"
-          range-separator="至"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          style="width: 340px;"
-          @change="onTimeChange"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" size="small" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:abnormal:export')"
-          size="small"
-          type="primary"
-          icon="el-icon-download"
-          :loading="exportLoading"
-          @click="handleExport"
-        >导出凭证</el-button>
-        <download-progress ref="downloadProgress" />
-      </el-form-item>
-    </el-form>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="状态">
+          <el-select v-model="listQuery.status" clearable style="width: 130px;" @change="handleFilter">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="异常类型">
+          <el-select v-model="listQuery.abnormalType" clearable style="width: 190px;" @change="handleFilter">
+            <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="订单号">
+          <el-input v-model="listQuery.orderCode" clearable placeholder="业务单号" style="width: 190px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="设备号">
+          <el-input v-model="listQuery.deviceCode" clearable placeholder="精确设备号" style="width: 170px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="检测时间">
+          <el-date-picker
+            v-model="timeRange"
+            type="datetimerange"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            style="width: 340px;"
+            @change="onTimeChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" size="small" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button size="small" icon="el-icon-refresh-left" @click="resetSearch">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':sys:orderInfo:abnormal:export')"
+            size="small"
+            type="primary"
+            icon="el-icon-download"
+            :loading="exportLoading"
+            @click="handleExport"
+          >导出凭证</el-button>
+          <download-progress ref="downloadProgress" />
+        </el-form-item>
+      </el-form>
+    </div>
 
     <el-table
       id="tableBox"
       :key="tableKey"
       v-loading="listLoading"
       :data="list"
-      element-loading-text="拼命加载中......"
+      element-loading-text="加载中..."
       fit
       :max-height="tableMaxHeight"
       style="width: 100%;"
@@ -92,7 +94,7 @@
             <div class="order-layout-item">
               <span>异常类型：</span>
               <span class="order-layout-value">
-                <el-tag size="mini" :type="typeTag(scope.row.abnormalType)">{{ typeText(scope.row.abnormalType) }}</el-tag>
+                <span :class="['cell-normal', typeTag(scope.row.abnormalType) === 'danger' ? 'text-danger' : '']">{{ typeText(scope.row.abnormalType) }}</span>
               </span>
             </div>
             <div class="order-layout-item">
@@ -151,7 +153,7 @@
             <div class="order-layout-item">
               <span>状态：</span>
               <span class="order-layout-value">
-                <el-tag size="mini" :type="statusTag(scope.row.status)">{{ statusText(scope.row.status) }}</el-tag>
+                <span :class="['cell-normal', statusTag(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ statusText(scope.row.status) }}</span>
               </span>
             </div>
             <div class="order-layout-item">

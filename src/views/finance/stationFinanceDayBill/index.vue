@@ -9,8 +9,8 @@
       description="按充电结束日统计，T+1 同步；仅展示已出账订单；查询结束日不超过昨日。"
     />
 
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" @submit.native.prevent="search">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="账单粒度">
           <el-radio-group v-model="searchForm.billType" size="small" @change="onBillTypeChange">
             <el-radio-button label="day">日</el-radio-button>
@@ -75,7 +75,8 @@
             icon="el-icon-search"
             :loading="summaryLoading || listLoading"
             @click="search"
-          >搜索</el-button>
+          >查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
           <el-button
             v-if="canExport"
             type="primary"
@@ -129,7 +130,6 @@
       style="width: 100%;"
       align="center"
     >
-      <el-table-column type="index" width="55" label="序号" align="center" :index="indexMethod" />
       <el-table-column prop="summaryDate" label="统计日" min-width="110" align="center" />
       <el-table-column prop="merchantName" label="商户" min-width="140" align="center" show-overflow-tooltip />
       <el-table-column prop="stationName" label="站点" min-width="160" align="center" show-overflow-tooltip />
@@ -507,6 +507,17 @@ export default {
       this.searchForm.stationIds = this.searchForm.stationIds.filter(id => allowed.has(id))
     },
     search() {
+      this.searchForm.page = 1
+      this.loadAll()
+    },
+    resetFilter() {
+      this.searchForm.startDate = this.defaultDayRange[0]
+      this.searchForm.endDate = this.defaultDayRange[1]
+      this.searchForm.merchantId = null
+      this.searchForm.stationIds = []
+      this.searchForm.ruleId = null
+      this.searchForm.billType = 'day'
+      this.dateRange = this.defaultDayRange.slice()
       this.searchForm.page = 1
       this.loadAll()
     },

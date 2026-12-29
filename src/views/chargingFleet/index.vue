@@ -1,58 +1,86 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <div class="search-row">
-        <el-select v-model="query.orgId" class="filter-item" style="width: 200px;" placeholder="所属机构" clearable filterable @change="handleOrgChange">
-          <el-option v-for="opt in orgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
-        </el-select>
-        <el-input v-model="query.fleetCode" class="filter-item" style="width: 160px;" placeholder="车队编码" clearable />
-        <el-input v-model="query.name" class="filter-item" style="width: 160px;" placeholder="车队名称" clearable />
-        <el-select v-model="query.status" class="filter-item" style="width: 140px;" placeholder="状态" clearable>
-          <el-option :value="1" label="启用" />
-          <el-option :value="0" label="停用" />
-        </el-select>
-        <div class="search-row__actions">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="所属机构">
+          <el-select v-model="query.orgId" style="width: 180px" placeholder="全部" clearable filterable @change="handleOrgChange">
+            <el-option v-for="opt in orgOptions" :key="opt.id" :label="opt.name" :value="opt.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="车队编码">
+          <el-input v-model="query.fleetCode" style="width: 150px" placeholder="请输入车队编码" clearable />
+        </el-form-item>
+        <el-form-item label="车队名称">
+          <el-input v-model="query.name" style="width: 150px" placeholder="请输入车队名称" clearable />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" style="width: 120px" placeholder="全部" clearable>
+            <el-option :value="1" label="启用" />
+            <el-option :value="0" label="停用" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
           <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
-          <el-button plain @click="resetQuery">清空</el-button>
-        </div>
-      </div>
-
-      <div class="action-row">
-        <el-button v-if="hasPerm(':charging:customer:fleet:add')" class="filter-item" type="primary" icon="el-icon-plus" @click="openDialog('create')">新增车队</el-button>
-      </div>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+          <el-button v-if="hasPerm(':charging:customer:fleet:add')" type="primary" icon="el-icon-plus" @click="openDialog('create')">新增车队</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row>
-      <el-table-column type="index" label="序号" width="60" align="center">
-        <template slot-scope="scope">{{ scope.$index + (query.page - 1) * query.limit + 1 }}</template>
-      </el-table-column>
-      <el-table-column prop="fleetCode" label="车队编码" align="center" width="140" />
-      <el-table-column prop="name" label="车队名称" align="center" min-width="150" show-overflow-tooltip />
-      <el-table-column prop="orgName" label="所属机构" align="center" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="leaderUserName" label="负责人" align="center" width="120">
-        <template slot-scope="scope">{{ scope.row.leaderUserName || '-' }}</template>
-      </el-table-column>
-      <el-table-column prop="driverCount" label="司机数" align="center" width="90" />
-      <el-table-column prop="carCount" label="车辆数" align="center" width="90" />
-      <el-table-column label="状态" align="center" width="90">
+    <el-table v-loading="loading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%">
+      <el-table-column label="车队 / 编码" min-width="200">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'info'">{{ scope.row.status === 1 ? '启用' : '停用' }}</el-tag>
+          <div class="cell-main">{{ scope.row.name || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>车队编码</em>{{ scope.row.fleetCode || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" align="center" min-width="140" show-overflow-tooltip />
-      <el-table-column prop="createTime" label="创建时间" align="center" width="170">
-        <template slot-scope="scope">{{ scope.row.createTime | formatDate }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="300" align="center" fixed="right">
+      <el-table-column label="机构 / 负责人" min-width="210">
         <template slot-scope="scope">
-          <el-button v-if="hasPerm(':charging:customer:fleet:edit')" size="mini" type="primary" @click="openDialog('edit', scope.row)">编辑</el-button>
-          <el-button v-if="hasPerm(':charging:customer:fleet:status')" size="mini" :type="scope.row.status === 1 ? 'warning' : 'success'" @click="toggleStatus(scope.row)">
-            {{ scope.row.status === 1 ? '停用' : '启用' }}
-          </el-button>
-          <el-button v-if="hasPerm(':charging:customer:fleet:policy')" size="mini" type="warning" @click="openPolicy(scope.row)">策略</el-button>
-          <el-button v-if="hasPerm(':charging:customer:fleet:delete')" size="mini" type="danger" @click="handleDelete(scope.row)">删除</el-button>
+          <div class="cell-normal">{{ scope.row.orgName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>负责人</em>{{ scope.row.leaderUserName || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
+      <el-table-column label="司机 / 车辆" width="160">
+        <template slot-scope="scope">
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>司机数</em>{{ scope.row.driverCount || 0 }}</span>
+            <span class="cell-meta__item"><em>车辆数</em>{{ scope.row.carCount || 0 }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="90" align="center">
+        <template slot-scope="scope">
+          <span :class="['cell-normal', scope.row.status === 1 ? '' : 'text-danger']">{{ scope.row.status === 1 ? '启用' : '停用' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.remark || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column prop="createTime" label="创建时间" width="170">
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.createTime | formatDate }}</span></template>
+      </el-table-column>
+      <el-table-column label="操作" width="300" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button v-if="hasPerm(':charging:customer:fleet:edit')" size="mini" type="primary" @click="openDialog('edit', scope.row)">编辑</el-button>
+            <el-button v-if="hasPerm(':charging:customer:fleet:status')" size="mini" :type="scope.row.status === 1 ? 'warning' : 'success'" @click="toggleStatus(scope.row)">
+              {{ scope.row.status === 1 ? '停用' : '启用' }}
+            </el-button>
+            <el-button v-if="hasPerm(':charging:customer:fleet:policy')" size="mini" type="warning" @click="openPolicy(scope.row)">策略</el-button>
+            <el-button v-if="hasPerm(':charging:customer:fleet:delete')" size="mini" type="danger" @click="handleDelete(scope.row)">删除</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无车队</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -307,29 +335,6 @@ export default {
 </script>
 
 <style scoped>
-.filter-container .search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-/* 全局 .filter-item 带 margin-bottom:10px，flex 行内会破坏换行时的垂直对齐 */
-.filter-container .search-row .filter-item {
-  margin-bottom: 0;
-}
-.filter-container .search-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-.filter-container .action-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
 .fleet-drawer-body {
   padding: 0 20px 20px;
 }

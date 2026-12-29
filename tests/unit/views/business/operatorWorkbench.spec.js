@@ -6,6 +6,12 @@ import * as api from '@/api/business/operatorWorkbench'
 jest.mock('@/api/merchant/merchant', () => ({
   getMerchant: jest.fn(() => Promise.resolve({ code: 200, data: [] }))
 }))
+jest.mock('@/api/enterpriseFleet/stat', () => ({
+  getFleetMonitorOverview: jest.fn(() => Promise.resolve({
+    code: 200,
+    data: { overview: {}, topFleets: [] }
+  }))
+}))
 jest.mock('@/api/business/operatorWorkbench', () => {
   const ok = jest.fn(() => Promise.resolve({ code: 200, data: {} }))
   return {

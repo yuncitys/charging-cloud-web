@@ -1,62 +1,44 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.organizationName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入互联客户名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.operatorName"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入运营商名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-      <!-- 新增互联机构 -->
-      <div style="margin: 15px 0;">
-        <el-button v-if="btnAuthen.permsVerifAuthention(':interconnection:secretKey:add')" type="primary" @click="addOrUpdateHandle()">添加</el-button>
-      </div>
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="organizationName" label="互联机构" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operatorName" label="运营商户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createUser" label="创建用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="updateUser" label="更新用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" :show-overflow-tooltip="isPc">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="互联客户">
+          <el-input v-model.trim="listQuery.organizationName" style="width: 180px" placeholder="请输入互联客户名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="运营商名称">
+          <el-input v-model.trim="listQuery.operatorName" style="width: 180px" placeholder="请输入运营商名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':interconnection:secretKey:add')" type="primary" icon="el-icon-plus" @click="addOrUpdateHandle()">添加</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="互联机构 / 运营商" min-width="230">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="cell-main">{{ scope.row.organizationName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.operatorName || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="创建 / 更新" width="210">
           <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>创建人</em>{{ scope.row.createUser || '-' }}</span>
+              <span class="cell-meta__item"><em>更新时间</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="310">
+        <el-table-column label="更新用户" width="120">
           <template slot-scope="scope">
-            <div style="display: flex;justify-content: center;align-items: center;">
+            <span class="cell-sub">{{ scope.row.updateUser || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="300" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':interconnection:organization:saveAvailableStation')"
                 type="primary"
@@ -67,9 +49,9 @@
                 v-if="btnAuthen.permsVerifAuthention(':interconnection:secretKey:edit')"
                 type="primary"
                 size="mini"
-                @click="addOrUpdateHandle(scope.row,false)"
+                @click="addOrUpdateHandle(scope.row, false)"
               >编辑</el-button>
-              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row,true)">详情</el-button>
+              <el-button type="primary" size="mini" @click="addOrUpdateHandle(scope.row, true)">详情</el-button>
               <el-button
                 v-if="btnAuthen.permsVerifAuthention(':interconnection:secretKey:delete')"
                 type="danger"
@@ -79,11 +61,17 @@
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无互联推送</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -189,6 +177,12 @@ export default {
       this.getOrganizeSecretKeyList()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getOrganizeSecretKeyList()
+    },
+    resetFilter() {
+      this.listQuery.organizationName = ''
+      this.listQuery.operatorName = ''
       this.listQuery.page = 1
       this.getOrganizeSecretKeyList()
     },

@@ -1,79 +1,69 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-date-picker
-        v-model="receiveTimeRange"
-        class="filter-item"
-        type="datetimerange"
-        range-separator="至"
-        start-placeholder="请选择开始日期"
-        end-placeholder="请选择结束日期"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        style="width: 360px; margin-right: 20px;"
-        @change="handleReceiveTimeChange"
-      />
-      <el-input
-        v-model="listQuery.userAccount"
-        class="filter-item"
-        placeholder="请输入领取用户"
-        clearable
-        style="width: 180px; margin-right: 20px;"
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.userOrgName"
-        class="filter-item"
-        placeholder="请输入归属客户"
-        clearable
-        style="width: 180px; margin-right: 20px;"
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.activityName"
-        class="filter-item"
-        placeholder="请输入活动名称"
-        clearable
-        style="width: 180px; margin-right: 20px;"
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-select
-        v-model="listQuery.activityType"
-        class="filter-item"
-        placeholder="请选择活动类型"
-        clearable
-        style="width: 160px; margin-right: 20px;"
-        @change="handleFilter"
-      >
-        <el-option v-for="item in activityTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button type="primary" class="filter-item" icon="el-icon-search" @click="handleFilter">确认</el-button>
-      <el-button class="filter-item" @click="handleReset">清空</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="领取时间">
+          <el-date-picker
+            v-model="receiveTimeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="handleReceiveTimeChange"
+          />
+        </el-form-item>
+        <el-form-item label="领取用户">
+          <el-input v-model.trim="listQuery.userAccount" style="width: 150px" placeholder="请输入领取用户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="归属客户">
+          <el-input v-model.trim="listQuery.userOrgName" style="width: 150px" placeholder="请输入归属客户" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="活动名称">
+          <el-input v-model.trim="listQuery.activityName" style="width: 150px" placeholder="请输入活动名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="活动类型">
+          <el-select v-model="listQuery.activityType" style="width: 150px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in activityTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
 
-      <div class="table-section-header">
-        <span class="table-section-header__title">领取记录清单</span>
-      </div>
-
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 12px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="用户 / 归属" min-width="230">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.userAccount || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>归属客户</em>{{ scope.row.userOrgName || '-' }}</span>
+              <span class="cell-meta__item"><em>用户分组</em>{{ scope.row.userGroupName || '—' }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="userAccount" label="领取用户" align="center" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="userOrgName" label="归属客户" align="center" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="userGroupName" label="用户分组" align="center" min-width="120" show-overflow-tooltip>
-          <template slot-scope="scope"><span>{{ scope.row.userGroupName || '—' }}</span></template>
+        <el-table-column label="活动 / 承担方" min-width="240">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.activityName || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span class="cell-meta__item"><em>活动类型</em>{{ activityTypeLabel(scope.row.activityType) }}</span>
+              <span class="cell-meta__item"><em>承担方</em>{{ scope.row.initiatorName || '-' }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="activityName" label="活动名称" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="activityType" label="活动类型" align="center" width="110">
-          <template slot-scope="scope"><span>{{ activityTypeLabel(scope.row.activityType) }}</span></template>
+        <el-table-column label="参与时间" width="190">
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.receiveTime | formatDate }}</span></template>
         </el-table-column>
-        <el-table-column prop="initiatorName" label="承担方" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="receiveTime" label="参与时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.receiveTime | formatDate }}</span></template>
-        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-tickets" />
+            <p>暂无领取记录</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
@@ -184,17 +174,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.table-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20px;
-}
-.table-section-header__title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-</style>

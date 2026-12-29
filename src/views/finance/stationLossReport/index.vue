@@ -1,8 +1,8 @@
 <template>
   <div class="app-container">
     <loss-guide title="对账报表使用引导" :steps="guideSteps" />
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="账期区间">
           <el-date-picker
             v-model="periodRange"
@@ -25,10 +25,13 @@
             <el-option v-for="m in merchantList" :key="m.id" :label="m.name" :value="m.id" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:page')" type="primary" icon="el-icon-search" :loading="loading" @click="search">搜索</el-button>
-          <el-checkbox v-model="searchForm.onlyAbnormal" style="margin-left: 8px" @change="search">只看异常</el-checkbox>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:export')" type="primary" icon="el-icon-download" style="margin-left: 8px" @click="onExport">导出</el-button>
+        <el-form-item label="筛选">
+          <el-checkbox v-model="searchForm.onlyAbnormal" @change="search">只看异常</el-checkbox>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:page')" type="primary" icon="el-icon-search" :loading="loading" @click="search">查询</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:page')" icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:report:export')" type="primary" icon="el-icon-download" @click="onExport">导出</el-button>
         </el-form-item>
       </el-form>
 
@@ -105,7 +108,7 @@
             </el-table-column>
             <el-table-column label="状态" align="center" width="110">
               <template slot-scope="scope">
-                <el-tag :type="statusTag(scope.row.billStatus)">{{ scope.row.billStatusText }}</el-tag>
+                <span class="cell-normal">{{ scope.row.billStatusText }}</span>
               </template>
             </el-table-column>
             <el-table-column label="操作" align="center" width="170" fixed="right">
@@ -169,7 +172,7 @@
             </el-table-column>
             <el-table-column label="异常类型" align="center" width="160">
               <template slot-scope="scope">
-                <el-tag type="danger">{{ scope.row.resultFlagText }}</el-tag>
+                <span class="cell-normal text-danger">{{ scope.row.resultFlagText }}</span>
               </template>
             </el-table-column>
           </el-table>
@@ -299,6 +302,16 @@ export default {
       this.searchForm.page = 1
       this.loadAll()
     },
+    resetFilter() {
+      this.searchForm.periodFrom = shiftMonth(currentMonth(), -5)
+      this.searchForm.periodTo = currentMonth()
+      this.searchForm.stationId = null
+      this.searchForm.merchantId = null
+      this.searchForm.onlyAbnormal = false
+      this.searchForm.page = 1
+      this.periodRange = [this.searchForm.periodFrom, this.searchForm.periodTo]
+      this.search()
+    },
     loadAll() {
       this.loadSummary()
       this.getLists()
@@ -371,7 +384,7 @@ export default {
         if (res.code === 200) {
           const data = res.data || {}
           this.drillGuns = data.guns || []
-          this.drillTitle = `充电枪电量明细 · ${data.stationName || ''} · ${data.periodKey || ''}`
+          this.drillTitle = `充电枪电量明细：${data.stationName || ''}${data.periodKey ? ' - ' + data.periodKey : ''}`
           this.drillVisible = true
         } else {
           this.$message.error(res.msg || '加载失败')

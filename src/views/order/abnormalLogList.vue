@@ -1,40 +1,42 @@
 <template>
   <div class="app-container abnormal-log-list">
-    <el-form :inline="true" size="small" class="filter-row" @submit.native.prevent>
-      <el-form-item label="订单号">
-        <el-input v-model="listQuery.orderCode" clearable placeholder="业务单号" style="width: 180px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      </el-form-item>
-      <el-form-item label="动作">
-        <el-select v-model="listQuery.action" clearable placeholder="全部" style="width: 150px;" @change="handleFilter">
-          <el-option v-for="item in actionOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="操作人">
-        <el-input v-model="listQuery.operatorName" clearable placeholder="姓名" style="width: 140px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      </el-form-item>
-      <el-form-item label="操作时间">
-        <el-date-picker
-          v-model="timeRange"
-          type="datetimerange"
-          value-format="yyyy-MM-dd HH:mm:ss"
-          range-separator="至"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          style="width: 340px;"
-          @change="onTimeChange"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" size="small" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="订单号">
+          <el-input v-model="listQuery.orderCode" clearable placeholder="业务单号" style="width: 180px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="动作">
+          <el-select v-model="listQuery.action" clearable placeholder="全部" style="width: 150px;" @change="handleFilter">
+            <el-option v-for="item in actionOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="操作人">
+          <el-input v-model="listQuery.operatorName" clearable placeholder="姓名" style="width: 140px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="操作时间">
+          <el-date-picker
+            v-model="timeRange"
+            type="datetimerange"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            style="width: 340px;"
+            @change="onTimeChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" size="small" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button size="small" icon="el-icon-refresh-left" @click="resetSearch">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
-    <el-table v-loading="listLoading" :data="list" size="small" style="width: 100%;">
+    <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." size="small" style="width: 100%;">
       <el-table-column prop="orderCode" label="订单号" min-width="200" show-overflow-tooltip />
       <el-table-column label="动作" width="140">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="actionTag(scope.row.action)">{{ actionText(scope.row.action) }}</el-tag>
+          <span :class="['cell-normal', actionTag(scope.row.action) === 'danger' ? 'text-danger' : '']">{{ actionText(scope.row.action) }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="reason" label="原因" min-width="220" show-overflow-tooltip />
@@ -44,6 +46,12 @@
       <el-table-column label="操作时间" width="170">
         <template slot-scope="scope">{{ formatTime(scope.row.createTime) }}</template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无异常处理记录</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">

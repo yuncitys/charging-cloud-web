@@ -34,35 +34,37 @@
       </div>
     </div>
 
-    <div class="pi-toolbar">
-      <el-select
-        v-model="status"
-        clearable
-        placeholder="全部状态"
-        class="pi-toolbar__status"
-        @change="reload"
-      >
-        <el-option v-for="s in statusOptions" :key="s.value" :value="s.value" :label="s.label" />
-      </el-select>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')"
-        icon="el-icon-view"
-        @click="onPreview"
-      >预览账单</el-button>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')"
-        type="primary"
-        icon="el-icon-document-add"
-        @click="onGenerate"
-      >生成本月账单</el-button>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue')"
-        type="success"
-        icon="el-icon-s-promotion"
-        :disabled="!readyBatches.length"
-        @click="onIssueAll"
-      >提交全部待开票（{{ readyBatches.length }}）</el-button>
-      <span class="pi-toolbar__hint">账单按月生成，同一商户同一月份只生成一张账单、开一张发票</span>
+    <div class="filter-container list-filter pi-toolbar">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="reload">
+        <el-form-item label="账单状态">
+          <el-select v-model="status" clearable placeholder="全部" class="pi-toolbar__status" @change="reload">
+            <el-option v-for="s in statusOptions" :key="s.value" :value="s.value" :label="s.label" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="reload">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')"
+            icon="el-icon-view"
+            @click="onPreview"
+          >预览账单</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:batch:generate')"
+            type="primary"
+            icon="el-icon-document-add"
+            @click="onGenerate"
+          >生成本月账单</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':platformInvoice:record:issue')"
+            type="success"
+            icon="el-icon-s-promotion"
+            :disabled="!readyBatches.length"
+            @click="onIssueAll"
+          >提交全部待开票（{{ readyBatches.length }}）</el-button>
+        </el-form-item>
+      </el-form>
+      <div class="pi-toolbar__hint">账单按月生成，同一商户同一月份只生成一张账单、开一张发票</div>
     </div>
 
     <el-table
@@ -110,9 +112,7 @@
       </el-table-column>
       <el-table-column label="状态" width="120" align="center">
         <template slot-scope="scope">
-          <el-tag :type="statusTag(scope.row.status)" size="small" effect="plain">
-            {{ statusText(scope.row.status) }}
-          </el-tag>
+          <span :class="['cell-normal', statusTag(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ statusText(scope.row.status) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="商户确认" width="130" align="center">
@@ -122,13 +122,9 @@
             :content="confirmTip(scope.row)"
             placement="top"
           >
-            <el-tag :type="confirmTag(scope.row.confirmStatus)" size="small" effect="plain">
-              {{ confirmText(scope.row.confirmStatus) }}
-            </el-tag>
+            <span :class="['cell-normal', confirmTag(scope.row.confirmStatus) === 'danger' ? 'text-danger' : '']">{{ confirmText(scope.row.confirmStatus) }}</span>
           </el-tooltip>
-          <el-tag v-else :type="confirmTag(scope.row.confirmStatus)" size="small" effect="plain">
-            {{ confirmText(scope.row.confirmStatus) }}
-          </el-tag>
+          <span v-else :class="['cell-normal', confirmTag(scope.row.confirmStatus) === 'danger' ? 'text-danger' : '']">{{ confirmText(scope.row.confirmStatus) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="说明" min-width="260" align="left">
@@ -594,6 +590,10 @@ export default {
       this.page = 1
       this.getList()
     },
+    resetFilter() {
+      this.status = ''
+      this.reload()
+    },
     onSizeChange(size) {
       this.limit = size
       this.getList()
@@ -650,7 +650,7 @@ export default {
     },
     onMerchantConfirm(row) {
       this.$confirm(
-        `确认「${this.merchantName(row.merchantId)} · ${row.invoiceMonth}」应开票金额 ¥${this.money(row.invoiceAmount)} 无误？确认后将以当前账号记录确认人。`,
+        `确认「${this.merchantName(row.merchantId)} - ${row.invoiceMonth}」应开票金额 ¥${this.money(row.invoiceAmount)} 无误？确认后将以当前账号记录确认人。`,
         '确认账单',
         { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' }
       )
@@ -687,7 +687,7 @@ export default {
     },
     onIssue(row) {
       this.$confirm(
-        `确认对「${this.merchantName(row.merchantId)} · ${row.invoiceMonth}」提交开票？应开票金额 ¥${this.money(row.invoiceAmount)}。`,
+        `确认对「${this.merchantName(row.merchantId)} - ${row.invoiceMonth}」提交开票？应开票金额 ¥${this.money(row.invoiceAmount)}。`,
         '提交开票',
         { type: 'warning', confirmButtonText: '确认开票' }
       )
@@ -729,7 +729,7 @@ export default {
     },
     onVoid(row) {
       this.$confirm(
-        `作废「${this.merchantName(row.merchantId)} · ${row.invoiceMonth}」这笔账单？作废后需重新生成。`,
+        `作废「${this.merchantName(row.merchantId)} - ${row.invoiceMonth}」这笔账单？作废后需重新生成。`,
         '作废账单',
         { type: 'warning' }
       )
@@ -846,9 +846,6 @@ export default {
 
 .pi-toolbar {
   margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 .pi-batch-table ::v-deep .el-table__fixed-right .cell {
@@ -867,11 +864,9 @@ export default {
 
 .pi-toolbar__status {
   width: 150px;
-  margin-right: 12px;
 }
 
 .pi-toolbar__hint {
-  margin-left: 12px;
   font-size: 12px;
   color: #909399;
 }

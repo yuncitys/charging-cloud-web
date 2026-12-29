@@ -1,51 +1,47 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="searchForm.email"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="用户邮箱"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="searchForm.phone"
-        style="width: 150px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="用户手机号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        查询
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="用户邮箱">
+          <el-input v-model.trim="searchForm.email" style="width: 180px" placeholder="请输入用户邮箱" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="用户手机号">
+          <el-input v-model.trim="searchForm.phone" style="width: 180px" placeholder="请输入用户手机号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="userCode" label="用户编号" />
-        <el-table-column prop="phone" label="手机号" />
-        <el-table-column prop="email" label="邮箱" />
-        <el-table-column prop="taxName" label="发票抬头" />
-        <el-table-column prop="taxNum" label="税号" />
-        <el-table-column prop="property" label="发票性质">
-          <template #default="scope">
-            <el-tag :type="scope.row.property == 1 ? '' : 'success'">{{ formatInvoiceTitleType(scope.row.property) }}</el-tag>
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="用户 / 联系方式" min-width="190">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.userCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>手机</em>{{ scope.row.phone || '-' }}</span>
+              <span v-if="scope.row.email" class="cell-meta__item"><em>邮箱</em>{{ scope.row.email }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="bank" label="银行开户行" />
-        <el-table-column prop="bankNum" label="银行卡号" />
-        <el-table-column prop="isDefault" label="是否默认">
+        <el-table-column label="发票抬头 / 税号" min-width="230">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.taxName || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.taxNum || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="开户行 / 账号" min-width="200">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.bank || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.bankNum || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="发票性质" width="120" align="center">
+          <template #default="scope">
+            <span class="cell-normal">{{ formatInvoiceTitleType(scope.row.property) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="默认" width="90" align="center">
           <template #default="scope">
             <el-switch
               v-model="scope.row.isDefault"
@@ -55,23 +51,36 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150">
+        <el-table-column label="操作" width="140" align="right" fixed="right">
           <template #default="{row}">
-            <el-tooltip v-if="btnAuthen.permsVerifAuthention(':invoiceCustomer:addOrUpdate')" class="item" effect="dark" content="修改" placement="top">
-              <el-button type="primary" size="mini" icon="el-icon-edit" @click="edit(row)" />
-            </el-tooltip>
-
-            <el-tooltip v-if="btnAuthen.permsVerifAuthention(':invoiceCustomer:delete')" class="item" effect="dark" content="删除本条数据" placement="top">
-              <el-button icon="el-icon-delete" size="mini" type="danger" @click="del(row)" />
-            </el-tooltip>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':invoiceCustomer:addOrUpdate')"
+                type="primary"
+                size="mini"
+                @click="edit(row)"
+              >修改</el-button>
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':invoiceCustomer:delete')"
+                type="danger"
+                size="mini"
+                @click="del(row)"
+              >删除</el-button>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无发票抬头</p>
+          </div>
+        </template>
       </el-table>
 
       <div class="pagination-container">
         <el-pagination
           :current-page="searchForm.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="searchForm.limit"
           :total="total"
           background
@@ -133,6 +142,12 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.email = ''
+      this.searchForm.phone = ''
       this.searchForm.page = 1
       this.getLists()
     },

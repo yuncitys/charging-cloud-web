@@ -20,84 +20,92 @@
       <el-button v-if="canAudit" type="warning" size="mini" @click="showPending">去处理</el-button>
     </div>
 
-    <div class="filter-container">
-      <div class="filter-row">
-        <el-input
-          v-model="listQuery.keyword"
-          style="width: 240px;"
-          placeholder="商户名称 / 销方抬头 / 税号"
-          clearable
-          @keyup.enter.native="handleFilter"
-          @clear="handleFilter"
-        />
-        <el-select v-model="listQuery.status" style="width: 150px;" clearable placeholder="档案状态" @change="handleFilter">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
-        <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
-        <el-button v-if="canSubmit" :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
-          批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
-        </el-button>
-        <el-button v-if="canView" icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
-        <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="关键词">
+          <el-input v-model.trim="listQuery.keyword" style="width: 220px" placeholder="商户名称 / 销方抬头 / 税号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="档案状态">
+          <el-select v-model="listQuery.status" style="width: 150px" clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-s-check" @click="handleBatchAudit(true)">批量通过</el-button>
+          <el-button v-if="canAudit" :disabled="!selection.length" icon="el-icon-close" @click="handleBatchAudit(false)">批量驳回</el-button>
+          <el-button v-if="canSubmit" :disabled="!selection.length" icon="el-icon-s-promotion" @click="handleBatchSubmit">
+            批量提交审核{{ selection.length ? '（' + selection.length + '）' : '' }}
+          </el-button>
+          <el-button v-if="canView" icon="el-icon-download" :loading="exportLoading" @click="handleExport">导出</el-button>
+          <el-button icon="el-icon-setting" @click="$router.push('/finance/invoiceChannel')">渠道配置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" align="center" />
-      <el-table-column type="index" width="55" label="序号" align="center" />
-      <el-table-column prop="merchantName" label="商户名称" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="sellerName" label="销方抬头" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="sellerTaxNo" label="纳税人识别号" width="200" show-overflow-tooltip />
-      <el-table-column label="纳税人性质" width="120" align="center">
-        <template slot="header">
-          纳税人性质
-          <el-tooltip effect="dark" placement="top" content="一般纳税人电费固定 13%、服务费可选 13% 或 6%；小规模电费与服务费只能 1% 或 3%。">
-            <i class="el-icon-warning-outline hint-icon" />
-          </el-tooltip>
+      <el-table-column label="商户 / 销方" min-width="220">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.merchantName || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>销方抬头</em>{{ scope.row.sellerName || '-' }}</span>
+            <span class="cell-meta__item"><em>纳税人识别号</em>{{ scope.row.sellerTaxNo || '-' }}</span>
+          </div>
         </template>
-        <template slot-scope="scope">{{ scope.row.taxpayerType === 1 ? '小规模' : (scope.row.taxpayerType === 2 ? '一般纳税人' : '-') }}</template>
       </el-table-column>
-      <el-table-column label="税率（电费/服务费）" width="190" align="center">
+      <el-table-column label="纳税人 / 税率" width="180" align="center">
         <template slot="header">
-          税率（电费/服务费）
-          <el-tooltip effect="dark" placement="top" content="展示当前档案的电费税率 / 服务费税率。税率只能取税率字典中的值，改动后需重新审核。">
+          纳税人 / 税率
+          <el-tooltip effect="dark" placement="top" content="一般纳税人电费固定 13%、服务费可选 13% 或 6%；小规模电费与服务费只能 1% 或 3%。税率只能取税率字典中的值，改动后需重新审核。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <span>{{ scope.row.elecTaxRate != null ? scope.row.elecTaxRate + '%' : '-' }} / {{ scope.row.svcTaxRate != null ? scope.row.svcTaxRate + '%' : '-' }}</span>
+          <div class="cell-normal">{{ scope.row.taxpayerType === 1 ? '小规模' : (scope.row.taxpayerType === 2 ? '一般纳税人' : '-') }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>电费税率</em>{{ scope.row.elecTaxRate != null ? scope.row.elecTaxRate + '%' : '-' }}</span>
+            <span class="cell-meta__item"><em>服务费税率</em>{{ scope.row.svcTaxRate != null ? scope.row.svcTaxRate + '%' : '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="channelName" label="开票渠道" width="160" show-overflow-tooltip />
-      <el-table-column label="状态" width="140" align="center">
+      <el-table-column label="状态 / 渠道" width="220" align="center">
         <template slot="header">
-          状态
+          状态 / 渠道
           <el-tooltip effect="dark" placement="top" content="待补全：资料未填全；待确认：已建档等商户确认；待审核：等运营审核；已生效：可正常开票；已停用：该商户暂不能开票。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <el-tag :type="statusTagType(scope.row.status)" size="mini">{{ statusText(scope.row.status) }}</el-tag>
+          <div class="cell-normal">{{ statusText(scope.row.status) }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>开票渠道</em>{{ scope.row.channelName || '-' }}</span>
+            <span class="cell-meta__item"><em>更新</em>{{ (scope.row.updateTime | formatDate) || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="更新时间" width="170" align="center">
-        <template slot-scope="scope">{{ scope.row.updateTime | formatDate }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="260" align="center" fixed="right">
+      <el-table-column label="操作" width="250" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button v-if="canView" type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
-          <el-button
-            v-if="Number(scope.row.status) === 1 && canAudit"
-            type="success"
-            size="mini"
-            plain
-            @click="handleRowAudit(scope.row)"
-          >审核</el-button>
-          <el-button size="mini" icon="el-icon-key" @click="toLoginConfig(scope.row)">渠道登录</el-button>
+          <div class="op-actions">
+            <el-button v-if="canView" type="primary" size="mini" @click="openProfile(scope.row)">维护</el-button>
+            <el-button
+              v-if="Number(scope.row.status) === 1 && canAudit"
+              type="success"
+              size="mini"
+              plain
+              @click="handleRowAudit(scope.row)"
+            >审核</el-button>
+            <el-button size="mini" icon="el-icon-key" @click="toLoginConfig(scope.row)">渠道登录</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无商户开票档案</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -186,6 +194,12 @@ export default {
       }).finally(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.keyword = ''
+      this.listQuery.status = undefined
       this.listQuery.page = 1
       this.getList()
     },

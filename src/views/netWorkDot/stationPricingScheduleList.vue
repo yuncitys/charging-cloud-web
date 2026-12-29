@@ -1,42 +1,38 @@
 <template>
   <div class="app-container station-pricing-schedule">
-    <div class="filter-container">
-      <el-input
-        v-model="query.scheduleName"
-        class="filter-item"
-        style="width: 220px; margin-right: 10px;"
-        placeholder="任务名称"
-        clearable
-        @keyup.enter.native="onSearch"
-      />
-      <el-select
-        v-model="query.status"
-        class="filter-item"
-        style="width: 140px; margin-right: 10px;"
-        placeholder="计划状态"
-        clearable
-      >
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-date-picker
-        v-model="query.dateRange"
-        type="datetimerange"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        range-separator="至"
-        start-placeholder="生效时间起"
-        end-placeholder="生效时间止"
-        class="filter-item"
-        style="margin-right: 10px;"
-      />
-      <el-button class="filter-item" type="primary" size="mini" icon="el-icon-search" @click="onSearch">查询</el-button>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':station:charge:carSchedule:add')"
-        class="filter-item"
-        type="primary"
-        size="mini"
-        icon="el-icon-plus"
-        @click="openDrawer('create')"
-      >新建调价任务</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="任务名称">
+          <el-input v-model.trim="query.scheduleName" style="width: 190px" placeholder="请输入任务名称" clearable @keyup.enter.native="onSearch" />
+        </el-form-item>
+        <el-form-item label="计划状态">
+          <el-select v-model="query.status" style="width: 140px" placeholder="全部" clearable>
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="生效时间">
+          <el-date-picker
+            v-model="query.dateRange"
+            type="datetimerange"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
+            range-separator="至"
+            start-placeholder="生效时间起"
+            end-placeholder="生效时间止"
+            style="width: 340px"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="onSearch">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetScheduleFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':station:charge:carSchedule:add')"
+            type="primary"
+            icon="el-icon-plus"
+            @click="openDrawer('create')"
+          >新建调价任务</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-table
@@ -47,35 +43,58 @@
       highlight-current-row
       style="width: 100%;"
     >
-      <el-table-column type="index" label="序号" width="60" align="center" header-align="center" />
-      <el-table-column prop="scheduleName" label="任务名称" min-width="150" align="center" header-align="center" show-overflow-tooltip />
-      <el-table-column prop="stationNames" label="站点" min-width="180" align="center" header-align="center" show-overflow-tooltip />
-      <el-table-column prop="toDevicePriceId" label="目标模板ID" width="110" align="center" header-align="center" />
-      <el-table-column prop="templateName" label="计费规则模板" min-width="160" align="center" header-align="center" show-overflow-tooltip />
-      <el-table-column prop="effectiveTimeText" label="生效时间" width="170" align="center" header-align="center" />
-      <el-table-column prop="status" label="状态" width="110" align="center" header-align="center">
+      <el-table-column label="任务 / 站点" min-width="260">
         <template slot-scope="scope">
-          <el-tag :type="statusTagType(scope.row.status)">{{ formatStatus(scope.row.status) }}</el-tag>
+          <div class="cell-main">{{ scope.row.scheduleName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>站点</em>{{ scope.row.stationNames || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" min-width="180" align="center" header-align="center" show-overflow-tooltip />
-      <el-table-column label="操作" width="220" align="center" header-align="center" fixed="right">
+      <el-table-column label="计费模板 / ID" min-width="220">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="viewDetail(scope.row)">详情</el-button>
-          <el-button
-            v-if="canEdit(scope.row) && btnAuthen.permsVerifAuthention(':station:charge:carSchedule:edit')"
-            type="warning"
-            size="mini"
-            @click="openDrawer('edit', scope.row)"
-          >编辑</el-button>
-          <el-button
-            v-if="canCancel(scope.row) && btnAuthen.permsVerifAuthention(':station:charge:carSchedule:cancel')"
-            type="danger"
-            size="mini"
-            @click="cancelSchedule(scope.row)"
-          >取消</el-button>
+          <div class="cell-normal">{{ scope.row.templateName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>目标模板ID</em>{{ scope.row.toDevicePriceId == null ? '-' : scope.row.toDevicePriceId }}</span>
+          </div>
         </template>
       </el-table-column>
+      <el-table-column prop="effectiveTimeText" label="生效时间" width="180">
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.effectiveTimeText || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column label="状态" width="110" align="center">
+        <template slot-scope="scope">
+          <span :class="['cell-normal', statusTagType(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ formatStatus(scope.row.status) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="remark" label="备注" min-width="170" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.remark || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column label="操作" width="220" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button type="primary" size="mini" @click="viewDetail(scope.row)">详情</el-button>
+            <el-button
+              v-if="canEdit(scope.row) && btnAuthen.permsVerifAuthention(':station:charge:carSchedule:edit')"
+              type="primary"
+              size="mini"
+              @click="openDrawer('edit', scope.row)"
+            >编辑</el-button>
+            <el-button
+              v-if="canCancel(scope.row) && btnAuthen.permsVerifAuthention(':station:charge:carSchedule:cancel')"
+              type="danger"
+              size="mini"
+              @click="cancelSchedule(scope.row)"
+            >取消</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无调价任务</p>
+        </div>
+      </template>
     </el-table>
     <div class="pagination-container">
       <el-pagination
@@ -488,6 +507,13 @@ export default {
       return row && row.status === 0
     },
     onSearch() {
+      this.query.page = 1
+      this.loadPage()
+    },
+    resetScheduleFilter() {
+      this.query.scheduleName = ''
+      this.query.status = ''
+      this.query.dateRange = []
       this.query.page = 1
       this.loadPage()
     },

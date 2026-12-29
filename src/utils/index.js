@@ -30,16 +30,25 @@ export function parseTime(time, cFormat) {
   const format = cFormat || '{y}-{m}-{d} {h}:{i}:{s}'
   let date
   if (typeof time === 'object') {
-    date = time
+    date = time instanceof Date ? time : new Date(time)
   } else {
     if ((typeof time === 'string')) {
-      if ((/^[0-9]+$/.test(time))) {
+      const raw = time.trim()
+      if ((/^[0-9]+$/.test(raw))) {
         // support "1548221490638"
-        time = parseInt(time)
+        time = parseInt(raw)
+      } else if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+        // 后端 java.util.Date 默认输出 ISO 时间（如 2026-12-23T17:57:21），
+        // 直接替换 - 为 / 会得到 2026/12/23T17:57:21，导致 Invalid Date / NaN
+        if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(raw)) {
+          time = raw
+        } else {
+          time = raw.replace('T', ' ').replace(/-/g, '/')
+        }
       } else {
         // support safari
         // https://stackoverflow.com/questions/4310953/invalid-date-in-safari
-        time = time.replace(new RegExp(/-/gm), '/')
+        time = raw.replace(new RegExp(/-/gm), '/')
       }
     }
 
@@ -47,6 +56,9 @@ export function parseTime(time, cFormat) {
       time = time * 1000
     }
     date = new Date(time)
+  }
+  if (!date || isNaN(date.getTime())) {
+    return null
   }
   const formatObj = {
     y: date.getFullYear(),

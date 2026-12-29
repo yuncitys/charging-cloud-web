@@ -1,84 +1,50 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入设备号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.deviceStatus"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择设备状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select v-model="listQuery.merchantId" style="width: 200px;margin-right: 20px ;" class="filter-item" filterable clearable placeholder="归属商户" @change="handleFilter()">
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-
-      <el-button type="primary" style="margin-right: 20px ;" class="filter-item" icon="el-icon-search" @click="handleFilter">
-        查询
-      </el-button>
-
-      <div class="toolbar-actions">
-        <addPage :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchPutDevice'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onbatchDevicePutState"
-        >
-          批量入库
-        </el-button>
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="onBatchSetPower"
-        >
-          批量设置设备参数
-        </el-button>
-        <!-- 收费标准 -->
-        <el-button
-          v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          @click="batchAddDevicePrice"
-        >
-          批量设置收费标准
-        </el-button>
-        <el-button
-          style="margin-right: 20px ;"
-          type="primary"
-          class="filter-item"
-          :loading="downloadLoading"
-          icon="el-icon-download"
-          @click="handleDownload"
-        >模板下载
-        </el-button>
-        <!-- 批量导入设备 -->
-        <batchAddDevice :list-rule-id="listRuleIdForChild" @getLists="getLists" />
-        <!-- 导出配置 -->
-        <device-config :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
-        <!--导出Excel  -->
-        <downExcel :query-data="listQuery" :export-keys="exportKeys" />
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="设备号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 160px" placeholder="请输入设备号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="设备状态">
+          <el-select v-model="listQuery.deviceStatus" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="归属商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" placeholder="全部" filterable clearable @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <addPage :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchPutDevice'))"
+            type="primary"
+            @click="onbatchDevicePutState"
+          >批量入库</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:batchSetPower'))"
+            type="primary"
+            @click="onBatchSetPower"
+          >批量设置设备参数</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(rulePerm(':device:deviceList:allCharge'))"
+            type="primary"
+            @click="batchAddDevicePrice"
+          >批量设置收费标准</el-button>
+          <el-button
+            type="primary"
+            :loading="downloadLoading"
+            icon="el-icon-download"
+            @click="handleDownload"
+          >模板下载</el-button>
+          <batchAddDevice :list-rule-id="listRuleIdForChild" @getLists="getLists" />
+          <device-config :list-rule-id="listRuleIdForChild" :sync-rule-id-from-list="true" @getLists="getLists" />
+          <downExcel :query-data="listQuery" :export-keys="exportKeys" />
+        </el-form-item>
+      </el-form>
 
       <el-tabs v-model="activeName" type="card" @tab-click="handleClick">
         <el-tab-pane
@@ -90,7 +56,6 @@
       </el-tabs>
 
       <div class="filter-container">
-        <el-checkbox v-model="formThead.ruleId" label="产品名称">产品名称</el-checkbox>
         <el-checkbox v-model="formThead.deviceCode" label="设备号">设备号</el-checkbox>
         <el-checkbox v-model="formThead.deviceTypeName" label="设备类型">设备类型</el-checkbox>
         <el-checkbox v-model="formThead.deviceSignal" label="设备信号">设备信号</el-checkbox>
@@ -110,7 +75,7 @@
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
@@ -118,127 +83,74 @@
         @selection-change="selectionChange"
       >
         <el-table-column type="selection" align="center" />
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column v-if="formThead.ruleId" prop="ruleId" label="产品名称" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            {{ $dict.formatDeviceRule(scope.row.ruleId) }}
-          </template>
-        </el-table-column>
         <el-table-column
-          v-if="formThead.deviceCode"
-          prop="deviceCode"
-          label="设备号"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceTypeName"
-          prop="deviceTypeName"
-          label="设备类型"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceStatus"
-          prop="deviceStatus"
-          label="设备状态"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.deviceCode || formThead.deviceName || formThead.deviceTypeName"
+          label="设备信息"
+          min-width="250"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.deviceStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</el-tag>
+            <div v-if="formThead.deviceCode" class="cell-main">{{ scope.row.deviceCode || '-' }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span v-if="formThead.deviceName" class="cell-meta__item"><em>名称</em>{{ scope.row.deviceName || '-' }}</span>
+              <span v-if="formThead.deviceTypeName" class="cell-meta__item"><em>类型</em>{{ scope.row.deviceTypeName || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.deviceImei"
-          prop="deviceImei"
-          label="imei号"
+          v-if="formThead.deviceStatus || formThead.activateStatus"
+          label="状态"
+          width="150"
           align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceSim"
-          prop="deviceSim"
-          label="sim号"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceSignal"
-          prop="deviceSignal"
-          label="设备信号"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.deviceVersion"
-          prop="deviceVersion"
-          label="设备版本"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
+        >
+          <template slot-scope="scope">
+            <div
+              v-if="formThead.deviceStatus"
+              :class="['cell-main', Number(scope.row.deviceStatus) !== 1 ? 'text-danger' : '']"
+            >{{ $dict.formatDeviceStatus(scope.row.deviceStatus) }}</div>
+            <div class="cell-meta cell-meta--stack">
+              <span v-if="formThead.activateStatus" class="cell-meta__item">
+                <em>激活</em>
+                <span :class="Number(scope.row.activateStatus) !== 1 ? 'text-danger' : ''">
+                  {{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}
+                </span>
+              </span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column
           v-if="formThead.deviceChargePattern"
-          prop="deviceChargePattern"
           label="是否免费"
+          width="100"
           align="center"
-          :show-overflow-tooltip="isPc"
         >
           <template slot-scope="scope">
-            <span>{{ $dict.formatDeviceIsFree(scope.row.deviceChargePattern) }}</span>
+            <span class="cell-normal">{{ $dict.formatDeviceIsFree(scope.row.deviceChargePattern) }}</span>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.priceType"
-          prop="priceType"
-          label="计费类型"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.deviceSignal || formThead.deviceVersion || formThead.deviceImei || formThead.deviceSim"
+          label="通信 / 版本"
+          min-width="230"
         >
           <template slot-scope="scope">
-            <span>{{ $dict.formatPriceType(scope.row.priceType) }}</span>
+            <div class="cell-meta cell-meta--stack">
+              <span v-if="formThead.deviceSignal" class="cell-meta__item"><em>信号</em>{{ scope.row.deviceSignal || '-' }}</span>
+              <span v-if="formThead.deviceVersion" class="cell-meta__item"><em>版本</em>{{ scope.row.deviceVersion || '-' }}</span>
+              <span v-if="formThead.deviceImei" class="cell-meta__item"><em>IMEI</em>{{ scope.row.deviceImei || '-' }}</span>
+              <span v-if="formThead.deviceSim" class="cell-meta__item"><em>SIM</em>{{ scope.row.deviceSim || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
-          v-if="formThead.feeName"
-          prop="feeName"
-          label="计费标准"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        />
-        <el-table-column
-          v-if="formThead.activateStatus"
-          prop="activateStatus"
-          label="激活状态"
-          align="center"
-          :show-overflow-tooltip="isPc"
+          v-if="formThead.networkName || formThead.networkAddress"
+          label="站点 / 地址"
+          min-width="220"
         >
           <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.activateStatus) === 1 ? 'success' : 'danger'">{{ $dict.formatDeviceActivateStatus(scope.row.activateStatus) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="formThead.activateTime"
-          prop="activateTime"
-          label="激活时间"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.activateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="formThead.createTime"
-          prop="createTime"
-          label="创建时间"
-          align="center"
-          :show-overflow-tooltip="isPc"
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div v-if="formThead.networkName" class="cell-normal">{{ scope.row.networkName || '-' }}</div>
+            <div v-if="formThead.networkAddress" class="cell-meta cell-meta--stack">
+              <div class="cell-meta__item">{{ scope.row.networkAddress || '-' }}</div>
+            </div>
           </template>
         </el-table-column>
         <el-table-column v-if="formThead.adminId" prop="adminId" label="代理商" align="center" width="120">
@@ -246,11 +158,34 @@
             <div v-if="scope.row.adminId">
               <deviceAdmin :row_data="scope.row" />
             </div>
-            <div v-else>
-              未分配代理商
+            <div v-else>未分配代理商</div>
+          </template>
+        </el-table-column>
+        <el-table-column
+          v-if="formThead.priceType || formThead.feeName"
+          label="计费配置"
+          min-width="190"
+        >
+          <template slot-scope="scope">
+            <div class="cell-meta cell-meta--stack">
+              <span v-if="formThead.priceType" class="cell-meta__item"><em>计费类型</em>{{ $dict.formatPriceType(scope.row.priceType) }}</span>
+              <span v-if="formThead.feeName" class="cell-meta__item"><em>计费标准</em>{{ scope.row.feeName || '-' }}</span>
             </div>
           </template>
         </el-table-column>
+        <el-table-column
+          v-if="formThead.activateTime || formThead.createTime"
+          label="时间"
+          min-width="210"
+        >
+          <template slot-scope="scope">
+            <div class="cell-meta cell-meta--stack">
+              <span v-if="formThead.activateTime" class="cell-meta__item"><em>激活</em>{{ scope.row.activateTime | formatDate }}</span>
+              <span v-if="formThead.createTime" class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
         <el-table-column label="操作" align="center" width="280">
           <template slot-scope="scope">
             <device-table-actions :show-more="hasDeviceMoreActions()">
@@ -485,7 +420,6 @@ export default {
       },
       cacheKey: 'undeviceList',
       formThead: {
-        ruleId: true,
         deviceCode: true,
         deviceTypeName: true,
         deviceSignal: true,
@@ -532,7 +466,7 @@ export default {
       return getRuleIdTabs()
     },
     exportKeys() {
-      return Object.keys(this.formThead).filter(k => this.formThead[k] === true)
+      return Object.keys(this.formThead).filter(k => k !== 'ruleId' && this.formThead[k] === true)
     },
     /** 与当前列表 Tab 一致，供新增/批量导入/生成设备弹窗默认 ruleId */
     listRuleIdForChild() {
@@ -572,7 +506,9 @@ export default {
     const raw = localStorage.getItem(this.cacheKey)
     if (raw) {
       try {
-        this.formThead = JSON.parse(raw)
+        const cached = JSON.parse(raw)
+        if (cached && cached.ruleId !== undefined) delete cached.ruleId
+        this.formThead = cached
       } catch (e) {
         console.warn('parse cache error', e)
       }
@@ -669,6 +605,15 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
+      this.listQuery.networkName = ''
+      this.listQuery.networkAddress = ''
+      this.listQuery.deviceStatus = ''
+      this.listQuery.merchantId = ''
       this.listQuery.page = 1
       this.getLists()
     },
@@ -882,40 +827,6 @@ export default {
 </script>
 
 <style scoped="scoped">
-  .toolbar-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    align-content: flex-start;
-    flex-wrap: wrap;
-    column-gap: 20px;
-    row-gap: 12px;
-    margin: 15px 0;
-  }
-
-  .toolbar-actions > * {
-    margin: 0 !important;
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-  }
-
-  .filter-container .toolbar-actions .el-button.filter-item,
-  .toolbar-actions ::v-deep .el-button {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    vertical-align: middle !important;
-    margin: 0 !important;
-    margin-bottom: 0 !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
-    padding: 0 20px !important;
-    line-height: 1 !important;
-    box-sizing: border-box !important;
-  }
-
   .portText {
     font-weight: bold;
     color: #000000;

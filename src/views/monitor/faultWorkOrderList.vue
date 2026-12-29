@@ -1,81 +1,54 @@
 <template>
   <div class="app-container fault-work-orders">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.workOrderNo"
-        class="filter-item"
-        style="width: 180px; margin-right: 20px;"
-        placeholder="工单编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.deviceCode"
-        class="filter-item"
-        style="width: 160px; margin-right: 20px;"
-        placeholder="设备编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-select
-        v-model="listQuery.source"
-        class="filter-item"
-        style="width: 130px; margin-right: 20px;"
-        clearable
-        placeholder="来源"
-        @change="handleFilter"
-      >
-        <el-option v-for="item in sourceOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select
-        v-model="listQuery.alarmCode"
-        class="filter-item"
-        style="width: 170px; margin-right: 20px;"
-        clearable
-        placeholder="告警项"
-        @change="handleFilter"
-      >
-        <el-option v-for="item in alarmOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-input
-        v-model="listQuery.assigneeName"
-        class="filter-item"
-        style="width: 140px; margin-right: 20px;"
-        placeholder="指派人"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-select
-        v-model="listQuery.stationId"
-        class="filter-item"
-        style="width: 220px; margin-right: 20px;"
-        filterable
-        clearable
-        placeholder="请选择充电站"
-        @change="handleFilter"
-      >
-        <el-option v-for="item in stationList" :key="item.id" :label="item.networkName" :value="item.id" />
-      </el-select>
-      <el-date-picker
-        v-model="dateRange"
-        class="filter-item"
-        style="width: 260px; margin-right: 20px;"
-        type="daterange"
-        value-format="yyyy-MM-dd"
-        range-separator="至"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        @change="handleFilter"
-      />
-      <el-checkbox v-model="listQuery.mine" class="filter-item" style="margin-right: 20px;" @change="handleFilter">只看我的</el-checkbox>
-      <el-checkbox v-model="listQuery.overdue" class="filter-item" style="margin-right: 20px;" @change="handleFilter">只看超时</el-checkbox>
-      <el-button type="primary" size="mini" class="filter-item" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button size="mini" class="filter-item" icon="el-icon-refresh" @click="handleReset">重置</el-button>
-      <el-button v-if="hasPerm('create')" size="mini" class="filter-item" icon="el-icon-plus" @click="openCreateDialog">手工建单</el-button>
-      <el-button v-if="hasPerm('export')" size="mini" class="filter-item" icon="el-icon-download" :loading="exporting" @click="exportList">导出</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="工单编号">
+          <el-input v-model.trim="listQuery.workOrderNo" style="width: 160px" placeholder="请输入工单编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="设备编号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 150px" placeholder="请输入设备编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="来源">
+          <el-select v-model="listQuery.source" style="width: 130px" clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in sourceOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="告警项">
+          <el-select v-model="listQuery.alarmCode" style="width: 160px" clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in alarmOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="指派人">
+          <el-input v-model.trim="listQuery.assigneeName" style="width: 130px" placeholder="请输入指派人" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="充电站">
+          <el-select v-model="listQuery.stationId" style="width: 190px" filterable clearable placeholder="请选择充电站" @change="handleFilter">
+            <el-option v-for="item in stationList" :key="item.id" :label="item.networkName" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="日期范围">
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            value-format="yyyy-MM-dd"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 260px"
+            @change="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item label="筛选">
+          <el-checkbox v-model="listQuery.mine" @change="handleFilter">只看我的</el-checkbox>
+          <el-checkbox v-model="listQuery.overdue" @change="handleFilter">只看超时</el-checkbox>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="handleReset">重置</el-button>
+          <el-button v-if="hasPerm('create')" icon="el-icon-plus" @click="openCreateDialog">手工建单</el-button>
+          <el-button v-if="hasPerm('export')" icon="el-icon-download" :loading="exporting" @click="exportList">导出</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-tabs v-model="activeStatus" class="status-tabs" @tab-click="handleStatusTab">
@@ -84,7 +57,7 @@
       </el-tab-pane>
     </el-tabs>
     <div v-if="listQuery.statusIn" class="status-in-tag">
-      <el-tag size="small" closable @close="clearStatusIn">{{ statusInLabel }}</el-tag>
+      <el-button size="mini" type="info" plain @click="clearStatusIn">{{ statusInLabel }} ×</el-button>
     </div>
 
     <div v-if="selection.length" class="batch-bar">
@@ -99,7 +72,7 @@
       ref="table"
       v-loading="listLoading"
       :data="list"
-      element-loading-text="拼命加载中......"
+      element-loading-text="加载中..."
       fit
       highlight-current-row
       style="width: 100%;"
@@ -114,13 +87,16 @@
       </el-table-column>
       <el-table-column prop="status" label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="statusType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+          <span :class="['cell-normal', statusType(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ statusLabel(scope.row.status) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="站点 / 设备" min-width="200">
         <template slot-scope="scope">
           <div class="cell-main cell-ellipsis" :title="rowStationName(scope.row)">{{ rowStationName(scope.row) }}</div>
-          <div class="cell-sub cell-ellipsis">{{ disp(scope.row.deviceCode) }} · {{ connectorText(scope.row) }}</div>
+          <div class="cell-meta cell-ellipsis">
+            <span class="cell-meta__item"><em>设备</em>{{ disp(scope.row.deviceCode) }}</span>
+            <span class="cell-meta__item"><em>终端</em>{{ connectorText(scope.row) }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column prop="assigneeName" label="指派人" min-width="100" show-overflow-tooltip>
@@ -133,7 +109,7 @@
         <template slot-scope="scope">
           <div class="cell-main">
             <span :class="{ 'duration--overdue': overdue(scope.row) }">{{ duration(scope.row) }}</span>
-            <el-tag v-if="overdue(scope.row)" size="mini" type="danger" effect="plain" class="duration__tag">超时</el-tag>
+            <span v-if="overdue(scope.row)" class="duration__overdue-text">超时</span>
           </div>
           <div class="cell-sub">{{ time(scope.row.openedAt || scope.row.createTime) }} 打开</div>
         </template>
@@ -203,7 +179,7 @@
           <div class="detail-card detail-hero">
             <div class="detail-hero__head">
               <div class="detail-hero__title">{{ disp(detail.workOrder.title || detail.workOrder.alarmItem) }}</div>
-              <el-tag size="small" effect="dark" :type="statusType(detail.workOrder.status)">{{ statusLabel(detail.workOrder.status) }}</el-tag>
+              <span :class="['cell-normal', statusType(detail.workOrder.status) === 'danger' ? 'text-danger' : '']">{{ statusLabel(detail.workOrder.status) }}</span>
             </div>
             <div class="detail-hero__meta">
               <span>{{ disp(detail.workOrder.workOrderNo) }}</span>
@@ -1334,8 +1310,10 @@ export default {
   color: #f56c6c;
   font-weight: 600;
 }
-.duration__tag {
+.duration__overdue-text {
   margin-left: 4px;
+  color: #f56c6c;
+  font-size: 12px;
 }
 .fault-order-drawer {
   flex: 1;

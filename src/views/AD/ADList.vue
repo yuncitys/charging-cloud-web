@@ -1,71 +1,45 @@
 <template>
   <div class="app-container">
     <!-- 筛选区：与系统其它列表页一致（无 label，控件 + 绿色主按钮） -->
-    <div class="filter-container">
-      <el-select
-        v-model="listQuery.placementCode"
-        clearable
-        placeholder="全部展示位"
-        style="width: 220px;margin-right: 20px;"
-        class="filter-item"
-        @change="handleFilter"
-      >
-        <el-option
-          v-for="item in placementOptions"
-          :key="item.placementCode"
-          :label="item.placementName ? `${item.placementName}（${item.placementCode}）` : item.placementCode"
-          :value="item.placementCode"
-        />
-      </el-select>
-      <el-select
-        v-model="listQuery.itemStatus"
-        clearable
-        placeholder="上线状态"
-        style="width: 160px;margin-right: 20px;"
-        class="filter-item"
-        @change="handleFilter"
-      >
-        <el-option label="已上线" :value="1" />
-        <el-option label="已下线" :value="0" />
-      </el-select>
-      <el-select
-        v-model="listQuery.effectiveStatus"
-        clearable
-        placeholder="生效状态"
-        style="width: 160px;margin-right: 20px;"
-        class="filter-item"
-        @change="handleFilter"
-      >
-        <el-option v-for="item in effectiveOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button type="primary" icon="el-icon-search" class="filter-item" style="margin-right: 20px;" @click="handleFilter">查询</el-button>
-      <el-button type="primary" icon="el-icon-refresh" class="filter-item" style="margin-right: 20px;" @click="resetFilter">重置</el-button>
-
-      <div style="margin: 15px 0;">
-        <el-button
-          v-if="canEdit"
-          type="primary"
-          icon="el-icon-plus"
-          class="filter-item"
-          style="margin-right: 20px;"
-          @click="onAdd"
-        >新增内容</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="展示位">
+          <el-select v-model="listQuery.placementCode" clearable placeholder="全部" style="width: 200px" @change="handleFilter">
+            <el-option
+              v-for="item in placementOptions"
+              :key="item.placementCode"
+              :label="item.placementName ? `${item.placementName}（${item.placementCode}）` : item.placementCode"
+              :value="item.placementCode"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="上线状态">
+          <el-select v-model="listQuery.itemStatus" clearable placeholder="全部" style="width: 130px" @change="handleFilter">
+            <el-option label="已上线" :value="1" />
+            <el-option label="已下线" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="生效状态">
+          <el-select v-model="listQuery.effectiveStatus" clearable placeholder="全部" style="width: 130px" @change="handleFilter">
+            <el-option v-for="item in effectiveOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canEdit" type="primary" icon="el-icon-plus" @click="onAdd">新增内容</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
-        :header-cell-style="headerCellStyle"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="50" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span></template>
-        </el-table-column>
         <el-table-column label="素材" align="center" width="100">
           <template slot-scope="scope">
             <div class="thumb-box" @click="onPreview(scope.row)">
@@ -83,47 +57,49 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="itemTitle" label="标题" align="center" min-width="110" :show-overflow-tooltip="true" />
-        <el-table-column label="展示位" align="center" min-width="110">
+        <el-table-column prop="itemTitle" label="标题 / 展示位" min-width="210" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-tag
-              v-for="code in placementCodesOf(scope.row)"
-              :key="code"
-              size="mini"
-              type="info"
-              class="placement-tag"
-            >{{ placementName(code) }}</el-tag>
-            <span v-if="!placementCodesOf(scope.row).length">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="跳转" align="center" min-width="130" :show-overflow-tooltip="true">
-          <template slot-scope="scope">
-            <template v-if="scope.row.linkType === 'NONE' || !scope.row.linkType">
-              <span class="text-muted">不跳转</span>
-            </template>
-            <template v-else>
-              <span>{{ linkTypeLabel(scope.row.linkType) }}</span>
-              <span v-if="scope.row.linkType === 'ACTIVITY' && scope.row.activityName" class="text-muted">
-                · {{ scope.row.activityName }}
+            <div class="cell-main">{{ scope.row.itemTitle || '-' }}</div>
+            <div class="cell-meta">
+              <span v-for="code in placementCodesOf(scope.row)" :key="code" class="cell-meta__item">
+                <em>展示位</em>{{ placementName(code) }}
               </span>
-              <span v-else-if="scope.row.linkValue" class="text-muted">· {{ scope.row.linkValue }}</span>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="生效时间" align="center" min-width="172">
-          <template slot-scope="scope">
-            <div class="time-cell">
-              <div>{{ scope.row.startTime || '立即生效' }}</div>
-              <div class="time-cell__end">至 {{ scope.row.endTime || '长期有效' }}</div>
+              <span v-if="!placementCodesOf(scope.row).length" class="cell-meta__item">—</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="sorting" label="排序" align="center" width="60" />
-        <el-table-column label="生效状态" align="center" width="96">
+        <el-table-column label="跳转" min-width="180" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-tag size="mini" :type="effectiveType(resolveStatus(scope.row))">
+            <template v-if="scope.row.linkType === 'NONE' || !scope.row.linkType">
+              <span class="cell-sub">不跳转</span>
+            </template>
+            <template v-else>
+              <div class="cell-normal">{{ linkTypeLabel(scope.row.linkType) }}</div>
+              <div v-if="scope.row.linkType === 'ACTIVITY' && scope.row.activityName" class="cell-meta">
+                <span class="cell-meta__item"><em>活动</em>{{ scope.row.activityName }}</span>
+              </div>
+              <div v-else-if="scope.row.linkValue" class="cell-meta">
+                <span class="cell-meta__item"><em>目标</em>{{ scope.row.linkValue }}</span>
+              </div>
+            </template>
+          </template>
+        </el-table-column>
+        <el-table-column label="生效时间" min-width="190">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ scope.row.startTime || '立即生效' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>结束</em>{{ scope.row.endTime || '长期有效' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sorting" label="排序" align="center" width="70">
+          <template slot-scope="scope"><span class="cell-normal">{{ scope.row.sorting }}</span></template>
+        </el-table-column>
+        <el-table-column label="生效状态" align="center" width="100">
+          <template slot-scope="scope">
+            <span :class="['cell-normal', effectiveType(resolveStatus(scope.row)) === 'danger' ? 'text-danger' : '']">
               {{ effectiveLabel(resolveStatus(scope.row)) }}
-            </el-tag>
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="上线" align="center" width="70">
@@ -135,17 +111,22 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="210" fixed="right">
+        <el-table-column label="操作" align="right" width="210" fixed="right">
           <template slot-scope="scope">
-            <div class="op-btns">
+            <div class="op-actions">
               <el-button size="mini" type="primary" @click="onPreview(scope.row)">预览</el-button>
               <el-button v-if="canEdit" size="mini" type="primary" @click="onEdit(scope.row)">编辑</el-button>
               <el-button v-if="canDelete" size="mini" type="danger" @click="onDelete(scope.row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无运营内容</p>
+          </div>
+        </template>
       </el-table>
-
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
@@ -193,7 +174,6 @@ export default {
       total: 0,
       placementOptions: [],
       effectiveOptions: EFFECTIVE_STATUS_OPTIONS,
-      headerCellStyle: { background: '#f2f2f2', color: '#333' },
       listQuery: {
         page: 1,
         limit: 10,
@@ -369,35 +349,5 @@ export default {
   color: #c0c4cc;
   border: 1px dashed #dcdfe6;
   box-sizing: border-box;
-}
-.placement-tag {
-  margin: 2px;
-}
-.text-muted {
-  color: #909399;
-  font-size: 12px;
-}
-.time-cell {
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.time-cell__end {
-  color: #909399;
-}
-.op-btns {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.op-btns ::v-deep .el-button {
-  padding: 7px 9px;
-}
-.op-btns ::v-deep .el-button + .el-button {
-  margin-left: 6px;
-}
-.pagination-container {
-  padding: 20px 0 0;
-  text-align: right;
 }
 </style>

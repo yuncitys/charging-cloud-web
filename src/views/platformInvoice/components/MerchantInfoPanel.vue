@@ -1,44 +1,59 @@
 <template>
-  <div>
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" label-width="auto">
-        <el-form-item label="状态">
-          <el-select v-model="searchForm.status" clearable placeholder="全部" style="width: 160px">
-            <el-option :value="0" label="待补全" />
-            <el-option :value="1" label="待审核" />
-            <el-option :value="2" label="已生效" />
-            <el-option :value="3" label="已停用" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
-        </el-form-item>
-      </el-form>
+  <div class="filter-container list-filter">
+    <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="search">
+      <el-form-item label="状态">
+        <el-select v-model="searchForm.status" clearable placeholder="全部" style="width: 160px">
+          <el-option :value="0" label="待补全" />
+          <el-option :value="1" label="待审核" />
+          <el-option :value="2" label="已生效" />
+          <el-option :value="3" label="已停用" />
+        </el-select>
+      </el-form-item>
+      <el-form-item class="filter-actions">
+        <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+        <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+      </el-form-item>
+    </el-form>
 
-      <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="buyerName" label="购方名称" min-width="180" align="center" show-overflow-tooltip />
-        <el-table-column prop="buyerTaxNo" label="购方税号" min-width="180" align="center" show-overflow-tooltip />
-        <el-table-column prop="buyerAddress" label="地址" min-width="200" align="center" show-overflow-tooltip />
-        <el-table-column prop="buyerTel" label="电话" width="140" align="center" />
-        <el-table-column prop="buyerBankName" label="开户行" min-width="160" align="center" show-overflow-tooltip />
-        <el-table-column prop="buyerBankAccount" label="账号" width="180" align="center" show-overflow-tooltip />
-        <el-table-column label="票种" width="90" align="center">
-          <template slot-scope="scope">{{ kindText(scope.row.invoiceKind) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
-          <template slot-scope="scope">
-            <el-tag :type="statusTag(scope.row.status)" size="mini">{{ statusText(scope.row.status) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="prefillRemark" label="预填提示" min-width="220" align="center" show-overflow-tooltip>
-          <template slot-scope="scope">{{ scope.row.prefillRemark || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="receiveEmail" label="收票邮箱" min-width="180" align="center" show-overflow-tooltip />
-        <el-table-column label="操作" width="210" align="center" fixed="right">
-          <template slot-scope="scope">
+    <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
+      <el-table-column type="index" width="55" label="序号" align="center">
+        <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
+      </el-table-column>
+      <el-table-column label="购方信息" min-width="230">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.buyerName || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>购方税号</em>{{ scope.row.buyerTaxNo || '-' }}</span>
+            <span class="cell-meta__item"><em>地址</em>{{ scope.row.buyerAddress || '-' }}</span>
+            <span class="cell-meta__item"><em>电话</em>{{ scope.row.buyerTel || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="开户信息" min-width="160">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.buyerBankName || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>账号</em>{{ scope.row.buyerBankAccount || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="票种 / 收票" min-width="210">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ kindText(scope.row.invoiceKind) }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>收票邮箱</em>{{ scope.row.receiveEmail || '-' }}</span>
+            <span class="cell-meta__item"><em>预填提示</em>{{ scope.row.prefillRemark || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="80" align="center">
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ statusText(scope.row.status) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="190" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':platformInvoice:merchantInfo:audit') && scope.row.status === 1"
               size="mini"
@@ -53,22 +68,28 @@
               icon="el-icon-close"
               @click="onAudit(scope.row, false)"
             >驳回</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无收票资料</p>
+        </div>
+      </template>
+    </el-table>
 
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="page"
-          :page-sizes="[10, 20, 30, 50]"
-          :page-size="limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="onSizeChange"
-          @current-change="onCurrentChange"
-        />
-      </div>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="page"
+        :page-sizes="[10, 20, 30, 50]"
+        :page-size="limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="onSizeChange"
+        @current-change="onCurrentChange"
+      />
     </div>
   </div>
 </template>
@@ -100,12 +121,6 @@ export default {
       const map = { 0: '待补全', 1: '待审核', 2: '已生效', 3: '已停用' }
       return map[status] || '—'
     },
-    statusTag(status) {
-      if (status === 2) return 'success'
-      if (status === 0) return 'warning'
-      if (status === 3) return 'info'
-      return ''
-    },
     getList() {
       this.loading = true
       merchantInfoPage({
@@ -124,6 +139,11 @@ export default {
         })
     },
     search() {
+      this.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.searchForm.status = ''
       this.page = 1
       this.getList()
     },

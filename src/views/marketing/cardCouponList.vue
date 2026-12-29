@@ -9,55 +9,70 @@
       description="创建抵用卡、满减券、电量卡或折扣券模板，配置面额、有效期与可用范围，供各类营销活动发放使用。"
     />
 
-    <div class="filter-container">
-      <el-input v-model="listQuery.cardCouponName" class="filter-item" placeholder="卡券名称" clearable style="width: 200px;margin-right: 20px;" @keyup.enter.native="handleFilter" @clear="handleFilter" />
-      <el-select v-model="listQuery.cardCouponType" class="filter-item" placeholder="卡券类型" clearable style="width: 140px;margin-right: 20px;" @change="handleFilter">
-        <el-option v-for="item in cardCouponTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select v-model="listQuery.cancelFlag" class="filter-item" placeholder="状态" clearable style="width: 120px;margin-right: 20px;" @change="handleFilter">
-        <el-option v-for="item in cardCouponStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button v-if="canCreate" class="filter-item" type="primary" icon="el-icon-plus" @click="handleCreate">新增卡券</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="卡券名称">
+          <el-input v-model.trim="listQuery.cardCouponName" style="width: 180px" placeholder="请输入卡券名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="卡券类型">
+          <el-select v-model="listQuery.cardCouponType" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in cardCouponTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="listQuery.cancelFlag" style="width: 120px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in cardCouponStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canCreate" type="primary" icon="el-icon-plus" @click="handleCreate">新增卡券</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
-        </el-table-column>
-        <el-table-column prop="cardCouponId" label="卡券ID" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="cardCouponName" label="名称" align="center" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="cardCouponType" label="类型" align="center" width="100">
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="卡券名称 / ID" min-width="240">
           <template slot-scope="scope">
-            <span>{{ cardCouponTypeLabel(scope.row.cardCouponType) }}</span>
+            <div class="cell-main">{{ scope.row.cardCouponName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>ID</em>{{ scope.row.cardCouponId || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="优惠类型" align="center" width="100">
+        <el-table-column label="类型 / 优惠" min-width="180">
           <template slot-scope="scope">
-            <span>{{ deductionTypeLabel(scope.row) }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>类型</em>{{ cardCouponTypeLabel(scope.row.cardCouponType) }}</span>
+              <span class="cell-meta__item"><em>优惠</em>{{ deductionTypeLabel(scope.row) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="库存/已发/作废" align="center" width="140">
+        <el-table-column label="库存 / 发放" width="190">
           <template slot-scope="scope">
-            <span>{{ scope.row.stockNum || 0 }}/{{ scope.row.issuedNum || 0 }}/{{ scope.row.cancelNum || 0 }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>库存</em>{{ scope.row.stockNum || 0 }}</span>
+              <span class="cell-meta__item"><em>已发</em>{{ scope.row.issuedNum || 0 }}</span>
+              <span class="cell-meta__item"><em>作废</em>{{ scope.row.cancelNum || 0 }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="cancelFlag" label="状态" align="center" width="90">
+        <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag v-if="isRowCancelled(scope.row)" size="mini" type="danger">已作废</el-tag>
-            <el-tag v-else size="mini" type="success">正常</el-tag>
+            <span :class="['cell-normal', isRowCancelled(scope.row) ? 'text-danger' : '']">
+              {{ isRowCancelled(scope.row) ? '已作废' : '正常' }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" align="center" width="160">
-          <template slot-scope="scope"><span>{{ scope.row.createTime | formatDate }}</span></template>
+        <el-table-column prop="createTime" label="创建时间" width="180">
+          <template slot-scope="scope"><span class="cell-sub">{{ scope.row.createTime | formatDate }}</span></template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="200" fixed="right">
+        <el-table-column label="操作" align="right" width="200" fixed="right">
           <template slot-scope="scope">
-            <div class="marketing-table-actions">
+            <div class="op-actions">
               <el-button v-if="canUserCouponPage" type="primary" size="mini" @click="handleIssueDetail(scope.row)">发放明细</el-button>
               <el-dropdown v-if="hasMoreActions(scope.row)" trigger="click" @command="(cmd) => handleMoreCommand(cmd, scope.row)">
-                <el-button type="primary" size="mini">
-                  更多<i class="el-icon-arrow-down el-icon--right" />
-                </el-button>
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item v-if="canUpdate && !isRowCancelled(scope.row)" command="edit">编辑卡券</el-dropdown-item>
                   <el-dropdown-item v-if="canIncreaseStock && !isRowCancelled(scope.row)" command="stock">增加库存</el-dropdown-item>
@@ -68,8 +83,13 @@
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无卡券</p>
+          </div>
+        </template>
       </el-table>
-
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
@@ -223,6 +243,13 @@ export default {
       }).catch(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.cardCouponName = ''
+      this.listQuery.cardCouponType = ''
+      this.listQuery.cancelFlag = ''
       this.listQuery.page = 1
       this.getList()
     },

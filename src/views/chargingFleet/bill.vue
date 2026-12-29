@@ -1,78 +1,110 @@
 <template>
   <div class="app-container fleet-bill-page">
-    <div class="filter-container">
-      <div class="search-row">
-        <el-radio-group v-model="query.periodType" size="small" @change="onTypeChange">
-          <el-radio-button :label="1">日账单</el-radio-button>
-          <el-radio-button :label="2">月账单</el-radio-button>
-        </el-radio-group>
-        <el-date-picker
-          v-if="query.periodType === 1"
-          v-model="query.periodDate"
-          type="date"
-          placeholder="选择日期"
-          value-format="yyyy-MM-dd"
-          style="width: 160px;"
-          :clearable="false"
-        />
-        <el-date-picker
-          v-else
-          v-model="query.periodDate"
-          type="month"
-          placeholder="选择月份"
-          value-format="yyyy-MM"
-          style="width: 150px;"
-          :clearable="false"
-        />
-        <el-select v-model="query.fleetId" placeholder="全部车队" clearable filterable style="width: 190px;">
-          <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
-        </el-select>
-        <el-select v-model="query.orgId" placeholder="全部机构" clearable filterable style="width: 210px;">
-          <el-option v-for="o in orgOptions" :key="o.id" :label="o.name" :value="o.id" />
-        </el-select>
-        <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px;">
-          <el-option :value="0" label="未锁定" />
-          <el-option :value="1" label="已锁定" />
-        </el-select>
-        <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
-        <el-button plain @click="resetQuery">重置</el-button>
-        <el-button v-if="canEdit" type="success" icon="el-icon-plus" @click="openGenerate">生成账单</el-button>
-        <el-button v-if="canView" plain icon="el-icon-download" :loading="exporting" @click="handleExport">导出</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="周期类型">
+          <el-radio-group v-model="query.periodType" size="small" @change="onTypeChange">
+            <el-radio-button :label="1">日账单</el-radio-button>
+            <el-radio-button :label="2">月账单</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item :label="query.periodType === 1 ? '日期' : '月份'">
+          <el-date-picker
+            v-if="query.periodType === 1"
+            v-model="query.periodDate"
+            type="date"
+            placeholder="选择日期"
+            value-format="yyyy-MM-dd"
+            style="width: 150px"
+            :clearable="false"
+          />
+          <el-date-picker
+            v-else
+            v-model="query.periodDate"
+            type="month"
+            placeholder="选择月份"
+            value-format="yyyy-MM"
+            style="width: 140px"
+            :clearable="false"
+          />
+        </el-form-item>
+        <el-form-item label="车队">
+          <el-select v-model="query.fleetId" placeholder="全部" clearable filterable style="width: 170px">
+            <el-option v-for="f in fleetOptions" :key="f.id" :label="f.name" :value="f.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="所属机构">
+          <el-select v-model="query.orgId" placeholder="全部" clearable filterable style="width: 190px">
+            <el-option v-for="o in orgOptions" :key="o.id" :label="o.name" :value="o.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
+            <el-option :value="0" label="未锁定" />
+            <el-option :value="1" label="已锁定" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+          <el-button v-if="canEdit" type="primary" icon="el-icon-plus" @click="openGenerate">生成账单</el-button>
+          <el-button v-if="canView" icon="el-icon-download" :loading="exporting" @click="handleExport">导出</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
-      <el-table-column prop="fleetName" label="车队" min-width="150">
-        <template slot-scope="scope">{{ scope.row.fleetName || '未编队' }}</template>
+    <el-table v-loading="loading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%">
+      <el-table-column label="车队 / 机构" min-width="220">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.fleetName || '未编队' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>所属机构</em>{{ scope.row.orgName || '-' }}</span>
+          </div>
+        </template>
       </el-table-column>
-      <el-table-column prop="orgName" label="所属机构" min-width="170" show-overflow-tooltip />
-      <el-table-column label="周期" width="90" align="center">
-        <template slot-scope="scope">{{ scope.row.periodType === 1 ? '日' : '月' }}</template>
+      <el-table-column label="期间 / 周期" width="160">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.periodKey || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>周期</em>{{ scope.row.periodType === 1 ? '日' : '月' }}</span>
+          </div>
+        </template>
       </el-table-column>
-      <el-table-column prop="periodKey" label="期间" width="130" />
-      <el-table-column prop="totalDegree" label="电量(度)" width="110" align="right">
-        <template slot-scope="scope">{{ formatNumber(scope.row.totalDegree, 2) }}</template>
+      <el-table-column prop="totalDegree" label="电量(度)" width="120" align="right">
+        <template slot-scope="scope"><span class="cell-normal">{{ formatNumber(scope.row.totalDegree, 2) }}</span></template>
       </el-table-column>
-      <el-table-column prop="totalOrderCount" label="订单量" width="90" align="right" />
+      <el-table-column prop="totalOrderCount" label="订单量" width="100" align="right">
+        <template slot-scope="scope"><span class="cell-normal">{{ scope.row.totalOrderCount || 0 }}</span></template>
+      </el-table-column>
       <el-table-column prop="actualPayAmount" label="实付金额(元)" width="130" align="right">
-        <template slot-scope="scope">{{ formatNumber(scope.row.actualPayAmount, 2) }}</template>
+        <template slot-scope="scope"><span class="cell-normal">{{ formatNumber(scope.row.actualPayAmount, 2) }}</span></template>
       </el-table-column>
       <el-table-column prop="enterprisePayAmount" label="企业支付(元)" width="130" align="right">
-        <template slot-scope="scope">{{ formatNumber(scope.row.enterprisePayAmount, 2) }}</template>
+        <template slot-scope="scope"><span class="cell-normal">{{ formatNumber(scope.row.enterprisePayAmount, 2) }}</span></template>
       </el-table-column>
       <el-table-column label="状态" width="100" align="center">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="scope.row.status === 1 ? 'success' : 'info'">{{ scope.row.status === 1 ? '已锁定' : '未锁定' }}</el-tag>
+          <span :class="['cell-normal', scope.row.status === 1 ? '' : 'text-danger']">{{ scope.row.status === 1 ? '已锁定' : '未锁定' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="生成时间" width="170" />
-      <el-table-column label="操作" width="200" align="center" fixed="right">
+      <el-table-column prop="createTime" label="生成时间" width="170">
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.createTime || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column label="操作" width="200" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="primary" @click="openDetail(scope.row)">详情</el-button>
-          <el-button v-if="canEdit && scope.row.status !== 1" size="mini" type="warning" @click="handleLock(scope.row)">锁定</el-button>
-          <el-button v-if="canEdit && scope.row.status === 1" size="mini" plain @click="handleUnlock(scope.row)">解锁</el-button>
+          <div class="op-actions">
+            <el-button size="mini" type="primary" @click="openDetail(scope.row)">详情</el-button>
+            <el-button v-if="canEdit && scope.row.status !== 1" size="mini" type="warning" @click="handleLock(scope.row)">锁定</el-button>
+            <el-button v-if="canEdit && scope.row.status === 1" size="mini" @click="handleUnlock(scope.row)">解锁</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无车队账单</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -368,13 +400,6 @@ export default {
 </script>
 
 <style scoped>
-.fleet-bill-page .search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .pagination-container {
   margin-top: 10px;
   text-align: right;

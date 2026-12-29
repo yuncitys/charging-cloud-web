@@ -1,111 +1,107 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-select
-        v-model="listQuery.businessType"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="业务类型"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in businessType" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select
-        v-model="listQuery.operatorType"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="操作类别"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in operatorType" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="业务类型">
+          <el-select v-model="listQuery.businessType" placeholder="全部" clearable style="width: 150px" @change="handleFilter">
+            <el-option v-for="item in businessType" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="操作类别">
+          <el-select v-model="listQuery.operatorType" placeholder="全部" clearable style="width: 140px" @change="handleFilter">
+            <el-option v-for="item in operatorType" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="操作功能 / 方法" min-width="220">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.title || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>方法</em>{{ scope.row.method || '-' }}</span>
+            <span v-if="scope.row.requestMethod" class="cell-meta__item"><em>请求方式</em>{{ scope.row.requestMethod }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="业务 / 类别" min-width="180">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ $dict.formatSysOperBusinessType(scope.row.businessType) }}</div>
+          <div class="cell-sub">{{ $dict.formatSysOperOperatorType(scope.row.operatorType) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作人员 / IP" min-width="180">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ scope.row.operName || '-' }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>IP</em>{{ scope.row.operIp || '-' }}</span>
+            <span v-if="scope.row.operLocation" class="cell-meta__item"><em>地点</em>{{ scope.row.operLocation }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="operUrl" label="请求地址" min-width="190" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.operUrl || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column prop="operParam" label="请求参数" min-width="180" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.operParam || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column prop="jsonResult" label="返回参数" min-width="180" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="cell-sub">{{ scope.row.jsonResult || '-' }}</span></template>
+      </el-table-column>
+      <el-table-column prop="errorMsg" label="错误消息" min-width="150" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span :class="['cell-sub', scope.row.errorMsg ? 'text-danger' : '']">{{ scope.row.errorMsg || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100" align="center">
+        <template slot-scope="scope">
+          <span class="cell-normal">
+            {{ $dict.formatSysCommonResult(scope.row.status) }}
+          </span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作时间" width="170">
+        <template slot-scope="scope">
+          <span class="cell-sub">{{ scope.row.operTime | formatDate }}</span>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无系统日志</p>
+        </div>
+      </template>
+    </el-table>
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 100, 500, 1000]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
       />
-
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
-
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="title" label="操作功能" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="businessType" label="业务类型" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            {{ $dict.formatSysOperBusinessType(scope.row.businessType) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="method" label="方法名称" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="requestMethod" label="请求方式" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operatorType" label="操作类别" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            {{ $dict.formatSysOperOperatorType(scope.row.operatorType) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="operName" label="操作人员" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operUrl" label="请求地址" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operIp" label="操作IP" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operLocation" label="操作地点" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="operParam" label="请求参数" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="jsonResult" label="返回参数" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="errorMsg" label="错误消息" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="status" label="操作状态" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <el-tag :type="scope.row.status == 0 ? 'success' : 'danger'">
-              {{ $dict.formatSysCommonResult(scope.row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="operTime" label="操作时间" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.operTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
-          <template />
-        </el-table-column>
-      </el-table>
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,100,500, 1000]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
     </div>
   </div>
 </template>
@@ -140,6 +136,8 @@ export default {
       listQuery: {
         page: 1,
         limit: 10,
+        businessType: '',
+        operatorType: '',
         status: '',
         createTimeStart: '',
         createTimeEnd: ''
@@ -173,6 +171,15 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.businessType = ''
+      this.listQuery.operatorType = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getLists()
     },

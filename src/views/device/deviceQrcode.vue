@@ -1,192 +1,169 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.deviceCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入设备编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.qrCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入二维码编号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择绑定状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in bindingTags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-button
-        type="primary"
-        style="margin-right: 20px ;"
-        class="filter-item"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >查询</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="设备编号">
+          <el-input v-model.trim="listQuery.deviceCode" style="width: 160px" placeholder="请输入设备编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="二维码编号">
+          <el-input v-model.trim="listQuery.qrCode" style="width: 160px" placeholder="请输入二维码编号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="绑定状态">
+          <el-select v-model="listQuery.status" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in bindingTags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':sys:qr:generate')"
+            type="primary"
+            icon="el-icon-plus"
+            @click="onShowConfig"
+          >批量生产二维码</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
-      <!-- 生产二维码 -->
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':sys:qr:generate')"
-        style="margin-right: 20px ;"
-        type="primary"
-        class="filter-item"
-        @click="onShowConfig"
-      >
-        批量生产二维码
-      </el-button>
-
-      <!-- <createCode @getLists="getLists"></createCode> -->
-
-      <el-table
-        id="tableBox"
-        :key="tableKey"
-        v-loading="listLoading"
-        :data="list"
-        element-loading-text="拼命加载中......"
-        fit
-        highlight-current-row
-        style="width: 100%;"
-        align="center"
-      >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column prop="qrCode" label="二维码编号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="status" label="是否绑定" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <el-tag :type="Number(scope.row.status) === 1 ? 'success' : 'danger'">{{ $dict.formatBindStatus(scope.row.status) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="deviceCode" label="设备编号" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="port" label="绑定类型" align="center" :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span v-if="Number(scope.row.port) === 0 && Number(scope.row.status) === 1">主机二维码</span>
-            <span v-if="Number(scope.row.port) !== 0 && Number(scope.row.status) === 1">{{ scope.row.port }}号插座</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bandingUser" label="绑定用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="unbandingUser" label="解绑用户" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column prop="createTime" label="创建时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="200">
-          <template slot-scope="scope">
-            <el-button
-              type="primary"
-              size="mini"
-              @click="showCZQrcode(scope.row.qrCode,scope.row.qrText)"
-            >
-              二维码
-            </el-button>
+    <el-table
+      id="tableBox"
+      :key="tableKey"
+      v-loading="listLoading"
+      :data="list"
+      element-loading-text="加载中..."
+      fit
+      highlight-current-row
+      style="width: 100%;"
+    >
+      <el-table-column label="二维码 / 设备" min-width="250">
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.qrCode || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>设备编号</em>{{ scope.row.deviceCode || '-' }}</span>
+            <span v-if="Number(scope.row.status) === 1" class="cell-meta__item">
+              <em>绑定类型</em>{{ Number(scope.row.port) === 0 ? '主机二维码' : scope.row.port + '号插座' }}
+            </span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="绑定信息" min-width="210">
+        <template slot-scope="scope">
+          <div :class="['cell-main', Number(scope.row.status) === 1 ? '' : 'text-danger']">
+            {{ $dict.formatBindStatus(scope.row.status) }}
+          </div>
+          <div class="cell-meta cell-meta--stack">
+            <span v-if="scope.row.bandingUser" class="cell-meta__item"><em>绑定用户</em>{{ scope.row.bandingUser }}</span>
+            <span v-if="scope.row.unbandingUser" class="cell-meta__item"><em>解绑用户</em>{{ scope.row.unbandingUser }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="时间" width="230" prop="createTime" sortable>
+        <template slot-scope="scope">
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>创建</em>{{ scope.row.createTime | formatDate }}</span>
+            <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="right" width="170" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button type="primary" size="mini" @click="showCZQrcode(scope.row.qrCode, scope.row.qrText)">二维码</el-button>
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':sys:qr:unBinding') && scope.row.status"
               size="mini"
               type="danger"
               @click="onUnBindingQRCode(scope.row)"
-            >
-              解绑
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <div class="pagination-container">
-        <el-pagination
-          :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
-          :page-size="listQuery.limit"
-          :total="total"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-
-      <!-- 插座二维码 -->
-      <qrCode ref="qrCode" />
-
-      <!--下载进度条-->
-      <el-dialog
-        :visible.sync="showProgress"
-        title="文件下载"
-        :destroy-on-close="true"
-        :append-to-body="true"
-        width="30%"
-        @close="handleClose()"
-      >
-        <div>
-          <div style="text-align: center;margin-bottom: 20px;font-size: 20px;">
-            <h3>文件下载中,请稍等...</h3>
+            >解绑</el-button>
           </div>
-          <div style="text-align: center;margin-bottom: 30px;font-size: 15px;">
-            <span style="color: #FF0000;font-weight: bold;">关闭下载窗口后可进入
-              <a style="color: #1E90FF; text-decoration:underline;">
-                文件下载中心
-              </a>
-              下载
-            </span>
-          </div>
-          <div style="text-align: center;width: 200px;margin: 0 auto;">
-            <div style="width: 200px;height: 200px;">
-              <el-progress type="circle" :percentage="percentage" :width="190" />
-            </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无二维码</p>
+        </div>
+      </template>
+    </el-table>
+
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10,20,30, 50]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <!-- 插座二维码 -->
+    <qrCode ref="qrCode" />
+
+    <!--下载进度条-->
+    <el-dialog
+      :visible.sync="showProgress"
+      title="文件下载"
+      :destroy-on-close="true"
+      :append-to-body="true"
+      width="30%"
+      @close="handleClose()"
+    >
+      <div>
+        <div style="text-align: center;margin-bottom: 20px;font-size: 20px;">
+          <h3>文件下载中,请稍等...</h3>
+        </div>
+        <div style="text-align: center;margin-bottom: 30px;font-size: 15px;">
+          <span style="color: #FF0000;font-weight: bold;">关闭下载窗口后可进入
+            <a style="color: #1E90FF; text-decoration:underline;">
+              文件下载中心
+            </a>
+            下载
+          </span>
+        </div>
+        <div style="text-align: center;width: 200px;margin: 0 auto;">
+          <div style="width: 200px;height: 200px;">
+            <el-progress type="circle" :percentage="percentage" :width="190" />
           </div>
         </div>
-      </el-dialog>
+      </div>
+    </el-dialog>
 
-      <el-dialog :visible.sync="showConfig" title="批量生产二维码" :append-to-body="true" @close="showConfig = false">
-        <el-form
-          ref="configData"
-          :model="configData"
-          :rules="configrules"
-          label-position="left"
-          label-width="100px"
-          style="width: 600px; margin-left:50px;"
-        >
-          <el-form-item :label="'生成数量'" prop="number">
-            <el-input v-model="configData.number" clearable placeholder="请输入生成数量" type="number" />
-          </el-form-item>
-          <el-form-item :label="'二维码规则'" prop="qrText">
-            <el-input v-model="configData.qrText" clearable placeholder="请输入生成的二维码规则" />
-          </el-form-item>
-          <el-form-item :label="'导出格式'" prop="type">
-            <el-select v-model="configData.type" placeholder="请选择导出格式" style="width: 100%;">
-              <el-option
-                v-for="item in typeList"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-                :disabled="item.disabled"
-              />
-            </el-select>
-          </el-form-item>
-          <!-- <el-form-item :label="'运营商'" prop="adminId"> -->
-          <!-- <el-autocomplete style="width: 100%;margin-right: 20px ;" class="filter-item" v-model="adminName"
+    <el-dialog :visible.sync="showConfig" title="批量生产二维码" :append-to-body="true" @close="showConfig = false">
+      <el-form
+        ref="configData"
+        :model="configData"
+        :rules="configrules"
+        label-position="left"
+        label-width="100px"
+        style="width: 600px; margin-left:50px;"
+      >
+        <el-form-item :label="'生成数量'" prop="number">
+          <el-input v-model="configData.number" clearable placeholder="请输入生成数量" type="number" />
+        </el-form-item>
+        <el-form-item :label="'二维码规则'" prop="qrText">
+          <el-input v-model="configData.qrText" clearable placeholder="请输入生成的二维码规则" />
+        </el-form-item>
+        <el-form-item :label="'导出格式'" prop="type">
+          <el-select v-model="configData.type" placeholder="请选择导出格式" style="width: 100%;">
+            <el-option
+              v-for="item in typeList"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+              :disabled="item.disabled"
+            />
+          </el-select>
+        </el-form-item>
+        <!-- <el-form-item :label="'运营商'" prop="adminId"> -->
+        <!-- <el-autocomplete style="width: 100%;margin-right: 20px ;" class="filter-item" v-model="adminName"
               :fetch-suggestions="querySearch" placeholder="请选择运营商" @select="handleSelect" clearable
               :debounce='0' @change="changeName">
             </el-autocomplete> -->
-          <!-- <el-select style="width: 100%;margin-right: 20px ;" class="filter-item" v-model="configData.adminId" filterable clearable placeholder="请选择运营商">
+        <!-- <el-select style="width: 100%;margin-right: 20px ;" class="filter-item" v-model="configData.adminId" filterable clearable placeholder="请选择运营商">
               <el-option
                 v-for="item in operatorList"
                 :key="item.id"
@@ -194,19 +171,18 @@
                 :value="item.id">
               </el-option>
             </el-select> -->
-          <!-- </el-form-item> -->
-          <el-form-item>
-            <el-button type="primary" @click="DownloadConfig('configData')">
-              确定
-            </el-button>
-            <el-button @click="showConfig = false">
-              取消
-            </el-button>
-          </el-form-item>
-        </el-form>
-      </el-dialog>
+        <!-- </el-form-item> -->
+        <el-form-item>
+          <el-button type="primary" @click="DownloadConfig('configData')">
+            确定
+          </el-button>
+          <el-button @click="showConfig = false">
+            取消
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </el-dialog>
 
-    </div>
   </div>
 </template>
 
@@ -383,6 +359,13 @@ export default {
     },
     // 重置查询
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.deviceCode = ''
+      this.listQuery.qrCode = ''
+      this.listQuery.status = ''
       this.listQuery.page = 1
       this.getLists()
     },

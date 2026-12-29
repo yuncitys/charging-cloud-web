@@ -14,70 +14,66 @@
       :description="typeMeta.description"
     />
 
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.activityId"
-        class="filter-item"
-        placeholder="活动ID"
-        clearable
-        style="width: 200px;margin-right: 20px;"
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.activityName"
-        class="filter-item"
-        placeholder="活动名称"
-        clearable
-        style="width: 200px;margin-right: 20px;"
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter"
-      />
-      <el-select v-model="listQuery.activityStatus" class="filter-item" placeholder="活动状态" clearable style="width: 140px;margin-right: 20px;" @change="handleFilter">
-        <el-option v-for="item in activityStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-      <el-button v-if="canCreate" class="filter-item" type="primary" icon="el-icon-plus" @click="handleCreate">新建{{ typeMeta ? typeMeta.label : '活动' }}</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="活动ID">
+          <el-input v-model.trim="listQuery.activityId" style="width: 160px" placeholder="请输入活动ID" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="活动名称">
+          <el-input v-model.trim="listQuery.activityName" style="width: 170px" placeholder="请输入活动名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="活动状态">
+          <el-select v-model="listQuery.activityStatus" style="width: 140px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in activityStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="canCreate" type="primary" icon="el-icon-plus" @click="handleCreate">新建{{ typeMeta ? typeMeta.label : '活动' }}</el-button>
+        </el-form-item>
+      </el-form>
 
-      <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;margin-top: 20px;">
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index + (page - 1) * limit + 1 }}</span></template>
+      <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="活动 / ID" min-width="230">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.activityName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>活动ID</em>{{ scope.row.activityId || '-' }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="activityId" label="活动ID" align="center" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="activityName" label="活动名称" align="center" min-width="150" show-overflow-tooltip />
         <el-table-column prop="activityStatus" label="状态" align="center" width="120">
           <template slot-scope="scope">
-            <el-tag size="mini" :type="directionalStatusTagType(scope.row)">{{ directionalStatusLabel(scope.row) }}</el-tag>
+            <span :class="['cell-normal', directionalStatusTagType(scope.row) === 'danger' ? 'text-danger' : '']">{{ directionalStatusLabel(scope.row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="fixedType !== '3'" label="活动时间" align="center" min-width="200">
+        <el-table-column v-if="fixedType !== '3'" label="活动时间" align="center" min-width="210">
           <template slot-scope="scope">
-            <span>{{ scope.row.activityBeginTime | formatDate }} ~ {{ scope.row.activityEndTime | formatDate }}</span>
+            <span class="cell-sub">{{ scope.row.activityBeginTime | formatDate }} ~ {{ scope.row.activityEndTime | formatDate }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="fixedType === '3'" label="发放时间" align="center" min-width="180">
+        <el-table-column v-if="fixedType === '3'" label="发放时间" align="center" min-width="190">
           <template slot-scope="scope">
-            <span>{{ sendTimeLabel(scope.row) }}</span>
+            <span class="cell-sub">{{ sendTimeLabel(scope.row) }}</span>
           </template>
         </el-table-column>
         <el-table-column v-if="fixedType === '6'" label="发放总数量" align="center" width="120">
           <template slot-scope="scope">
-            <span>{{ scope.row.sendTotalCount != null ? scope.row.sendTotalCount : '—' }}</span>
+            <span class="cell-normal">{{ scope.row.sendTotalCount != null ? scope.row.sendTotalCount : '—' }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="['1', '2', '3', '4', '5', '6', '7', '8'].includes(fixedType)" prop="activityInitiator" label="发起方" align="center" width="90">
+        <el-table-column v-if="['1', '2', '3', '4', '5', '6', '7', '8'].includes(fixedType)" prop="activityInitiator" label="发起方" align="center" width="100">
           <template slot-scope="scope">
-            <span>{{ getActivityInitiatorLabel(scope.row.activityInitiator) }}</span>
+            <span class="cell-normal">{{ getActivityInitiatorLabel(scope.row.activityInitiator) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="160" fixed="right">
+        <el-table-column label="操作" align="right" width="170" fixed="right">
           <template slot-scope="scope">
-            <div class="marketing-table-actions">
+            <div class="op-actions">
               <el-button v-if="canDetail" type="primary" size="mini" @click="handleDetail(scope.row)">详情</el-button>
               <el-dropdown v-if="hasMoreActions(scope.row)" trigger="click" @command="(cmd) => handleMoreCommand(cmd, scope.row)">
-                <el-button type="primary" size="mini">
-                  更多<i class="el-icon-arrow-down el-icon--right" />
-                </el-button>
+                <el-button type="primary" size="mini">更多<i class="el-icon-arrow-down el-icon--right" /></el-button>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item v-if="!useDiscountDrawer && canReceiveRecord" command="record">领取记录</el-dropdown-item>
                   <el-dropdown-item v-if="canCreate" command="copy">复制</el-dropdown-item>
@@ -91,8 +87,13 @@
             </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无活动</p>
+          </div>
+        </template>
       </el-table>
-
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
@@ -410,6 +411,13 @@ export default {
       }).catch(() => { this.listLoading = false })
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.activityId = ''
+      this.listQuery.activityName = ''
+      this.listQuery.activityStatus = ''
       this.listQuery.page = 1
       this.getList()
     },

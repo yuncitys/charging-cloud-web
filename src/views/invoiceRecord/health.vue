@@ -9,7 +9,7 @@
       description="检查上线/日常运营中最容易踩的四类问题：已生效档案缺专票要素、渠道缺失或停用、渠道授权 7 天内到期、开票卡在「开票中」超过 30 分钟。"
     />
 
-    <div class="filter-container">
+    <div class="filter-container list-filter">
       <div class="filter-row">
         <el-button type="primary" icon="el-icon-refresh" :loading="loading" @click="load">重新体检</el-button>
         <span v-if="data.generatedAt" class="generated-at">检查时间：{{ data.generatedAt }}</span>
@@ -47,7 +47,7 @@
         </el-table-column>
         <el-table-column label="缺失要素" min-width="260">
           <template slot-scope="scope">
-            <el-tag v-for="m in scope.row.missing" :key="m" type="danger" size="mini" style="margin-right: 6px;">{{ m }}</el-tag>
+            <span v-for="m in scope.row.missing" :key="m" class="cell-sub text-danger" style="margin-right: 8px;">{{ m }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="120" align="center">
@@ -63,9 +63,9 @@
         <el-table-column prop="channelName" label="渠道" min-width="160" show-overflow-tooltip />
         <el-table-column label="状态" width="110" align="center">
           <template slot-scope="scope">
-            <el-tag v-if="!scope.row.channelId" type="danger" size="mini">未配置</el-tag>
-            <el-tag v-else-if="scope.row.channelStatus === 0" type="success" size="mini">启用</el-tag>
-            <el-tag v-else type="info" size="mini">停用</el-tag>
+            <span :class="['cell-normal', !scope.row.channelId || scope.row.channelStatus !== 0 ? 'text-danger' : '']">
+              {{ !scope.row.channelId ? '未配置' : (scope.row.channelStatus === 0 ? '启用' : '停用') }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="120" align="center">
@@ -84,13 +84,11 @@
         </el-table-column>
         <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.expired ? 'danger' : 'warning'" size="mini">{{ scope.row.expired ? '已过期' : '即将到期' }}</el-tag>
+            <span :class="['cell-normal', scope.row.expired ? 'text-danger' : 'text-warning']">{{ scope.row.expired ? '已过期' : '即将到期' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="130" align="center">
-          <template>
-            <el-button type="text" size="mini" @click="$router.push('/finance/invoiceLoginConfig')">去续期</el-button>
-          </template>
+          <el-button type="text" size="mini" @click="$router.push('/finance/invoiceLoginConfig')">去续期</el-button>
         </el-table-column>
       </el-table>
 

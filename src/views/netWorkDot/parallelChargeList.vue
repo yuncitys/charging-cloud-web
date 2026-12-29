@@ -1,115 +1,71 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.networkName"
-        class="filter-item"
-        style="width: 200px;margin-right: 20px;"
-        placeholder="请输入电站名称"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.isMoreCharge"
-        class="filter-item"
-        style="width: 200px;margin-right: 20px;"
-        placeholder="是否配置并充"
-        clearable
-        @change="handleFilter()"
-      >
-        <el-option v-for="item in yesNoBoolOptions" :key="'ynb'+String(item.value)" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button
-        class="filter-item"
-        style="margin-right: 20px;"
-        type="primary"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        查询
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="电站名称">
+          <el-input v-model.trim="listQuery.networkName" style="width: 180px" placeholder="请输入电站名称" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="是否配置并充">
+          <el-select v-model="listQuery.isMoreCharge" style="width: 150px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in yesNoBoolOptions" :key="'ynb'+String(item.value)" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
 
       <el-table
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
+        <el-table-column label="电站 / 商户" min-width="230">
           <template slot-scope="scope">
-            <span>{{ scope.$index + (listQuery.page - 1) * listQuery.limit + 1 }}</span>
+            <div class="cell-main">{{ scope.row.networkName || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>归属商户</em>{{ scope.row.merchantName || '—' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="networkName"
-          label="电站名称"
-          align="center"
-          min-width="160"
-          show-overflow-tooltip
-        />
-        <el-table-column
-          prop="merchantName"
-          label="归属商户"
-          align="center"
-          min-width="140"
-          show-overflow-tooltip
-        >
+        <el-table-column label="配置 / 桩数" min-width="190">
           <template slot-scope="scope">
-            <span>{{ scope.row.merchantName || '—' }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>并充</em>{{ formatConfigured(scope.row.isMoreCharge) }}</span>
+              <span class="cell-meta__item"><em>已选桩数</em>{{ scope.row.selectedDeviceCount == null ? 0 : scope.row.selectedDeviceCount }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="是否配置并充" align="center" width="140">
+        <el-table-column label="修改时间 / 用户" width="220">
           <template slot-scope="scope">
-            <span>{{ formatConfigured(scope.row.isMoreCharge) }}</span>
+            <div class="cell-normal">{{ scope.row.updateTime ? parseTime(scope.row.updateTime) : '—' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>修改用户</em>{{ scope.row.updateUser || '—' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="selectedDeviceCount"
-          label="已选桩数"
-          align="center"
-          width="120"
-        >
+        <el-table-column label="操作" align="right" width="130" fixed="right">
           <template slot-scope="scope">
-            <span>{{ scope.row.selectedDeviceCount == null ? 0 : scope.row.selectedDeviceCount }}</span>
+            <div class="op-actions">
+              <el-button
+                v-if="btnAuthen.permsVerifAuthention(':netWorkDot:parallelCharge:edit')"
+                type="primary"
+                size="mini"
+                @click="openConfig(scope.row)"
+              >配置</el-button>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="updateUser"
-          label="修改用户"
-          align="center"
-          width="120"
-          show-overflow-tooltip
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateUser || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="updateTime"
-          label="修改时间"
-          align="center"
-          width="170"
-        >
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime ? parseTime(scope.row.updateTime) : '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="140" fixed="right">
-          <template slot-scope="scope">
-            <el-button
-              v-if="btnAuthen.permsVerifAuthention(':netWorkDot:parallelCharge:edit')"
-              type="primary"
-              size="mini"
-              @click="openConfig(scope.row)"
-            >
-              配置
-            </el-button>
-          </template>
-        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无并充配置</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -182,6 +138,12 @@ export default {
       return params
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.listQuery.networkName = ''
+      this.listQuery.isMoreCharge = null
       this.listQuery.page = 1
       this.getLists()
     },

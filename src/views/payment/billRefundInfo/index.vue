@@ -1,15 +1,15 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-form ref="form" class="form left" :model="searchForm" :inline="true" label-width="auto">
-        <el-form-item label="">
-          <el-input v-model="searchForm.paymentSn" placeholder="支付流水号" clearable />
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="支付流水号">
+          <el-input v-model.trim="searchForm.paymentSn" placeholder="请输入支付流水号" clearable style="width: 190px" @keyup.enter.native="search" />
         </el-form-item>
-        <el-form-item label="">
-          <el-input v-model="searchForm.refundSn" placeholder="退款流水号" clearable />
+        <el-form-item label="退款流水号">
+          <el-input v-model.trim="searchForm.refundSn" placeholder="请输入退款流水号" clearable style="width: 190px" @keyup.enter.native="search" />
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.refundStatus" placeholder="退款状态" clearable>
+        <el-form-item label="退款状态">
+          <el-select v-model="searchForm.refundStatus" placeholder="全部" clearable style="width: 140px" @change="search">
             <el-option
               v-for="(item,index) in refundStatusList"
               :key="index"
@@ -18,51 +18,67 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-select v-model="searchForm.serviceProviderId" clearable placeholder="渠道商" class="filter-item" style="width: 180px" @change="search">
+        <el-form-item label="渠道商">
+          <el-select v-model="searchForm.serviceProviderId" clearable filterable placeholder="全部" style="width: 180px" @change="search">
             <el-option v-for="item in serviceProviderList" :key="item.enCode" :label="item.fullName" :value="item.enCode" />
           </el-select>
         </el-form-item>
-        <el-form-item label="">
+        <el-form-item label="时间范围">
           <el-date-picker
             v-model="startTimeAndEndTime"
             type="datetimerange"
+            range-separator="至"
             value-format="yyyy-MM-dd HH:mm:ss"
+            format="yyyy-MM-dd HH:mm:ss"
             :default-time="['00:00:00', '23:59:59']"
-            style="width: 380px;"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
+            style="width: 340px"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
             @change="aeTimer"
           />
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="search">搜索</el-button>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
         </el-form-item>
       </el-form>
 
-      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="拼命加载中......" fithighlight-current-row style="width: 100%;" align="center">
-        <el-table-column type="index" width="50" align="center" label="序号" />
-        <el-table-column prop="serviceProviderId" label="渠道服务商">
+      <el-table id="tableBox" :key="tableKey" v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+        <el-table-column label="退款流水 / 支付流水" min-width="230">
           <template slot-scope="scope">
-            <span>{{ formatServiceProvider(scope.row.serviceProviderId) }}</span>
+            <div class="cell-main">{{ scope.row.refundSn || '-' }}</div>
+            <div class="cell-sub">支付流水：{{ scope.row.paymentSn || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="paymentMethodCode" label="支付方式" />
-        <el-table-column prop="refundAccount" label="收款账号" min-width="100" />
-        <el-table-column prop="refundSn" label="退款流水号" min-width="150" />
-        <el-table-column prop="paymentSn" label="支付流水号" min-width="150" />
-        <el-table-column prop="refundChannelSn" label="退款渠道流水号" min-width="150" />
-        <el-table-column prop="refundAmount" label="退款金额">
-          <template #default="{row}">
-            <span>{{ row.refundAmount | amount }}元</span>
+        <el-table-column label="渠道 / 支付方式" min-width="200">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ formatServiceProvider(scope.row.serviceProviderId) }}</div>
+            <div class="cell-sub">{{ scope.row.paymentMethodCode || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="refundTime" label="退款时间" />
-        <el-table-column prop="refundStatus" label="退款状态">
-          <template #default="scope">
-            <span>{{ formatRefundStatus(scope.row.refundStatus) }}</span>
+        <el-table-column label="金额 / 收款账号" width="190">
+          <template slot-scope="scope">
+            <div class="cell-main">{{ scope.row.refundAmount | amount }} 元</div>
+            <div class="cell-sub">{{ scope.row.refundAccount || '-' }}</div>
           </template>
         </el-table-column>
+        <el-table-column label="状态 / 时间" width="190">
+          <template slot-scope="scope">
+            <div class="cell-normal">{{ formatRefundStatus(scope.row.refundStatus) }}</div>
+            <div class="cell-sub">{{ scope.row.refundTime || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="退款渠道流水号" min-width="170">
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ scope.row.refundChannelSn || '-' }}</span>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无退款流水</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
@@ -146,6 +162,17 @@ export default {
       this.getLists()
     },
     handleFilter() {
+      this.searchForm.page = 1
+      this.getLists()
+    },
+    resetFilter() {
+      this.searchForm.paymentSn = ''
+      this.searchForm.refundSn = ''
+      this.searchForm.refundStatus = 31
+      this.searchForm.serviceProviderId = ''
+      this.searchForm.createTimeStart = ''
+      this.searchForm.createTimeEnd = ''
+      this.startTimeAndEndTime = []
       this.searchForm.page = 1
       this.getLists()
     },

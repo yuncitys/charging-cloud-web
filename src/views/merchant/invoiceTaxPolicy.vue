@@ -9,47 +9,48 @@
       description="这里维护给司机开票能用的税率和发票项目（税收分类编码）。商户建档时只能从这里选，选不到就开不了票；改完对之后新开的票生效，已经开出去的票不受影响。"
     />
 
-    <div class="filter-container">
-      <div class="filter-row">
-        <el-select v-model="query.taxpayerType" style="width: 170px;" clearable placeholder="纳税人性质" @change="handleFilter">
-          <el-option :value="1" label="小规模纳税人" />
-          <el-option :value="2" label="一般纳税人" />
-        </el-select>
-        <el-select v-model="query.feeType" style="width: 130px;" clearable placeholder="费目" @change="handleFilter">
-          <el-option :value="1" label="电费" />
-          <el-option :value="2" label="服务费" />
-        </el-select>
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:view')" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
-        <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增税率</el-button>
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="纳税人性质">
+          <el-select v-model="query.taxpayerType" style="width: 160px" clearable placeholder="全部" @change="handleFilter">
+            <el-option :value="1" label="小规模纳税人" />
+            <el-option :value="2" label="一般纳税人" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="费目">
+          <el-select v-model="query.feeType" style="width: 130px" clearable placeholder="全部" @change="handleFilter">
+            <el-option :value="1" label="电费" />
+            <el-option :value="2" label="服务费" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:view')" type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:view')" icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" icon="el-icon-plus" @click="openForm()">新增税率</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="listLoading" :data="list" fit highlight-current-row style="width: 100%;">
-      <el-table-column type="index" width="55" label="序号" align="center" />
-      <el-table-column label="纳税人性质" width="140" align="center">
-        <template slot-scope="scope">{{ taxpayerText(scope.row.taxpayerType) }}</template>
-      </el-table-column>
-      <el-table-column label="费目" width="110" align="center">
-        <template slot-scope="scope">{{ feeText(scope.row.feeType) }}</template>
-      </el-table-column>
-      <el-table-column label="税率" width="110" align="center">
+    <el-table v-loading="listLoading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%;">
+      <el-table-column label="税率 / 发票项目" min-width="260">
         <template slot="header">
-          税率
-          <el-tooltip effect="dark" placement="top" content="一般纳税人：电费固定 13%，服务费可选 13% 或 6%；小规模：只能 1% 或 3%。">
+          税率 / 发票项目
+          <el-tooltip effect="dark" placement="top" content="一般纳税人：电费固定 13%，服务费可选 13% 或 6%；小规模：只能 1% 或 3%。13% 用「供电」口径（如 *供电*电费）；6% 用现代服务/经纪代理口径，两者不能混用。">
             <i class="el-icon-warning-outline hint-icon" />
           </el-tooltip>
         </template>
-        <template slot-scope="scope">{{ scope.row.taxRate != null ? scope.row.taxRate + '%' : '-' }}</template>
-      </el-table-column>
-      <el-table-column prop="taxCode" label="发票项目（税收分类编码）" min-width="240" show-overflow-tooltip>
-        <template slot="header">
-          发票项目（税收分类编码）
-          <el-tooltip effect="dark" placement="top" content="13% 用「供电」口径（如 *供电*电费）；6% 用现代服务/经纪代理口径，两者不能混用。">
-            <i class="el-icon-warning-outline hint-icon" />
-          </el-tooltip>
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.taxRate != null ? scope.row.taxRate + '%' : '-' }}</div>
+          <div class="cell-sub">{{ scope.row.taxCode || '-' }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="有效期" width="220" align="center">
+      <el-table-column label="纳税人 / 费目" min-width="170">
+        <template slot-scope="scope">
+          <div class="cell-normal">{{ taxpayerText(scope.row.taxpayerType) }}</div>
+          <div class="cell-sub">{{ feeText(scope.row.feeType) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="有效期" min-width="200">
         <template slot="header">
           有效期
           <el-tooltip effect="dark" placement="top" content="留空表示长期有效；小规模 1% 这类阶段性优惠可以填起止日期，到期后自动不再带出。">
@@ -57,11 +58,11 @@
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <span v-if="!scope.row.effectiveFrom && !scope.row.effectiveTo">长期</span>
-          <span v-else>{{ formatDate(scope.row.effectiveFrom) }} ~ {{ scope.row.effectiveTo ? formatDate(scope.row.effectiveTo) : '长期' }}</span>
+          <span v-if="!scope.row.effectiveFrom && !scope.row.effectiveTo" class="cell-sub">长期</span>
+          <span v-else class="cell-sub">{{ formatDate(scope.row.effectiveFrom) }} ~ {{ scope.row.effectiveTo ? formatDate(scope.row.effectiveTo) : '长期' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="默认" width="90" align="center">
+      <el-table-column label="默认" width="80" align="center">
         <template slot="header">
           默认
           <el-tooltip effect="dark" placement="top" content="同一纳税人性质与费目只能有一个默认；建档时会带出默认这一行。">
@@ -69,29 +70,36 @@
           </el-tooltip>
         </template>
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.isDefault === 1" type="success" size="mini">默认</el-tag>
-          <span v-else>-</span>
+          <span v-if="scope.row.isDefault === 1" class="cell-normal">默认</span>
+          <span v-else class="cell-sub">-</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.status === 0 ? 'success' : 'info'" size="mini">
+          <span class="cell-normal">
             {{ scope.row.status === 0 ? '启用' : '停用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="170" align="center" fixed="right">
+      <el-table-column label="操作" width="160" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
-          <el-button
-            v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')"
-            :type="scope.row.status === 0 ? 'danger' : 'success'"
-            size="mini"
-            plain
-            @click="handleToggle(scope.row)"
-          >{{ scope.row.status === 0 ? '停用' : '启用' }}</el-button>
+          <div class="op-actions">
+            <el-button v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')" type="primary" size="mini" @click="openForm(scope.row)">编辑</el-button>
+            <el-button
+              v-if="btnAuthen.permsVerifAuthention(':invoiceTaxPolicy:save')"
+              :type="scope.row.status === 0 ? 'danger' : 'success'"
+              size="mini"
+              @click="handleToggle(scope.row)"
+            >{{ scope.row.status === 0 ? '停用' : '启用' }}</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无税率配置</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -201,6 +209,12 @@ export default {
       this.query.page = 1
       this.getList()
     },
+    resetFilter() {
+      this.query.taxpayerType = undefined
+      this.query.feeType = undefined
+      this.query.page = 1
+      this.getList()
+    },
     handleSizeChange(size) {
       this.query.limit = size
       this.getList()
@@ -250,17 +264,6 @@ export default {
 <style scoped>
 .page-alert {
   margin-bottom: 16px;
-}
-
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.filter-row > .el-button + .el-button {
-  margin-left: 0;
 }
 
 .hint-icon {

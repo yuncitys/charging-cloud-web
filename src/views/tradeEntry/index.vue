@@ -1,42 +1,58 @@
 <template>
   <div class="app-container trade-entry-page">
-    <div class="filter-container">
-      <el-input v-model="listQuery.merName" placeholder="商户名称" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.busTradeMerNo" placeholder="业务方商户编号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.merchantNo" placeholder="渠道商户号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.serviceProviderId" placeholder="渠道代码" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.managerMobile" placeholder="管理员手机号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-input v-model="listQuery.merCertNo" placeholder="证件号" style="width: 200px;" class="filter-item" @keyup.enter.native="handleFilter" />
-      <el-select v-model="listQuery.status" placeholder="入驻状态" clearable class="filter-item" style="width: 130px">
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select v-model="listQuery.auditStatus" placeholder="审核状态" clearable class="filter-item" style="width: 130px">
-        <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-date-picker
-        v-model="dateRange"
-        type="daterange"
-        range-separator="至"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        value-format="yyyy-MM-dd"
-        class="filter-item"
-        style="width: 260px;"
-        @change="handleDateChange"
-      />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">
-        搜索
-      </el-button>
-      <el-button
-        v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
-        class="filter-item"
-        style="margin-left: 10px;"
-        type="primary"
-        icon="el-icon-edit"
-        @click="handleCreate"
-      >
-        新增进件
-      </el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="商户名称">
+          <el-input v-model.trim="listQuery.merName" placeholder="请输入商户名称" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="业务方商户编号">
+          <el-input v-model.trim="listQuery.busTradeMerNo" placeholder="请输入业务方商户编号" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="渠道商户号">
+          <el-input v-model.trim="listQuery.merchantNo" placeholder="请输入渠道商户号" style="width: 170px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="渠道代码">
+          <el-input v-model.trim="listQuery.serviceProviderId" placeholder="请输入渠道代码" style="width: 140px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="管理员手机号">
+          <el-input v-model.trim="listQuery.managerMobile" placeholder="请输入管理员手机号" style="width: 140px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="证件号">
+          <el-input v-model.trim="listQuery.merCertNo" placeholder="请输入证件号" style="width: 160px" @keyup.enter.native="handleFilter" />
+        </el-form-item>
+        <el-form-item label="入驻状态">
+          <el-select v-model="listQuery.status" placeholder="全部" clearable style="width: 130px">
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="审核状态">
+          <el-select v-model="listQuery.auditStatus" placeholder="全部" clearable style="width: 130px">
+            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="申请时间">
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="yyyy-MM-dd"
+            style="width: 260px"
+            @change="handleDateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button
+            v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:add')"
+            type="primary"
+            icon="el-icon-edit"
+            @click="handleCreate"
+          >新增进件</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <el-table
@@ -48,57 +64,43 @@
       fit
       highlight-current-row
       style="width: 100%;"
-      align="center"
     >
-      <el-table-column label="ID" prop="id" align="center" width="80">
+      <el-table-column label="商户信息" min-width="260">
         <template slot-scope="{row}">
-          <span>{{ row.id }}</span>
+          <div class="cell-main">{{ row.merName || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>商户编号</em>{{ row.busTradeMerNo || '-' }}</span>
+            <span class="cell-meta__item"><em>商户类型</em>{{ row.merType | typeFilter }}</span>
+            <span class="cell-meta__item"><em>ID</em>{{ row.id }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="商户编号" prop="busTradeMerNo" align="center" width="210">
+      <el-table-column label="联系人" width="180">
         <template slot-scope="{row}">
-          <span>{{ row.busTradeMerNo }}</span>
+          <div class="cell-main">{{ row.managerName || '-' }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>手机号</em>{{ row.managerMobile || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="商户名称" prop="merName" min-width="120" align="center" show-overflow-tooltip>
+      <el-table-column label="入驻 / 审核状态" width="180">
         <template slot-scope="{row}">
-          <span>{{ row.merName }}</span>
+          <div :class="['cell-main', statusTypeFilter(row.status) === 'danger' ? 'text-danger' : '']">
+            {{ row.status | statusFilter }}
+          </div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item">
+              <em>审核</em>
+              <span :class="{ 'text-danger': auditStatusTypeFilter(row.auditStatus) === 'danger' }">
+                {{ row.auditStatus | auditStatusFilter }}
+              </span>
+            </span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="商户类型" width="110" align="center">
+      <el-table-column label="操作" align="right" width="300" fixed="right">
         <template slot-scope="{row}">
-          <el-tag>{{ row.merType | typeFilter }}</el-tag>
-        </template>
-      </el-table-column>
-      <!-- <el-table-column label="渠道服务商" width="120" align="center">
-        <template slot-scope="{row}">
-          <span>{{ formatServiceProvider(row.serviceProviderId) }}</span>
-        </template>
-      </el-table-column> -->
-      <el-table-column label="联系人" width="180" align="center">
-        <template slot-scope="{row}">
-          <span>{{ row.managerName }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="手机号" width="180" align="center">
-        <template slot-scope="{row}">
-          <span>{{ row.managerMobile }}</span>
-        </template>
-      </el-table-column>
-      <!-- 最长文案如「待签署协议」；100px 会被 cell 省略号裁成末尾小点 -->
-      <el-table-column label="入驻状态" width="130" align="center">
-        <template slot-scope="{row}">
-          <el-tag :type="row.status | statusTypeFilter">{{ row.status | statusFilter }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="审核状态" width="120" align="center">
-        <template slot-scope="{row}">
-          <el-tag :type="row.auditStatus | auditStatusTypeFilter">{{ row.auditStatus | auditStatusFilter }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" width="310" fixed="right" class-name="table-action-cell">
-        <template slot-scope="{row}">
-          <div class="table-action-btns">
+          <div class="op-actions">
             <el-button
               v-if="btnAuthen.permsVerifAuthention(':payment:tradeMerchant:info')"
               size="mini"
@@ -172,9 +174,26 @@
           </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无进件记录</p>
+        </div>
+      </template>
     </el-table>
 
-    <pagination v-show="total>0" :total="total" :page.sync="listQuery.page" :limit.sync="listQuery.limit" @pagination="getList" />
+    <div class="pagination-container">
+      <el-pagination
+        :current-page="listQuery.page"
+        :page-sizes="[10, 20, 30, 50]"
+        :page-size="listQuery.limit"
+        :total="total"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!-- 渠道操作等待：轻遮罩 + 白卡片，避免全屏深灰 -->
     <div v-if="channelOverlayVisible" class="trade-entry-submit-mask">
@@ -190,12 +209,10 @@
 <script>
 import { listTradeEntry, delTradeEntry, removeTradeEntry, submitTradeEntry, auditTradeEntry } from '@/api/pay/tradeEntry'
 import { formatServiceProvider, isLocalChannel, loadServiceProviderDict, supportsEntryEdit } from '@/utils/payChannel'
-import Pagination from '@/components/Pagination'
 import { formatDictLabel } from '@/utils/dictionary'
 
 export default {
   name: 'TradeEntryList',
-  components: { Pagination },
   filters: {
     typeFilter(status) {
       return formatDictLabel('trade_entry_mer_type', status)
@@ -203,31 +220,8 @@ export default {
     statusFilter(status) {
       return formatDictLabel('trade_entry_status', status)
     },
-    statusTypeFilter(status) {
-      const statusMap = {
-        0: 'info',
-        10: 'info',
-        20: 'warning',
-        21: 'warning',
-        30: 'success',
-        31: 'info',
-        32: 'danger',
-        40: 'danger',
-        50: 'info',
-        60: 'danger'
-      }
-      return statusMap[status] || ''
-    },
     auditStatusFilter(status) {
       return formatDictLabel('trade_entry_audit_status', status)
-    },
-    auditStatusTypeFilter(status) {
-      const statusMap = {
-        10: 'warning',
-        20: 'danger',
-        30: 'success'
-      }
-      return statusMap[status] || ''
     }
   },
   data() {
@@ -273,6 +267,29 @@ export default {
   methods: {
     formatServiceProvider,
     isLocalChannel,
+    statusTypeFilter(status) {
+      const statusMap = {
+        0: 'info',
+        10: 'info',
+        20: 'warning',
+        21: 'warning',
+        30: 'success',
+        31: 'info',
+        32: 'danger',
+        40: 'danger',
+        50: 'info',
+        60: 'danger'
+      }
+      return statusMap[status] || ''
+    },
+    auditStatusTypeFilter(status) {
+      const statusMap = {
+        10: 'warning',
+        20: 'danger',
+        30: 'success'
+      }
+      return statusMap[status] || ''
+    },
     handleDateChange(val) {
       if (val) {
         this.listQuery.createTimeStart = val[0]
@@ -298,6 +315,30 @@ export default {
     },
     handleFilter() {
       this.listQuery.page = 1
+      this.getList()
+    },
+    handleSizeChange(size) {
+      this.listQuery.limit = size
+      this.listQuery.page = 1
+      this.getList()
+    },
+    handleCurrentChange(page) {
+      this.listQuery.page = page
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.merName = undefined
+      this.listQuery.busTradeMerNo = undefined
+      this.listQuery.merchantNo = undefined
+      this.listQuery.serviceProviderId = undefined
+      this.listQuery.managerMobile = undefined
+      this.listQuery.merCertNo = undefined
+      this.listQuery.status = undefined
+      this.listQuery.auditStatus = undefined
+      this.listQuery.createTimeStart = undefined
+      this.listQuery.createTimeEnd = undefined
+      this.listQuery.page = 1
+      this.dateRange = []
       this.getList()
     },
     handleCreate() {
@@ -506,16 +547,6 @@ export default {
 </script>
 
 <style scoped>
-.filter-container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.filter-item {
-  margin: 0 12px 12px 0 !important;
-}
-
 .trade-entry-submit-mask {
   position: fixed;
   inset: 0;
@@ -557,24 +588,4 @@ export default {
   line-height: 1.6;
 }
 
-</style>
-
-<style>
-.trade-entry-page #tableBox td.table-action-cell {
-  height: auto !important;
-  line-height: normal !important;
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-}
-.trade-entry-page .table-action-btns {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  vertical-align: middle;
-}
-.trade-entry-page .table-action-btns .el-button + .el-button {
-  margin-left: 0;
-}
 </style>

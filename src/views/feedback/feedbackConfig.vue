@@ -13,9 +13,9 @@
           <el-menu class="type-menu" :default-active="String(activeTypeId)" @select="selectType">
             <el-menu-item v-for="item in typeTree" :key="item.id" :index="String(item.id)">
               <span>{{ item.name }}</span>
-              <el-tag v-if="item.enabled === 0" size="mini" style="margin-left: 8px;">
+              <span v-if="item.enabled === 0" class="cell-sub" style="margin-left: 8px;">
                 {{ $dict.formatEnableStatus(item.enabled) }}
-              </el-tag>
+              </span>
             </el-menu-item>
           </el-menu>
         </el-card>
@@ -49,25 +49,42 @@
             <span class="section-title">问题分类</span>
             <el-button type="primary" size="small" icon="el-icon-plus" @click="openSubTypeDialog()">新增问题分类</el-button>
           </div>
-          <el-table :data="activeType.subTypes || []" border size="mini" empty-text="暂无问题分类">
-            <el-table-column type="index" width="55" label="序号" align="center" />
-            <el-table-column prop="name" label="分类名称" align="center" />
-            <el-table-column prop="sort" label="排序" width="100" align="center" />
-            <el-table-column prop="enabled" label="状态" width="100" align="center">
+          <el-table :data="activeType.subTypes || []" border style="width: 100%">
+            <el-table-column label="分类名称" min-width="160">
               <template slot-scope="scope">
-                <el-tag :type="scope.row.enabled === 1 ? 'success' : 'info'">
+                <span class="cell-normal">{{ scope.row.name || '-' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="排序" width="90" align="center">
+              <template slot-scope="scope">
+                <span class="cell-sub">{{ scope.row.sort }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="100" align="center">
+              <template slot-scope="scope">
+                <span class="cell-normal">
                   {{ $dict.formatEnableStatus(scope.row.enabled) }}
-                </el-tag>
+                </span>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="180" align="center">
+            <el-table-column label="操作" width="160" align="right" fixed="right">
               <template slot-scope="scope">
-                <el-button type="primary" size="small" @click="openSubTypeDialog(scope.row)">编辑</el-button>
-                <el-button type="primary" size="small" @click="toggleSubType(scope.row)">
-                  {{ scope.row.enabled === 1 ? '停用' : '启用' }}
-                </el-button>
+                <div class="op-actions">
+                  <el-button type="primary" size="mini" @click="openSubTypeDialog(scope.row)">编辑</el-button>
+                  <el-button
+                    size="mini"
+                    :type="scope.row.enabled === 1 ? 'warning' : 'success'"
+                    @click="toggleSubType(scope.row)"
+                  >{{ scope.row.enabled === 1 ? '停用' : '启用' }}</el-button>
+                </div>
               </template>
             </el-table-column>
+            <template slot="empty">
+              <div class="empty-block">
+                <i class="el-icon-document" />
+                <p>暂无问题分类</p>
+              </div>
+            </template>
           </el-table>
 
           <el-divider>扩展字段</el-divider>

@@ -1,57 +1,69 @@
 <template>
   <div class="pi-record">
-    <div class="pi-record__filter">
-      <el-select v-model="invoiceType" clearable placeholder="全部类型" style="width: 140px" @change="reload">
-        <el-option :value="1" label="蓝票" />
-        <el-option :value="2" label="红票" />
-      </el-select>
-      <el-select v-model="state" clearable placeholder="全部状态" style="width: 150px" @change="reload">
-        <el-option v-for="s in stateOptions" :key="s.value" :value="s.value" :label="s.label" />
-      </el-select>
-      <el-button icon="el-icon-refresh" @click="reload">刷新</el-button>
+    <div class="filter-container list-filter pi-record__filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="reload">
+        <el-form-item label="发票类型">
+          <el-select v-model="invoiceType" clearable placeholder="全部" style="width: 130px" @change="reload">
+            <el-option :value="1" label="蓝票" />
+            <el-option :value="2" label="红票" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="开票状态">
+          <el-select v-model="state" clearable placeholder="全部" style="width: 140px" @change="reload">
+            <el-option v-for="s in stateOptions" :key="s.value" :value="s.value" :label="s.label" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="reload">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit style="width: 100%">
-      <el-table-column label="发票号" width="150" align="center">
+    <el-table v-loading="loading" :data="list" element-loading-text="加载中..." fit highlight-current-row style="width: 100%">
+      <el-table-column label="发票 / 商户" min-width="240">
         <template slot-scope="scope">
-          <span v-if="scope.row.invoiceNo">{{ scope.row.invoiceNo }}</span>
-          <span v-else class="pi-muted">开票中</span>
+          <div class="cell-main">
+            <span v-if="scope.row.invoiceNo">{{ scope.row.invoiceNo }}</span>
+            <span v-else class="cell-sub">开票中</span>
+          </div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>类型</em>{{ scope.row.invoiceType === 2 ? '红票' : '蓝票' }}</span>
+            <span class="cell-meta__item"><em>商户</em>{{ merchantName(scope.row.merchantId) }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="80" align="center">
+      <el-table-column label="月份 / 金额" min-width="200">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.invoiceType === 2 ? 'danger' : 'success'" size="mini" effect="plain">
-            {{ scope.row.invoiceType === 2 ? '红票' : '蓝票' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="开票月份" width="100" align="center">
-        <template slot-scope="scope">{{ scope.row.invoiceMonth || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="商户" min-width="160" align="left">
-        <template slot-scope="scope">{{ merchantName(scope.row.merchantId) }}</template>
-      </el-table-column>
-      <el-table-column label="发票金额" width="130" align="right">
-        <template slot-scope="scope">
-          <span class="pi-amount">¥{{ money(scope.row.amountTotal) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="已冲红" width="110" align="right">
-        <template slot-scope="scope">
-          <span v-if="Number(scope.row.redAmountTotal || 0) !== 0" class="pi-red">¥{{ money(scope.row.redAmountTotal) }}</span>
-          <span v-else class="pi-muted">—</span>
+          <div class="cell-main">¥{{ money(scope.row.amountTotal) }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>开票月份</em>{{ scope.row.invoiceMonth || '—' }}</span>
+            <span class="cell-meta__item">
+              <em>已冲红</em>
+              <span v-if="Number(scope.row.redAmountTotal || 0) !== 0" class="text-danger">¥{{ money(scope.row.redAmountTotal) }}</span>
+              <span v-else>—</span>
+            </span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="110" align="center">
         <template slot-scope="scope">
-          <el-tag :type="stateTag(scope.row.invoiceState)" size="small" effect="plain">{{ stateText(scope.row.invoiceState) }}</el-tag>
+          <span :class="['cell-normal', stateTag(scope.row.invoiceState) === 'danger' ? 'text-danger' : '']">{{ stateText(scope.row.invoiceState) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="110" align="center" fixed="right">
+      <el-table-column label="操作" width="110" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="primary" icon="el-icon-view" @click="onDetail(scope.row)">查看</el-button>
+          <div class="op-actions">
+            <el-button size="mini" type="primary" @click="onDetail(scope.row)">查看</el-button>
+          </div>
         </template>
       </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无发票记录</p>
+        </div>
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -81,7 +93,7 @@
           <div class="pi-invoice-head">
             <div>
               <div class="pi-invoice-head__no">{{ detail.record.invoiceNo || '开票中' }}</div>
-              <div class="pi-invoice-head__month">{{ detail.record.invoiceMonth }} · {{ detail.record.invoiceType === 2 ? '红票' : '蓝票' }}</div>
+              <div class="pi-invoice-head__month">{{ detail.record.invoiceMonth }} - {{ detail.record.invoiceType === 2 ? '红票' : '蓝票' }}</div>
             </div>
             <div class="pi-invoice-head__amount">¥{{ money(detail.record.amountTotal) }}</div>
           </div>
@@ -125,7 +137,7 @@
             <el-table-column prop="operator" label="操作人" width="90" align="center" />
             <el-table-column label="说明" min-width="220" show-overflow-tooltip>
               <template slot-scope="scope">
-                {{ [scope.row.detail, scope.row.reason].filter(Boolean).join(' · ') || '—' }}
+                {{ [scope.row.detail, scope.row.reason].filter(Boolean).join(' - ') || '—' }}
               </template>
             </el-table-column>
           </el-table>
@@ -338,6 +350,11 @@ export default {
       this.page = 1
       this.getList()
     },
+    resetFilter() {
+      this.invoiceType = ''
+      this.state = ''
+      this.reload()
+    },
     onSizeChange(size) {
       this.limit = size
       this.getList()
@@ -423,9 +440,6 @@ export default {
 <style lang="scss" scoped>
 .pi-record__filter {
   margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
 .pi-amount {

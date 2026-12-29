@@ -1,161 +1,116 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.orderCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入结算单号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.bizOrderCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入业务订单"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-input
-        v-model="listQuery.splitOrderCode"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请输入分账单号"
-        clearable
-        @keyup.enter.native="handleFilter"
-        @clear="handleFilter()"
-      />
-      <el-select
-        v-model="listQuery.status"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        placeholder="请选择状态"
-        clearable
-        @change="handleFilter"
-      >
-        <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-select
-        v-model="listQuery.merchantId"
-        style="width: 200px;margin-right: 20px ;"
-        class="filter-item"
-        filterable
-        clearable
-        placeholder="请选择商户"
-        @change="handleFilter()"
-      >
-        <el-option
-          v-for="item in merchantList"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
-      <el-date-picker
-        v-model="time"
-        type="datetimerange"
-        range-separator="至"
-        class="filter-item"
-        style="margin-right: 20px ;"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="yyyy-MM-dd"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        :default-time="['00:00:00', '23:59:59']"
-        @change="dateChange"
-      />
-
-      <div style="margin: 15px 0;">
-        <el-button
-          type="primary"
-          style="margin-right: 20px ;"
-          class="filter-item"
-          icon="el-icon-search"
-          @click="handleFilter"
-        >查询</el-button>
-        <orderSplitDownExcel :query-data="listQuery" />
-      </div>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent>
+        <el-form-item label="结算单号">
+          <el-input v-model.trim="listQuery.orderCode" style="width: 160px" placeholder="请输入结算单号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="业务订单">
+          <el-input v-model.trim="listQuery.bizOrderCode" style="width: 160px" placeholder="请输入业务订单" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="分账单号">
+          <el-input v-model.trim="listQuery.splitOrderCode" style="width: 160px" placeholder="请输入分账单号" clearable @keyup.enter.native="handleFilter" @clear="handleFilter" />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="listQuery.status" style="width: 130px" placeholder="全部" clearable @change="handleFilter">
+            <el-option v-for="item in tags" :key="item.id" :label="item.title" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="商户">
+          <el-select v-model="listQuery.merchantId" style="width: 180px" filterable clearable placeholder="全部" @change="handleFilter">
+            <el-option v-for="item in merchantList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="time"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm:ss"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            :default-time="['00:00:00', '23:59:59']"
+            style="width: 340px"
+            @change="dateChange"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <orderSplitDownExcel :query-data="listQuery" />
+        </el-form-item>
+      </el-form>
 
       <el-table
         id="tableBox"
         :key="tableKey"
         v-loading="listLoading"
         :data="list"
-        element-loading-text="拼命加载中......"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         style="width: 100%;"
-        align="center"
       >
-        <el-table-column type="index" width="55" label="序号" align="center">
-          <template slot-scope="scope"><span>{{ scope.$index+(page - 1) * limit + 1 }} </span></template>
-        </el-table-column>
-        <el-table-column label="结算订单" prop="orderCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="分账订单" prop="splitOrderCode" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="业务订单" prop="bizOrderCode" align="center" :show-overflow-tooltip="isPc" />
-        <!-- <el-table-column label="收款账号" prop="merchantName" align="center" :show-overflow-tooltip='isPc'>
-        </el-table-column> -->
-        <el-table-column label="分账金额(元)" prop="splitAmount" align="center" :show-overflow-tooltip="isPc" />
-        <!-- <el-table-column label="到账金额(元)" prop="amount" align="center" :show-overflow-tooltip='isPc'>
-        </el-table-column> -->
-        <el-table-column label="追回金额(元)" prop="refundedAmount" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="实收通道费(元)" prop="serviceCharge" align="center" :show-overflow-tooltip="isPc" />
-        <el-table-column label="应收通道费(元)" prop="channelFeeAmount" align="center" width="100" :show-overflow-tooltip="isPc">
+        <el-table-column label="结算信息" min-width="250">
           <template slot-scope="scope">
-            <span>{{ formatMoney(scope.row.channelFeeAmount) }}</span>
+            <div class="cell-main">{{ scope.row.orderCode || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>分账单</em>{{ scope.row.splitOrderCode || '-' }}</span>
+              <span class="cell-meta__item"><em>业务单</em>{{ scope.row.bizOrderCode || '-' }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="通道费基数(元)" prop="channelFeeBaseAmount" align="center" width="110" :show-overflow-tooltip="isPc">
+        <el-table-column label="分账金额" width="230">
           <template slot-scope="scope">
-            <span>{{ formatMoney(scope.row.channelFeeBaseAmount) }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>分账</em>{{ formatMoney(scope.row.splitAmount) }}</span>
+              <span class="cell-meta__item"><em>追回</em>{{ formatMoney(scope.row.refundedAmount) }}</span>
+              <span class="cell-meta__item"><em>类型</em>{{ $dict.formatFinanceSplitType(scope.row.splitType) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="通道费率(%)" prop="channelFeeRate" align="center" width="100" :show-overflow-tooltip="isPc">
+        <el-table-column label="通道费" width="260">
           <template slot-scope="scope">
-            <span>{{ formatChannelFeeRate(scope.row.channelFeeRate) }}</span>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>实收</em>{{ formatMoney(scope.row.serviceCharge) }}</span>
+              <span class="cell-meta__item"><em>应收</em>{{ formatMoney(scope.row.channelFeeAmount) }}</span>
+              <span class="cell-meta__item"><em>基数</em>{{ formatMoney(scope.row.channelFeeBaseAmount) }}</span>
+              <span class="cell-meta__item"><em>费率</em>{{ formatChannelFeeRate(scope.row.channelFeeRate) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <!-- <el-table-column label="分账比例(%)" prop="splitRate" align="center" :show-overflow-tooltip='isPc'>
-        </el-table-column> -->
-        <el-table-column label="分账类型" prop="refundSource" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="状态" width="100" align="center">
           <template slot-scope="scope">
-            <span>{{ $dict.formatFinanceSplitType(scope.row.splitType) }}</span>
+            <span :class="['cell-normal', splitStatusTagType(scope.row.status) === 'danger' ? 'text-danger' : '']">{{ formatSplitStatus(scope.row.status) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" align="center" :show-overflow-tooltip="isPc">
+        <el-table-column label="分账时间" width="190" prop="createTime" sortable>
           <template slot-scope="scope">
-            <el-tag :type="splitStatusTagType(scope.row.status)">{{ formatSplitStatus(scope.row.status) }}</el-tag>
+            <div class="cell-normal">{{ scope.row.createTime | formatDate }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>更新</em>{{ scope.row.updateTime | formatDate }}</span>
+            </div>
           </template>
         </el-table-column>
-        <!-- <el-table-column prop="billingDetails" label="分账详情" align="center" :show-overflow-tooltip="isPc">
-        </el-table-column> -->
-        <!-- <el-table-column prop="failReason" label="失败原因" align="center" :show-overflow-tooltip="isPc">
-        </el-table-column>
-        <el-table-column prop="remark" label="备注" align="center" :show-overflow-tooltip="isPc">
-        </el-table-column> -->
-        <el-table-column prop="createTime" label="分账时间" align="center" sortable :show-overflow-tooltip="isPc">
+        <el-table-column label="操作" width="90" align="right" fixed="right">
           <template slot-scope="scope">
-            <span>{{ scope.row.createTime | formatDate }}</span>
+            <div class="op-actions">
+              <el-button type="primary" size="mini" @click="handleDetail(scope.row)">详情</el-button>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" align="center" sortable :show-overflow-tooltip="isPc">
-          <template slot-scope="scope">
-            <span>{{ scope.row.updateTime | formatDate }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="120" fixed="right">
-          <template slot-scope="scope">
-            <el-button type="primary" size="mini" @click="handleDetail(scope.row)">详情</el-button>
-          </template>
-        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-document" />
+            <p>暂无分成记录</p>
+          </div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           :current-page="listQuery.page"
-          :page-sizes="[10,20,30, 50]"
+          :page-sizes="[10, 20, 30, 50]"
           :page-size="listQuery.limit"
           :total="total"
           background
@@ -164,7 +119,6 @@
           @current-change="handleCurrentChange"
         />
       </div>
-
     </div>
   </div>
 </template>
@@ -273,6 +227,18 @@ export default {
       this.handleFilter()
     },
     handleFilter() {
+      this.listQuery.page = 1
+      this.getList()
+    },
+    resetFilter() {
+      this.listQuery.orderCode = ''
+      this.listQuery.bizOrderCode = ''
+      this.listQuery.splitOrderCode = ''
+      this.listQuery.status = ''
+      this.listQuery.merchantId = ''
+      this.listQuery.createTimeStart = ''
+      this.listQuery.createTimeEnd = ''
+      this.time = ''
       this.listQuery.page = 1
       this.getList()
     },

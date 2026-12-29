@@ -1,8 +1,8 @@
 <template>
   <div class="app-container">
     <loss-guide title="电损单处理引导" :steps="guideSteps" />
-    <div class="filter-container">
-      <el-form :inline="true" :model="searchForm" class="form left" label-width="auto">
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" :model="searchForm" class="filter-form" @submit.native.prevent="search">
         <el-form-item label="账期">
           <el-date-picker
             v-model="searchForm.periodKey"
@@ -23,16 +23,19 @@
             <el-option v-for="o in statusOptions" :key="'st' + o.value" :label="o.label" :value="o.value" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:page')" type="primary" icon="el-icon-search" @click="search">搜索</el-button>
-          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:generate')" type="primary" icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
-        </el-form-item>
-        <el-form-item>
+        <el-form-item label="筛选">
           <el-checkbox v-model="searchForm.onlyAbnormal" @change="search">只看异常</el-checkbox>
-          <el-radio-group v-model="viewMode" size="mini" style="margin-left: 12px">
+        </el-form-item>
+        <el-form-item label="视图">
+          <el-radio-group v-model="viewMode" size="mini">
             <el-radio-button :label="2">单列科目视图</el-radio-button>
             <el-radio-button :label="1">折算单价视图</el-radio-button>
           </el-radio-group>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:page')" type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:page')" icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="btnAuthen.permsVerifAuthention(':web:stationLoss:bill:generate')" type="primary" icon="el-icon-refresh" @click="generateVisible = true">生成/重算</el-button>
         </el-form-item>
       </el-form>
 
@@ -129,13 +132,8 @@
             <el-tooltip content="待确认→已确认→已锁定；负数/空载/待抄表必须先处理才能确认，估算单不能锁定；超阈值单填写原因后可确认。" placement="top"><i class="el-icon-question tip-icon" /></el-tooltip>
           </template>
           <template slot-scope="scope">
-            <el-tag :type="statusTag(scope.row.billStatus)">{{ scope.row.billStatusText }}</el-tag>
-            <el-tag
-              v-if="scope.row.resultFlag"
-              type="danger"
-              size="mini"
-              style="margin-left: 4px"
-            >{{ scope.row.resultFlagText }}</el-tag>
+            <div class="cell-normal">{{ scope.row.billStatusText }}</div>
+            <div v-if="scope.row.resultFlag" class="cell-sub text-danger">{{ scope.row.resultFlagText }}</div>
           </template>
         </el-table-column>
         <el-table-column label="操作" align="center" width="300" fixed="right">
@@ -416,7 +414,7 @@ export default {
   computed: {
     detailTitle() {
       if (!this.detail) return '电损单详情'
-      return `电损单详情 · ${this.detail.periodKey} · ${this.detail.stationName || ''}`
+      return `电损单详情：${this.detail.periodKey}${this.detail.stationName ? ' - ' + this.detail.stationName : ''}`
     },
     previewTitle() {
       if (!this.preview) return ''
@@ -441,6 +439,14 @@ export default {
       this.searchForm.page = 1
       this.getLists()
       this.loadSummary()
+    },
+    resetFilter() {
+      this.searchForm.periodKey = ''
+      this.searchForm.stationId = null
+      this.searchForm.billStatus = null
+      this.searchForm.onlyAbnormal = false
+      this.searchForm.page = 1
+      this.search()
     },
     getLists() {
       this.listLoading = true
