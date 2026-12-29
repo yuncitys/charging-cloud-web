@@ -60,15 +60,6 @@ export default [
     }
   },
   {
-    path: '/report/reportList',
-    component: () => import('@/views/report/reportList'),
-    name: 'reportList',
-    meta: {
-      title: '历史故障申诉',
-      icon: 'el-icon-set-up'
-    }
-  },
-  {
     path: '/report/feedbackList',
     component: () => import('@/views/feedback/feedbackList'),
     name: 'feedbackList',
