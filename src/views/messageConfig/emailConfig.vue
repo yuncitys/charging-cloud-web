@@ -5,8 +5,8 @@
       type="info"
       :closable="false"
       show-icon
-      title="三步完成后台登录邮件通知"
-      description="① 在「邮箱服务商配置」中新增并启用一个邮箱（同一租户可配多个，优先级数字最小的启用配置生效）→ ② 在「后台登录通知收件人」中添加并启用收件邮箱 → ③ 管理员登录后台时自动发送登录提醒。同一账号+IP 在合并窗口内只发送一封。"
+      title="三步开启管理员登录邮件提醒"
+      description="第一步，在「邮箱服务商配置」中添加并启用一个用于发信的邮箱；第二步，在「通知收件人」中添加并启用需要接收提醒的邮箱；第三步，管理员登录后台时，系统会自动发送提醒邮件。同一账号在同一网络地址下短时间内重复登录，只会发送一次，避免重复打扰。"
     />
 
     <el-card shadow="never" class="effective-card">
@@ -21,15 +21,15 @@
             <el-tag type="success" size="mini" effect="dark">生效中</el-tag>
             <span class="effective-name">{{ effectiveConfig.providerName || effectiveConfig.provider }}</span>
             <span class="muted">{{ effectiveConfig.provider }}</span>
-            <el-tag v-if="effectiveConfig.fallback" type="warning" size="mini">继承平台默认（tenant=0）</el-tag>
+            <el-tag v-if="effectiveConfig.fallback" type="warning" size="mini">使用平台统一配置</el-tag>
           </div>
           <div class="effective-meta">
             <span>发件人：{{ effectiveFrom }}</span>
-            <span>SMTP：{{ effectiveSmtp }}</span>
+            <span>发信服务器：{{ effectiveSmtp }}</span>
             <span>优先级：{{ effectiveConfig.priority }}</span>
-            <span>合并窗口：{{ effectiveConfig.dedupeMinutes }} 分钟</span>
+            <span>防重复提醒：{{ effectiveConfig.dedupeMinutes }} 分钟内同一账号同一网络地址只发一次</span>
           </div>
-          <div class="muted">后台登录成功后，登录通知会使用此邮箱服务商发送给下方已启用的收件人；多个启用配置时只使用优先级数字最小的一条。</div>
+          <div class="muted">管理员登录后台后，系统会使用这个邮箱给下方已启用的收件人发送提醒；多个邮箱同时启用时，只使用优先级数字最小的那一个。</div>
         </div>
       </div>
       <el-alert
@@ -37,8 +37,8 @@
         type="warning"
         :closable="false"
         show-icon
-        :title="effectiveConfig.reason || '当前没有生效的邮箱服务商配置'"
-        description="请先在下方「邮箱服务商配置」中新增并启用一个邮箱配置，否则后台登录不会发送通知邮件。"
+        :title="effectiveAlertTitle"
+        :description="effectiveAlertDesc"
       />
     </el-card>
 
@@ -53,7 +53,7 @@
           <el-button size="small" icon="el-icon-refresh" @click="loadConfigs">刷新</el-button>
         </div>
       </div>
-      <div class="section-hint">支持配置多个邮箱类型（均走 SMTP）；启用多个时，按「优先级数字最小」自动选用一条作为当前生效配置。</div>
+      <div class="section-hint">可以添加多个发信邮箱，系统会自动使用优先级数字最小的已启用邮箱。若不清楚如何填写，可参考新增窗口中的配置提示。</div>
 
       <el-table
         v-loading="configLoading"
@@ -62,7 +62,7 @@
         highlight-current-row
         row-key="id"
         :row-class-name="configRowClass"
-        empty-text="暂无邮箱服务商，点击右上角「新增邮箱服务商」开始配置"
+        empty-text="暂无发信邮箱，点击右上角「新增邮箱服务商」开始配置"
         style="width: 100%;"
       >
         <el-table-column label="邮箱服务商" min-width="210">
@@ -88,12 +88,12 @@
             <span v-if="scope.row.fromName" class="muted">{{ scope.row.fromName }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="SMTP" min-width="175" show-overflow-tooltip>
+        <el-table-column label="发信服务器" min-width="175" show-overflow-tooltip>
           <template slot-scope="scope">
             {{ configText(scope.row, 'smtpHost', '-') }}:{{ configText(scope.row, 'smtpPort', '-') }}
           </template>
         </el-table-column>
-        <el-table-column label="合并窗口" width="95" align="center">
+        <el-table-column label="防重复提醒" width="110" align="center">
           <template slot-scope="scope">{{ scope.row.dedupeMinutes || 10 }} 分钟</template>
         </el-table-column>
         <el-table-column prop="updateTime" label="更新时间" width="165" align="center" />
@@ -117,7 +117,7 @@
     <el-card shadow="never" class="section-card">
       <div slot="header" class="section-header">
         <div>
-          <span class="section-title">后台登录通知收件人</span>
+          <span class="section-title">通知收件人</span>
           <span class="section-count">共 {{ recipientList.length }} 个</span>
         </div>
         <div>
@@ -141,7 +141,7 @@
         fit
         highlight-current-row
         row-key="id"
-        empty-text="暂无收件人，点击右上角「新增收件人」添加接收登录通知的邮箱"
+        empty-text="暂无收件人，点击右上角「新增收件人」添加需要接收通知的邮箱"
         style="width: 100%;"
       >
         <el-table-column prop="email" label="收件人邮箱" min-width="230" show-overflow-tooltip />
@@ -183,7 +183,8 @@
           type="info"
           :closable="false"
           show-icon
-          :title="configForm.id ? '修改保存后立即按最新配置生效；密码留空或保持 ****** 表示不修改。' : '带 * 的为必填项；保存后可在列表中点击「启用」使其参与发信。'"
+          :title="configForm.id ? '修改说明' : '填写说明'"
+          :description="configForm.id ? '修改后保存即可；密码不想修改时留空或保持一串星号，不会覆盖原密码。' : '带 * 的为必填项。保存后还需要在列表中点击「启用」，这个邮箱才会用于发送提醒。'"
         />
         <el-form ref="configForm" :model="configForm" :rules="configRules" label-position="top" size="small">
           <div class="form-section-title"><span>1</span> 基本信息</div>
@@ -235,17 +236,17 @@
             </el-col>
           </el-row>
 
-          <div class="form-section-title"><span>3</span> SMTP 连接</div>
-          <el-alert class="provider-tip" type="info" :closable="false" show-icon :title="providerTip" />
+          <div class="form-section-title"><span>3</span> 发信服务器（SMTP）</div>
+          <el-alert class="provider-tip" type="info" :closable="false" show-icon title="配置提示" :description="providerTip" />
           <el-row :gutter="16">
             <el-col :span="12">
-              <el-form-item label="SMTP Host" prop="smtpHost">
-                <el-input v-model.trim="configForm.smtpHost" placeholder="如：smtp.exmail.qq.com" />
+              <el-form-item label="SMTP 服务器地址" prop="smtpHost">
+                <el-input v-model.trim="configForm.smtpHost" placeholder="如：smtp.exmail.qq.com（可向邮箱服务商获取）" />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="SMTP 端口" prop="smtpPort">
-                <el-input v-model.trim="configForm.smtpPort" placeholder="SSL 常用 465，STARTTLS 常用 587" />
+                <el-input v-model.trim="configForm.smtpPort" placeholder="常用 465（SSL）或 587（STARTTLS）" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -298,10 +299,10 @@
             </el-collapse>
           </el-form-item>
 
-          <div class="form-section-title"><span>4</span> 发送与防刷</div>
-          <el-form-item label="同账号 + IP 合并窗口（分钟）" prop="dedupeMinutes">
+          <div class="form-section-title"><span>4</span> 发送与防重复提醒</div>
+          <el-form-item label="重复登录合并时间（分钟）" prop="dedupeMinutes">
             <el-input-number v-model="configForm.dedupeMinutes" :min="1" :max="1440" controls-position="right" />
-            <span class="inline-hint">同一账号同一 IP 在窗口内重复登录只发送一封，建议 5～10 分钟</span>
+            <span class="inline-hint">同一账号在同一网络地址下，这段时间内重复登录只发送一封，建议 5～10 分钟</span>
           </el-form-item>
 
           <div class="form-actions">
@@ -332,13 +333,13 @@
           </el-form-item>
           <el-form-item label="通知类型" prop="notifyType">
             <el-select v-model="recipientForm.notifyType" style="width: 100%;">
-              <el-option label="后台登录通知（ADMIN_LOGIN）" value="ADMIN_LOGIN" />
+              <el-option label="后台登录提醒" value="ADMIN_LOGIN" />
             </el-select>
-            <div class="form-tip">目前仅支持后台登录通知；后续新增通知类型会在此处选择。</div>
+            <div class="form-tip">目前用于管理员登录后台时的提醒，后续新增其他通知类型会出现在这里。</div>
           </el-form-item>
           <el-form-item label="启用状态">
             <el-switch v-model="recipientForm.enabled" :active-value="1" :inactive-value="0" />
-            <span class="inline-hint">{{ recipientForm.enabled === 1 ? '保存后接收登录通知' : '仅保存，不接收通知' }}</span>
+            <span class="inline-hint">{{ recipientForm.enabled === 1 ? '保存后会接收所选通知' : '仅保存，不接收通知' }}</span>
           </el-form-item>
           <el-form-item label="备注" prop="remark">
             <el-input v-model.trim="recipientForm.remark" type="textarea" :rows="2" placeholder="可选，如：负责平台安全审计" />
@@ -366,23 +367,68 @@
             </el-tag>
           </div>
         </div>
-        <el-descriptions :column="1" border size="small">
-          <el-descriptions-item label="租户归属">{{ tenantLabel(configDetail.tenantId) }}</el-descriptions-item>
-          <el-descriptions-item label="优先级">{{ configDetail.priority }}（数字越小越优先）</el-descriptions-item>
-          <el-descriptions-item label="发件人邮箱">{{ configDetail.fromEmail || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="发件人名称">{{ configDetail.fromName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="SMTP Host">{{ configText(configDetail, 'smtpHost', '-') }}</el-descriptions-item>
-          <el-descriptions-item label="SMTP 端口">{{ configText(configDetail, 'smtpPort', '-') }}</el-descriptions-item>
-          <el-descriptions-item label="SMTP 用户名">{{ configText(configDetail, 'username', '-') }}</el-descriptions-item>
-          <el-descriptions-item label="SMTP 密码 / 授权码">{{ configText(configDetail, 'password', '未设置') }}</el-descriptions-item>
-          <el-descriptions-item label="SSL 加密">{{ configBoolText(configDetail, 'sslEnabled') }}</el-descriptions-item>
-          <el-descriptions-item label="STARTTLS 加密">{{ configBoolText(configDetail, 'starttlsEnabled') }}</el-descriptions-item>
-          <el-descriptions-item label="连接超时">{{ configText(configDetail, 'connectionTimeout', '10000') }} 毫秒</el-descriptions-item>
-          <el-descriptions-item label="写超时">{{ configText(configDetail, 'writeTimeout', '10000') }} 毫秒</el-descriptions-item>
-          <el-descriptions-item label="同账号+IP合并窗口">{{ configDetail.dedupeMinutes || 10 }} 分钟</el-descriptions-item>
-          <el-descriptions-item label="备注">{{ configDetail.remark || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="更新时间">{{ configDetail.updateTime || '-' }}</el-descriptions-item>
-        </el-descriptions>
+        <div class="detail-card">
+          <div class="detail-card-title">基础信息</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">归属范围</span>
+              <span class="detail-value">{{ tenantLabel(configDetail.tenantId) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">优先级</span>
+              <span class="detail-value">{{ configDetail.priority }}（数字越小越优先）</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">发件人邮箱</span>
+              <span class="detail-value">{{ configDetail.fromEmail || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">发件人名称</span>
+              <span class="detail-value">{{ configDetail.fromName || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">防重复提醒间隔</span>
+              <span class="detail-value">{{ configDetail.dedupeMinutes || 10 }} 分钟（同一账号同一网络地址内只发一封）</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">更新时间</span>
+              <span class="detail-value">{{ configDetail.updateTime || '-' }}</span>
+            </div>
+            <div class="detail-item detail-item--full">
+              <span class="detail-label">备注</span>
+              <span class="detail-value">{{ configDetail.remark || '-' }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-title">发信服务器</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">服务器地址</span>
+              <span class="detail-value">{{ configText(configDetail, 'smtpHost', '-') }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">端口</span>
+              <span class="detail-value">{{ configText(configDetail, 'smtpPort', '-') }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">登录账号</span>
+              <span class="detail-value">{{ configText(configDetail, 'username', '-') }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">密码 / 授权码</span>
+              <span class="detail-value">{{ configText(configDetail, 'password', '未设置') }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">加密方式</span>
+              <span class="detail-value">{{ configEncryptText(configDetail) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">连接超时 / 发送超时</span>
+              <span class="detail-value">{{ configText(configDetail, 'connectionTimeout', '10000') }} / {{ configText(configDetail, 'writeTimeout', '10000') }} 毫秒</span>
+            </div>
+          </div>
+        </div>
         <div class="detail-actions">
           <el-button v-if="can(':message:email:edit')" size="small" type="primary" @click="editConfigFromDetail">编辑此配置</el-button>
           <el-button size="small" @click="configDetailDrawer = false">关闭</el-button>
@@ -404,22 +450,39 @@
             </el-tag>
           </div>
         </div>
-        <el-descriptions :column="1" border size="small">
-          <el-descriptions-item label="租户归属">{{ tenantLabel(recipientDetail.tenantId) }}</el-descriptions-item>
-          <el-descriptions-item label="通知类型">{{ notifyTypeLabel(recipientDetail.notifyType) }}</el-descriptions-item>
-          <el-descriptions-item label="收件人邮箱">{{ recipientDetail.email || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="收件人名称">{{ recipientDetail.recipientName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="备注">{{ recipientDetail.remark || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="更新时间">{{ recipientDetail.updateTime || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="发信邮箱服务商">{{ effectiveSenderLabel }}</el-descriptions-item>
-        </el-descriptions>
-        <el-alert
-          class="detail-tip"
-          :type="effectiveConfig.configured ? 'info' : 'warning'"
-          :closable="false"
-          show-icon
-          :title="recipientAlertDesc"
-        />
+        <div class="detail-card">
+          <div class="detail-card-title">收件人信息</div>
+          <div class="detail-grid">
+            <div class="detail-item detail-item--full">
+              <span class="detail-label">收件人邮箱</span>
+              <span class="detail-value">{{ recipientDetail.email || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">收件人名称</span>
+              <span class="detail-value">{{ recipientDetail.recipientName || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">通知类型</span>
+              <span class="detail-value">{{ notifyTypeLabel(recipientDetail.notifyType) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">归属范围</span>
+              <span class="detail-value">{{ tenantLabel(recipientDetail.tenantId) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">更新时间</span>
+              <span class="detail-value">{{ recipientDetail.updateTime || '-' }}</span>
+            </div>
+            <div class="detail-item detail-item--full">
+              <span class="detail-label">备注</span>
+              <span class="detail-value">{{ recipientDetail.remark || '-' }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-title">发信说明</div>
+          <div class="detail-card-text">{{ recipientUsageText }}</div>
+        </div>
         <div class="detail-actions">
           <el-button v-if="can(':message:email:edit')" size="small" type="primary" @click="editRecipientFromDetail">编辑此收件人</el-button>
           <el-button size="small" @click="recipientDetailDrawer = false">关闭</el-button>
@@ -452,12 +515,12 @@ const PROVIDER_DEFAULTS = {
 }
 
 const PROVIDER_TIPS = {
-  SMTP: '通用 SMTP：填写邮箱服务商提供的 SMTP Host、端口和账号授权码；SSL 常用 465，STARTTLS 常用 587。',
-  QQ_MAIL: 'QQ 邮箱：SMTP Host 一般为 smtp.qq.com，端口 465 开启 SSL，密码处填写 QQ 邮箱授权码（不是 QQ 登录密码）。',
-  NETEASE_MAIL: '网易邮箱：SMTP Host 一般为 smtp.163.com，端口 465 开启 SSL，密码处填写邮箱授权码或客户端专用密码。',
-  ALIYUN_MAIL: '阿里云邮箱：SMTP Host 一般为 smtp.aliyun.com，端口 465 开启 SSL，密码处填写邮箱密码或客户端专用密码。',
-  TENCENT_EXMAIL: '腾讯企业邮：SMTP Host 一般为 smtp.exmail.qq.com，端口 465 开启 SSL，密码处填写邮箱密码或客户端专用密码。',
-  OTHER_SMTP: '其他邮箱：请向邮箱服务商确认 SMTP Host、端口、加密方式及授权码；SSL 常用 465，STARTTLS 常用 587。'
+  SMTP: '请向邮箱服务商确认发信服务器地址、端口和授权码。常用配置：端口 465 开启 SSL，或端口 587 开启 STARTTLS。',
+  QQ_MAIL: 'QQ 邮箱：服务器地址一般填 smtp.qq.com，端口填 465 并开启 SSL；密码处填写 QQ 邮箱生成的「授权码」，不是 QQ 登录密码。',
+  NETEASE_MAIL: '网易邮箱：服务器地址一般填 smtp.163.com，端口填 465 并开启 SSL；密码处填写邮箱授权码或客户端专用密码。',
+  ALIYUN_MAIL: '阿里云邮箱：服务器地址一般填 smtp.aliyun.com，端口填 465 并开启 SSL；密码处填写邮箱密码或客户端专用密码。',
+  TENCENT_EXMAIL: '腾讯企业邮：服务器地址一般填 smtp.exmail.qq.com，端口填 465 并开启 SSL；密码处填写邮箱密码或客户端专用密码。',
+  OTHER_SMTP: '其他邮箱：请向邮箱服务商确认发信服务器地址、端口、加密方式和授权码。常用配置：端口 465 开启 SSL，或端口 587 开启 STARTTLS。'
 }
 
 function validatePort(rule, value, callback) {
@@ -493,7 +556,7 @@ export default {
           { required: true, message: '请填写发件人邮箱', trigger: 'blur' },
           { type: 'email', message: '发件人邮箱格式不正确', trigger: 'blur' }
         ],
-        smtpHost: [{ required: true, message: '请填写 SMTP Host', trigger: 'blur' }],
+        smtpHost: [{ required: true, message: '请填写 SMTP 服务器地址', trigger: 'blur' }],
         smtpPort: [
           { required: true, message: '请填写 SMTP 端口', trigger: 'blur' },
           { validator: validatePort, trigger: 'blur' }
@@ -529,24 +592,40 @@ export default {
       const config = (this.effectiveConfig && this.effectiveConfig.config) || {}
       return `${config.smtpHost || '-'}:${config.smtpPort || '-'}`
     },
-    effectiveSenderLabel() {
-      if (!this.effectiveConfig.configured) return '暂无生效邮箱配置'
-      const name = this.effectiveConfig.providerName || this.effectiveConfig.provider
-      const from = this.effectiveConfig.fromEmail ? `，发件人 ${this.effectiveConfig.fromEmail}` : ''
-      return `${name}（${this.effectiveConfig.provider}${from}）`
+    effectiveAlertTitle() {
+      const reason = (this.effectiveConfig && this.effectiveConfig.reason) || ''
+      return reason.indexOf('停用') >= 0 ? '当前发信邮箱都已停用' : '还没有添加发信邮箱'
+    },
+    effectiveAlertDesc() {
+      const reason = (this.effectiveConfig && this.effectiveConfig.reason) || ''
+      if (reason.indexOf('停用') >= 0) {
+        return '请在下方「邮箱服务商配置」中启用一个邮箱；如果使用的是平台统一配置，请联系平台管理员启用。'
+      }
+      return '请先在下方「邮箱服务商配置」中添加并启用一个邮箱，否则管理员登录后台时不会发送提醒邮件。'
     },
     recipientAlertTitle() {
       if (this.effectiveConfig.configured) {
-        return `当前发信配置：${this.effectiveConfig.providerName || this.effectiveConfig.provider}（${this.effectiveConfig.provider}）`
+        return `当前发信邮箱：${this.effectiveConfig.providerName || this.effectiveConfig.provider}`
       }
-      return this.effectiveConfig.reason || '当前没有生效的邮箱服务商配置'
+      return '暂时没有可用的发信邮箱'
     },
     recipientAlertDesc() {
       if (this.effectiveConfig.configured) {
-        const source = this.effectiveConfig.fallback ? '继承平台默认（tenant=0）配置' : '当前租户配置'
-        return `所有收件人共用上方当前生效邮箱配置发送，收件人不单独绑定服务商；当前为${source}。平台默认（tenant=0）收件人与当前租户收件人会合并去重发送，未配置任何收件人时不会发送登录邮件。`
+        const source = this.effectiveConfig.fallback ? '当前使用的是平台统一配置的发信邮箱。' : ''
+        return `下方已启用的收件人都会通过这个邮箱接收通知，不需要逐个绑定发信邮箱。${source}平台统一设置的收件人与本单位的收件人会合并发送；如果没有任何已启用的收件人，则不会发送提醒。`
       }
-      return '请先在上方「邮箱服务商配置」中新增并启用一个邮箱配置；否则即使添加了收件人，后台登录也不会发送通知邮件。平台默认（tenant=0）收件人与当前租户收件人会合并去重发送。'
+      return '请先在上方「邮箱服务商配置」中添加并启用一个发信邮箱，否则即使添加了收件人也不会发送提醒。'
+    },
+    recipientUsageText() {
+      if (!this.effectiveConfig.configured) {
+        return '当前还没有可用的发信邮箱，请先添加并启用一个发信邮箱，否则系统不会向该收件人发送提醒。'
+      }
+      const name = this.effectiveConfig.providerName || this.effectiveConfig.provider
+      const from = this.effectiveConfig.fromEmail ? `，发件人为 ${this.effectiveConfig.fromEmail}` : ''
+      if (this.recipientDetail.enabled !== 1) {
+        return `该收件人当前已停用，暂不会收到通知。启用后，系统会使用「${name}」作为发信邮箱${from}，向 ${this.recipientDetail.email || '该收件人'} 发送通知。所有收件人共用当前生效的发信邮箱，不需要单独设置。`
+      }
+      return `发送提醒时，系统会使用「${name}」作为发信邮箱${from}，向 ${this.recipientDetail.email || '该收件人'} 发送通知。所有收件人共用当前生效的发信邮箱，不需要单独设置。`
     },
     providerTip() {
       return PROVIDER_TIPS[this.configForm.provider] || '请填写邮箱服务商提供的 SMTP 连接信息；密码处一般填写授权码，不是邮箱登录密码。'
@@ -561,19 +640,28 @@ export default {
     },
     tenantLabel(tenantId) {
       if (tenantId == null || tenantId === '') return '-'
-      return tenantId === '0' ? '平台默认（tenant=0）' : `当前租户（${tenantId}）`
+      return tenantId === '0' ? '平台统一配置' : '本单位配置'
     },
     configText(row, key, fallback) {
       return row && row.config && row.config[key] ? row.config[key] : fallback
     },
-    configBoolText(row, key) {
-      const value = row && row.config ? row.config[key] : ''
-      if (value === true || value === 'true' || value === '1') return '开启'
-      if (value === false || value === 'false' || value === '0') return '关闭'
-      return '-'
+    configEncryptText(row) {
+      const config = (row && row.config) || {}
+      const parse = value => {
+        if (value === true || value === 'true' || value === '1') return true
+        if (value === false || value === 'false' || value === '0') return false
+        return null
+      }
+      const ssl = parse(config.sslEnabled)
+      const starttls = parse(config.starttlsEnabled)
+      if (ssl === null && starttls === null) return '-'
+      if (ssl === true && starttls === true) return 'SSL + STARTTLS'
+      if (ssl === true) return 'SSL 加密'
+      if (starttls === true) return 'STARTTLS 加密'
+      return '不加密'
     },
     notifyTypeLabel(type) {
-      if (type === 'ADMIN_LOGIN') return '后台登录通知'
+      if (type === 'ADMIN_LOGIN') return '后台登录提醒'
       return type || '-'
     },
     emptyConfigForm() {
@@ -728,15 +816,15 @@ export default {
     toggleConfigEnabled(row) {
       const next = row.enabled === 1 ? 0 : 1
       if (next === 1 && !this.isConfigComplete(row)) {
-        this.$message.warning('该配置还缺少发件人邮箱 / SMTP Host / 端口，请先点击「编辑」完善后再启用')
+        this.$message.warning('这个邮箱还缺少发件人邮箱、服务器地址或端口，请先点击「编辑」补充完整后再启用')
         return
       }
       const name = row.providerName || row.provider
-      let message = `确定启用邮箱配置「${name}」？启用后若其优先级数字最小，将自动成为当前生效配置。`
+      let message = `确定启用「${name}」吗？如果它的优先级数字最小，就会成为当前使用的发信邮箱。`
       if (next === 0) {
         message = this.isEffectiveConfig(row)
-          ? `「${name}」是当前生效配置，停用后会自动切换到其他已启用配置；若没有其他可用配置，后台登录将不再发送邮件。确定停用？`
-          : `确定停用邮箱配置「${name}」？停用后该配置不再参与发信。`
+          ? `「${name}」是当前正在使用的发信邮箱，停用后会自动改用其他已启用的邮箱；如果没有其他可用邮箱，管理员登录时将不再发送提醒。确定停用吗？`
+          : `确定停用「${name}」吗？停用后该邮箱不再用于发送提醒。`
       }
       this.$confirm(message, `${next === 1 ? '启用' : '停用'}确认`, { type: next === 0 ? 'warning' : 'info' }).then(() => {
         this.configTogglingId = row.id
@@ -752,8 +840,8 @@ export default {
     },
     removeConfig(row) {
       const name = row.providerName || row.provider
-      const extra = this.isEffectiveConfig(row) ? '该配置当前正在生效，删除后将自动切换到其他已启用配置，若没有可用配置则登录通知不再发送。' : ''
-      this.$confirm(`确定删除邮箱配置「${name}」？${extra}`, '删除确认', { type: 'warning' }).then(() => {
+      const extra = this.isEffectiveConfig(row) ? '该邮箱当前正在使用，删除后会自动改用其他已启用的邮箱；如果没有其他可用邮箱，登录提醒将暂停发送。' : ''
+      this.$confirm(`确定删除「${name}」吗？${extra}`, '删除确认', { type: 'warning' }).then(() => {
         deleteEmailConfig(row.id).then(res => {
           if (res && Number(res.code) === 200) {
             this.$message.success('删除成功')
@@ -810,8 +898,8 @@ export default {
     toggleRecipientEnabled(row) {
       const next = row.enabled === 1 ? 0 : 1
       const message = next === 1
-        ? `确定启用收件人「${row.email}」？启用后将收到后台登录通知。`
-        : `确定停用收件人「${row.email}」？停用后不再收到后台登录通知。`
+        ? `确定启用收件人「${row.email}」吗？启用后会收到所选类型的通知。`
+        : `确定停用收件人「${row.email}」吗？停用后该邮箱不再收到通知。`
       this.$confirm(message, `${next === 1 ? '启用' : '停用'}确认`, { type: next === 0 ? 'warning' : 'info' }).then(() => {
         this.recipientTogglingId = row.id
         updateEmailRecipientEnabled(row.id, next).then(res => {
@@ -825,7 +913,7 @@ export default {
       }).catch(() => {})
     },
     removeRecipient(row) {
-      this.$confirm(`确定删除收件人「${row.email}」？删除后该邮箱将不再收到后台登录通知。`, '删除确认', { type: 'warning' }).then(() => {
+      this.$confirm(`确定删除收件人「${row.email}」吗？删除后该邮箱将不再收到通知。`, '删除确认', { type: 'warning' }).then(() => {
         deleteEmailRecipient(row.id).then(res => {
           if (res && Number(res.code) === 200) {
             this.$message.success('删除成功')
@@ -855,7 +943,6 @@ export default {
 }
 .effective-card {
   margin-bottom: 16px;
-  border-left: 4px solid #67c23a;
 }
 .section-card {
   margin-bottom: 16px;
@@ -982,8 +1069,51 @@ export default {
   font-weight: 600;
   color: #303133;
 }
-.detail-tip {
-  margin-top: 14px;
+.detail-card {
+  margin-bottom: 14px;
+  padding: 14px 16px 16px;
+  background: #f7f8fa;
+  border: 1px solid #eef0f4;
+  border-radius: 8px;
+}
+.detail-card-title {
+  margin-bottom: 12px;
+  color: #303133;
+  font-size: 14px;
+  font-weight: 600;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #edf0f5;
+  border-radius: 6px;
+}
+.detail-item--full {
+  grid-column: 1 / -1;
+}
+.detail-label {
+  margin-bottom: 4px;
+  color: #909399;
+  font-size: 12px;
+}
+.detail-value {
+  color: #303133;
+  font-size: 13px;
+  line-height: 20px;
+  word-break: break-all;
+}
+.detail-card-text {
+  color: #606266;
+  font-size: 13px;
+  line-height: 22px;
 }
 .detail-actions {
   display: flex;
