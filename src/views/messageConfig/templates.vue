@@ -9,61 +9,102 @@
       description="配置自动归属当前登录账号所属租户。模板由运营在阿里云短信/微信/支付宝后台创建并审核后，在此填写模板 ID、签名、跳转与字段映射；短信通道按服务商关联模板，发送时使用当前生效的短信服务商模板。"
     />
 
-    <div class="filter-row">
-      <el-input
-        v-model.trim="filter.keyword"
-        size="small"
-        clearable
-        placeholder="模板ID/名称/备注"
-        style="width: 220px;"
-        @keyup.enter.native="loadList"
-      />
-      <el-select v-model="filter.channel" size="small" clearable placeholder="通道" style="width: 150px;" @change="loadList">
-        <el-option v-for="c in channels" :key="c.code" :label="c.label" :value="c.code" />
-      </el-select>
-      <el-select v-model="filter.eventCode" size="small" clearable filterable placeholder="事件" style="width: 210px;" @change="loadList">
-        <el-option v-for="e in events" :key="e.code" :label="e.label + '（' + e.code + '）'" :value="e.code" />
-      </el-select>
-      <el-select v-model="filter.enabled" size="small" clearable placeholder="启用状态" style="width: 120px;" @change="loadList">
-        <el-option label="启用" :value="1" />
-        <el-option label="禁用" :value="0" />
-      </el-select>
-      <el-button size="small" type="primary" @click="loadList">查询</el-button>
-      <el-button v-if="can(':message:template:edit')" size="small" type="primary" icon="el-icon-plus" @click="openForm()">新增模板</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="关键词">
+          <el-input
+            v-model.trim="filter.keyword"
+            clearable
+            placeholder="请输入模板ID/名称/备注"
+            style="width: 200px;"
+            @keyup.enter.native="handleFilter"
+            @clear="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item label="通道">
+          <el-select v-model="filter.channel" clearable placeholder="全部" style="width: 140px;" @change="handleFilter">
+            <el-option v-for="c in channels" :key="c.code" :label="c.label" :value="c.code" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="事件">
+          <el-select v-model="filter.eventCode" clearable filterable placeholder="全部" style="width: 220px;" @change="handleFilter">
+            <el-option v-for="e in events" :key="e.code" :label="e.label + '（' + e.code + '）'" :value="e.code" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="启用状态">
+          <el-select v-model="filter.enabled" clearable placeholder="全部" style="width: 120px;" @change="handleFilter">
+            <el-option label="启用" :value="1" />
+            <el-option label="禁用" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="can(':message:template:edit')" type="primary" icon="el-icon-plus" @click="openForm()">新增模板</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%;">
-      <el-table-column label="通道" width="150" align="center">
-        <template slot-scope="scope">{{ channelLabel(scope.row.channel) }}</template>
-      </el-table-column>
-      <el-table-column label="短信服务商" width="130" align="center">
-        <template slot-scope="scope">{{ scope.row.channel === 'SMS' ? providerLabel(scope.row.provider) : '-' }}</template>
-      </el-table-column>
-      <el-table-column label="事件" min-width="180">
+    <el-table
+      id="tableBox"
+      v-loading="loading"
+      :data="list"
+      element-loading-text="加载中..."
+      fit
+      highlight-current-row
+      style="width: 100%;"
+    >
+      <el-table-column label="事件 / 通道" min-width="230">
         <template slot-scope="scope">
-          <div>{{ eventLabel(scope.row.eventCode) }}</div>
-          <span class="muted">{{ scope.row.eventCode }}</span>
+          <div class="cell-main">{{ eventLabel(scope.row.eventCode) }}</div>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>事件编码</em>{{ scope.row.eventCode || '-' }}</span>
+            <span class="cell-meta__item"><em>通道</em>{{ channelLabel(scope.row.channel) }}</span>
+            <span v-if="scope.row.channel === 'SMS'" class="cell-meta__item"><em>服务商</em>{{ providerLabel(scope.row.provider) }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="templateId" label="模板ID" min-width="190" show-overflow-tooltip />
-      <el-table-column prop="title" label="配置名称" width="140" show-overflow-tooltip />
-      <el-table-column prop="signName" label="短信签名" width="130" show-overflow-tooltip />
-      <el-table-column prop="pageUrl" label="跳转页/链接" min-width="200" show-overflow-tooltip />
-      <el-table-column label="启用" width="90" align="center">
+      <el-table-column label="模板 / 配置" min-width="240">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.enabled === 0 ? 'info' : 'success'" size="mini">
+          <div class="cell-main">{{ scope.row.title || scope.row.templateId || '-' }}</div>
+          <div class="cell-meta">
+            <span v-if="scope.row.title" class="cell-meta__item"><em>模板ID</em>{{ scope.row.templateId || '-' }}</span>
+            <span v-if="scope.row.signName" class="cell-meta__item"><em>短信签名</em>{{ scope.row.signName }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="跳转页 / 链接" min-width="210" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.pageUrl || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="90" align="center">
+        <template slot-scope="scope">
+          <span :class="['cell-normal', scope.row.enabled === 0 ? 'text-warning' : '']">
             {{ scope.row.enabled === 0 ? '禁用' : '启用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
-      <el-table-column prop="updateTime" label="更新时间" width="170" align="center" />
-      <el-table-column label="操作" width="240" align="center" fixed="right">
+      <el-table-column label="更新时间" width="170" align="center">
         <template slot-scope="scope">
-          <el-button v-if="can(':message:template:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
-          <el-button v-if="can(':message:template:test')" size="mini" @click="openTest(scope.row)">测试</el-button>
-          <el-button v-if="can(':message:template:edit')" size="mini" type="danger" plain @click="remove(scope.row)">删除</el-button>
+          <span class="cell-sub">{{ formatTime(scope.row.updateTime) }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="操作" width="230" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button v-if="can(':message:template:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
+            <el-button v-if="can(':message:template:test')" size="mini" @click="openTest(scope.row)">测试</el-button>
+            <el-button v-if="can(':message:template:edit')" size="mini" type="danger" @click="remove(scope.row)">删除</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-document" />
+          <p>暂无消息模板</p>
+        </div>
+      </template>
     </el-table>
 
     <el-drawer :title="form.id ? '编辑消息模板' : '新增消息模板'" :visible.sync="drawer" size="600px" append-to-body>
@@ -155,6 +196,7 @@ import {
   deleteMessageTemplate,
   testMessageTemplate
 } from '@/api/message/messageConfig'
+import { parseTime } from '@/utils/index'
 import { channelLabel, eventLabel } from './messageHelpers'
 
 export default {
@@ -202,6 +244,16 @@ export default {
         enabled: 1,
         remark: ''
       }
+    },
+    formatTime(value) {
+      return value ? (parseTime(value) || '-') : '-'
+    },
+    handleFilter() {
+      this.loadList()
+    },
+    resetFilter() {
+      this.filter = { keyword: '', channel: '', eventCode: '', enabled: '' }
+      this.loadList()
     },
     channelLabel(code) {
       return channelLabel(this.channels, code)
@@ -344,20 +396,6 @@ export default {
 <style scoped>
 .page-alert {
   margin-bottom: 16px;
-}
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.filter-row .el-button + .el-button {
-  margin-left: 0;
-}
-.muted {
-  color: #909399;
-  font-size: 12px;
 }
 .drawer-body {
   padding: 0 24px;

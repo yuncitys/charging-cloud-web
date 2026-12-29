@@ -9,48 +9,71 @@
       description="配置每个消息事件的主通道、失败降级通道与并行通道，配置自动归属当前登录账号所属租户。主通道失败或不可用时按降级通道顺序尝试，并行通道会同时发送。"
     />
 
-    <div class="filter-row">
-      <el-select v-model="filter.eventCode" size="small" clearable filterable placeholder="按事件筛选" style="width: 260px;">
-        <el-option v-for="e in events" :key="e.code" :label="e.label + '（' + e.code + '）'" :value="e.code" />
-      </el-select>
-      <el-button size="small" type="primary" @click="loadList">查询</el-button>
-      <el-button v-if="can(':message:route:edit')" size="small" type="primary" icon="el-icon-plus" @click="openForm(null)">新增路由</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="事件">
+          <el-select v-model="filter.eventCode" clearable filterable placeholder="全部" style="width: 260px;" @change="handleFilter">
+            <el-option v-for="e in events" :key="e.code" :label="e.label + '（' + e.code + '）'" :value="e.code" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="can(':message:route:edit')" type="primary" icon="el-icon-plus" @click="openForm(null)">新增路由</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="filteredList" fit highlight-current-row style="width: 100%;">
-      <el-table-column label="事件" min-width="200">
+    <el-table
+      id="tableBox"
+      v-loading="loading"
+      :data="filteredList"
+      element-loading-text="加载中..."
+      fit
+      highlight-current-row
+      style="width: 100%;"
+    >
+      <el-table-column label="事件 / 编码" min-width="220">
         <template slot-scope="scope">
-          <div>{{ scope.row.eventName }}</div>
-          <span class="muted">{{ scope.row.eventCode }}</span>
+          <div class="cell-main">{{ scope.row.eventName || '-' }}</div>
+          <div class="cell-sub">{{ scope.row.eventCode || '-' }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="主通道" width="140" align="center">
-        <template slot-scope="scope">{{ channelLabel(scope.row.primaryChannel) }}</template>
-      </el-table-column>
-      <el-table-column label="降级通道" min-width="190">
-        <template slot-scope="scope">{{ channelText(scope.row.fallbackChannels) || '-' }}</template>
-      </el-table-column>
-      <el-table-column label="并行通道" min-width="140">
-        <template slot-scope="scope">{{ channelText(scope.row.parallelChannels) || '-' }}</template>
-      </el-table-column>
-      <el-table-column prop="dailyLimitPerUser" label="单用户日限" width="110" align="center" />
-      <el-table-column label="启用" width="90" align="center">
+      <el-table-column label="通道配置" min-width="280">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.enabled === 0 ? 'info' : 'success'" size="mini">
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>主通道</em>{{ channelLabel(scope.row.primaryChannel) }}</span>
+            <span class="cell-meta__item"><em>降级通道</em>{{ channelText(scope.row.fallbackChannels) || '-' }}</span>
+            <span class="cell-meta__item"><em>并行通道</em>{{ channelText(scope.row.parallelChannels) || '-' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="单用户日限" width="110" align="center">
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.dailyLimitPerUser == null ? '-' : scope.row.dailyLimitPerUser }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态 / 来源" width="150">
+        <template slot-scope="scope">
+          <div :class="['cell-normal', scope.row.enabled === 0 ? 'text-warning' : '']">
             {{ scope.row.enabled === 0 ? '关闭' : '开启' }}
-          </el-tag>
+          </div>
+          <div class="cell-sub">{{ sourceLabel(scope.row.source) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="来源" width="100" align="center">
+      <el-table-column label="操作" width="120" align="right" fixed="right">
         <template slot-scope="scope">
-          <el-tag size="mini" :type="scope.row.source === 'TENANT' ? 'warning' : 'info'">{{ sourceLabel(scope.row.source) }}</el-tag>
+          <div class="op-actions">
+            <el-button v-if="can(':message:route:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" align="center" fixed="right">
-        <template slot-scope="scope">
-          <el-button v-if="can(':message:route:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
-        </template>
-      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-share" />
+          <p>暂无事件通道路由</p>
+        </div>
+      </template>
     </el-table>
 
     <el-drawer :title="form.isCreate ? '新增事件通道路由' : '编辑事件通道路由'" :visible.sync="drawer" size="560px" append-to-body>
@@ -143,6 +166,13 @@ export default {
       if (source === 'PLATFORM') return '平台默认'
       return '代码默认'
     },
+    handleFilter() {
+      this.loadList()
+    },
+    resetFilter() {
+      this.filter = { eventCode: '' }
+      this.loadList()
+    },
     loadList() {
       this.loading = true
       getMessageRoutes().then(res => {
@@ -213,20 +243,6 @@ export default {
 <style scoped>
 .page-alert {
   margin-bottom: 16px;
-}
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.filter-row .el-button + .el-button {
-  margin-left: 0;
-}
-.muted {
-  color: #909399;
-  font-size: 12px;
 }
 .drawer-body {
   padding: 0 24px;

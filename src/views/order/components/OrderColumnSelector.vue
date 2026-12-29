@@ -32,7 +32,6 @@
         slot="reference"
         size="mini"
         type="primary"
-        plain
         icon="el-icon-setting"
         class="order-column-trigger"
       >

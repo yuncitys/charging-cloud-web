@@ -18,10 +18,10 @@
       <div v-else-if="effectiveConfig.configured" class="effective-body">
         <div class="effective-main">
           <div class="effective-line">
-            <el-tag type="success" size="mini" effect="dark">生效中</el-tag>
+            <span class="effective-status">生效中</span>
             <span class="effective-name">{{ effectiveConfig.providerName || effectiveConfig.provider }}</span>
             <span class="muted">{{ effectiveConfig.provider }}</span>
-            <el-tag v-if="effectiveConfig.fallback" type="warning" size="mini">使用平台统一配置</el-tag>
+            <span v-if="effectiveConfig.fallback" class="cell-sub">使用平台统一配置</span>
           </div>
           <div class="effective-meta">
             <span>发件人：{{ effectiveFrom }}</span>
@@ -56,61 +56,70 @@
       <div class="section-hint">可以添加多个发信邮箱，系统会自动使用优先级数字最小的已启用邮箱。若不清楚如何填写，可参考新增窗口中的配置提示。</div>
 
       <el-table
+        id="configTableBox"
         v-loading="configLoading"
         :data="configList"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         row-key="id"
         :row-class-name="configRowClass"
-        empty-text="暂无发信邮箱，点击右上角「新增邮箱服务商」开始配置"
         style="width: 100%;"
       >
-        <el-table-column label="邮箱服务商" min-width="210">
+        <el-table-column label="邮箱服务商 / 状态" min-width="240">
           <template slot-scope="scope">
-            <div class="name-line">
-              <span class="name-text">{{ scope.row.providerName || scope.row.provider }}</span>
-              <el-tag v-if="isEffectiveConfig(scope.row)" type="success" size="mini" effect="dark">当前生效</el-tag>
+            <div class="cell-main">{{ scope.row.providerName || scope.row.provider }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>类型</em>{{ scope.row.provider || '-' }}</span>
+              <span class="cell-meta__item">
+                <em>状态</em>
+                <span :class="scope.row.enabled === 1 ? '' : 'text-warning'">{{ scope.row.enabled === 1 ? '已启用' : '已停用' }}</span>
+              </span>
+              <span class="cell-meta__item"><em>优先级</em>{{ scope.row.priority == null ? '-' : scope.row.priority }}</span>
+              <span v-if="isEffectiveConfig(scope.row)" class="cell-meta__item"><em>标记</em>当前生效</span>
             </div>
-            <span class="muted">{{ scope.row.provider }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="启用状态" width="95" align="center">
+        <el-table-column label="发件人" min-width="210">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.enabled === 1 ? 'success' : 'info'" size="mini">
-              {{ scope.row.enabled === 1 ? '已启用' : '已停用' }}
-            </el-tag>
+            <div class="cell-normal">{{ scope.row.fromEmail || '-' }}</div>
+            <div class="cell-sub">{{ scope.row.fromName || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="priority" label="优先级" width="85" align="center" />
-        <el-table-column label="发件人" min-width="200" show-overflow-tooltip>
+        <el-table-column label="发信服务器 / 防重复" min-width="230">
           <template slot-scope="scope">
-            <div>{{ scope.row.fromEmail || '-' }}</div>
-            <span v-if="scope.row.fromName" class="muted">{{ scope.row.fromName }}</span>
+            <div class="cell-normal">{{ configText(scope.row, 'smtpHost', '-') }}:{{ configText(scope.row, 'smtpPort', '-') }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>防重复</em>{{ scope.row.dedupeMinutes || 10 }} 分钟</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="发信服务器" min-width="175" show-overflow-tooltip>
+        <el-table-column label="更新时间" width="170" align="center">
           <template slot-scope="scope">
-            {{ configText(scope.row, 'smtpHost', '-') }}:{{ configText(scope.row, 'smtpPort', '-') }}
+            <span class="cell-sub">{{ formatTime(scope.row.updateTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="防重复提醒" width="110" align="center">
-          <template slot-scope="scope">{{ scope.row.dedupeMinutes || 10 }} 分钟</template>
-        </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" width="165" align="center" />
-        <el-table-column label="操作" width="285" align="center" fixed="right">
+        <el-table-column label="操作" width="270" align="right" fixed="right">
           <template slot-scope="scope">
-            <el-button size="mini" @click="openConfigDetail(scope.row)">详情</el-button>
-            <el-button v-if="can(':message:email:edit')" size="mini" type="primary" @click="openConfigForm(scope.row)">编辑</el-button>
-            <el-button
-              v-if="can(':message:email:edit')"
-              size="mini"
-              :type="scope.row.enabled === 1 ? 'warning' : 'success'"
-              :loading="configTogglingId === scope.row.id"
-              @click="toggleConfigEnabled(scope.row)"
-            >{{ scope.row.enabled === 1 ? '停用' : '启用' }}</el-button>
-            <el-button v-if="can(':message:email:edit')" size="mini" type="danger" plain @click="removeConfig(scope.row)">删除</el-button>
+            <div class="op-actions">
+              <el-button size="mini" @click="openConfigDetail(scope.row)">详情</el-button>
+              <el-button v-if="can(':message:email:edit')" size="mini" type="primary" @click="openConfigForm(scope.row)">编辑</el-button>
+              <el-button
+                v-if="can(':message:email:edit')"
+                size="mini"
+                :loading="configTogglingId === scope.row.id"
+                @click="toggleConfigEnabled(scope.row)"
+              >{{ scope.row.enabled === 1 ? '停用' : '启用' }}</el-button>
+              <el-button v-if="can(':message:email:edit')" size="mini" type="danger" @click="removeConfig(scope.row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-message" />
+            <p>暂无发信邮箱，点击右上角「新增邮箱服务商」开始配置</p>
+          </div>
+        </template>
       </el-table>
     </el-card>
 
@@ -136,42 +145,59 @@
       />
 
       <el-table
+        id="recipientTableBox"
         v-loading="recipientLoading"
         :data="recipientList"
+        element-loading-text="加载中..."
         fit
         highlight-current-row
         row-key="id"
-        empty-text="暂无收件人，点击右上角「新增收件人」添加需要接收通知的邮箱"
         style="width: 100%;"
       >
-        <el-table-column prop="email" label="收件人邮箱" min-width="230" show-overflow-tooltip />
-        <el-table-column prop="recipientName" label="名称" width="130" show-overflow-tooltip />
-        <el-table-column label="通知类型" width="150">
-          <template slot-scope="scope">{{ notifyTypeLabel(scope.row.notifyType) }}</template>
-        </el-table-column>
-        <el-table-column label="启用状态" width="95" align="center">
+        <el-table-column label="收件人 / 状态" min-width="280">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.enabled === 1 ? 'success' : 'info'" size="mini">
-              {{ scope.row.enabled === 1 ? '已启用' : '已停用' }}
-            </el-tag>
+            <div class="cell-main">{{ scope.row.email || '-' }}</div>
+            <div class="cell-meta">
+              <span class="cell-meta__item"><em>名称</em>{{ scope.row.recipientName || '-' }}</span>
+              <span class="cell-meta__item"><em>通知类型</em>{{ notifyTypeLabel(scope.row.notifyType) }}</span>
+              <span class="cell-meta__item">
+                <em>状态</em>
+                <span :class="scope.row.enabled === 1 ? '' : 'text-warning'">{{ scope.row.enabled === 1 ? '已启用' : '已停用' }}</span>
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="updateTime" label="更新时间" width="165" align="center" />
-        <el-table-column label="操作" width="285" align="center" fixed="right">
+        <el-table-column label="备注" min-width="220" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-button size="mini" @click="openRecipientDetail(scope.row)">详情</el-button>
-            <el-button v-if="can(':message:email:edit')" size="mini" type="primary" @click="openRecipientForm(scope.row)">编辑</el-button>
-            <el-button
-              v-if="can(':message:email:edit')"
-              size="mini"
-              :type="scope.row.enabled === 1 ? 'warning' : 'success'"
-              :loading="recipientTogglingId === scope.row.id"
-              @click="toggleRecipientEnabled(scope.row)"
-            >{{ scope.row.enabled === 1 ? '停用' : '启用' }}</el-button>
-            <el-button v-if="can(':message:email:edit')" size="mini" type="danger" plain @click="removeRecipient(scope.row)">删除</el-button>
+            <span class="cell-normal">{{ scope.row.remark || '-' }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="更新时间" width="170" align="center">
+          <template slot-scope="scope">
+            <span class="cell-sub">{{ formatTime(scope.row.updateTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="270" align="right" fixed="right">
+          <template slot-scope="scope">
+            <div class="op-actions">
+              <el-button size="mini" @click="openRecipientDetail(scope.row)">详情</el-button>
+              <el-button v-if="can(':message:email:edit')" size="mini" type="primary" @click="openRecipientForm(scope.row)">编辑</el-button>
+              <el-button
+                v-if="can(':message:email:edit')"
+                size="mini"
+                :loading="recipientTogglingId === scope.row.id"
+                @click="toggleRecipientEnabled(scope.row)"
+              >{{ scope.row.enabled === 1 ? '停用' : '启用' }}</el-button>
+              <el-button v-if="can(':message:email:edit')" size="mini" type="danger" @click="removeRecipient(scope.row)">删除</el-button>
+            </div>
+          </template>
+        </el-table-column>
+        <template slot="empty">
+          <div class="empty-block">
+            <i class="el-icon-user" />
+            <p>暂无收件人，点击右上角「新增收件人」添加需要接收通知的邮箱</p>
+          </div>
+        </template>
       </el-table>
     </el-card>
 
@@ -360,11 +386,9 @@
             <span class="detail-title">{{ configDetail.providerName || configDetail.provider }}</span>
             <span class="muted">{{ configDetail.provider }}</span>
           </div>
-          <div>
-            <el-tag v-if="isEffectiveConfig(configDetail)" type="success" size="mini" effect="dark">当前生效</el-tag>
-            <el-tag :type="configDetail.enabled === 1 ? 'success' : 'info'" size="mini" style="margin-left: 6px;">
-              {{ configDetail.enabled === 1 ? '已启用' : '已停用' }}
-            </el-tag>
+          <div class="cell-meta">
+            <span v-if="isEffectiveConfig(configDetail)" class="cell-meta__item"><em>标记</em>当前生效</span>
+            <span class="cell-meta__item"><em>状态</em>{{ configDetail.enabled === 1 ? '已启用' : '已停用' }}</span>
           </div>
         </div>
         <div class="detail-card">
@@ -392,7 +416,7 @@
             </div>
             <div class="detail-item">
               <span class="detail-label">更新时间</span>
-              <span class="detail-value">{{ configDetail.updateTime || '-' }}</span>
+              <span class="detail-value">{{ formatTime(configDetail.updateTime) }}</span>
             </div>
             <div class="detail-item detail-item--full">
               <span class="detail-label">备注</span>
@@ -444,10 +468,8 @@
             <span class="detail-title">{{ recipientDetail.email }}</span>
             <span class="muted">{{ recipientDetail.recipientName || '-' }}</span>
           </div>
-          <div>
-            <el-tag :type="recipientDetail.enabled === 1 ? 'success' : 'info'" size="mini">
-              {{ recipientDetail.enabled === 1 ? '已启用' : '已停用' }}
-            </el-tag>
+          <div class="cell-meta">
+            <span class="cell-meta__item"><em>状态</em>{{ recipientDetail.enabled === 1 ? '已启用' : '已停用' }}</span>
           </div>
         </div>
         <div class="detail-card">
@@ -471,7 +493,7 @@
             </div>
             <div class="detail-item">
               <span class="detail-label">更新时间</span>
-              <span class="detail-value">{{ recipientDetail.updateTime || '-' }}</span>
+              <span class="detail-value">{{ formatTime(recipientDetail.updateTime) }}</span>
             </div>
             <div class="detail-item detail-item--full">
               <span class="detail-label">备注</span>
@@ -504,6 +526,7 @@ import {
   updateEmailRecipientEnabled,
   deleteEmailRecipient
 } from '@/api/message/messageConfig'
+import { parseTime } from '@/utils/index'
 
 const PROVIDER_DEFAULTS = {
   SMTP: { host: '', port: '465', ssl: true, starttls: false },
@@ -637,6 +660,9 @@ export default {
   methods: {
     can(perm) {
       return this.btnAuthen && this.btnAuthen.permsVerifAuthention(perm)
+    },
+    formatTime(value) {
+      return value ? (parseTime(value) || '-') : '-'
     },
     tenantLabel(tenantId) {
       if (tenantId == null || tenantId === '') return '-'
@@ -978,6 +1004,11 @@ export default {
   gap: 8px;
   margin-bottom: 8px;
 }
+.effective-status {
+  color: #07b161;
+  font-size: 13px;
+  font-weight: 600;
+}
 .effective-name {
   font-size: 16px;
   font-weight: 600;
@@ -993,15 +1024,6 @@ export default {
 }
 .inner-alert {
   margin-bottom: 12px;
-}
-.name-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.name-text {
-  font-weight: 500;
-  color: #303133;
 }
 .muted {
   color: #909399;

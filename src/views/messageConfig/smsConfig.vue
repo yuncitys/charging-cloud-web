@@ -9,40 +9,83 @@
       description="短信服务商配置已独立到 t_sms_channel_config，支持后续接入电信/移动/联通/阿里云等多家服务商；同一租户可配置多个服务商，按优先级从小到大选用启用的服务商，模板配置中按服务商关联对应模板。"
     />
 
-    <div class="filter-row">
-      <el-button v-if="can(':message:channel:edit')" size="small" type="primary" icon="el-icon-plus" @click="openForm()">新增短信服务商</el-button>
-      <el-button size="small" icon="el-icon-refresh" @click="loadList">刷新</el-button>
+    <div class="filter-container list-filter">
+      <el-form :inline="true" size="small" class="filter-form" @submit.native.prevent="handleFilter">
+        <el-form-item label="服务商">
+          <el-input
+            v-model.trim="filter.keyword"
+            clearable
+            placeholder="请输入服务商名称/编码"
+            style="width: 200px;"
+            @keyup.enter.native="handleFilter"
+            @clear="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item class="filter-actions">
+          <el-button type="primary" icon="el-icon-search" @click="handleFilter">查询</el-button>
+          <el-button icon="el-icon-refresh-left" @click="resetFilter">重置</el-button>
+          <el-button v-if="can(':message:channel:edit')" type="primary" icon="el-icon-plus" @click="openForm()">新增短信服务商</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%;">
-      <el-table-column label="服务商" min-width="180">
+    <el-table
+      id="tableBox"
+      v-loading="loading"
+      :data="filteredList"
+      element-loading-text="加载中..."
+      fit
+      highlight-current-row
+      style="width: 100%;"
+    >
+      <el-table-column label="服务商 / 签名" min-width="230">
         <template slot-scope="scope">
-          <div>{{ scope.row.providerName || scope.row.provider }}</div>
-          <span class="muted">{{ scope.row.provider }}</span>
+          <div class="cell-main">{{ scope.row.providerName || scope.row.provider }}</div>
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>编码</em>{{ scope.row.provider || '-' }}</span>
+            <span class="cell-meta__item"><em>默认签名</em>{{ scope.row.signName || '-' }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="启用" width="90" align="center">
+      <el-table-column label="接入配置" min-width="260">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.enabled === 1 ? 'success' : 'info'" size="mini">
+          <div class="cell-meta cell-meta--stack">
+            <span class="cell-meta__item"><em>AccessKeyId</em>{{ (scope.row.config && scope.row.config.accessKeyId) || '-' }}</span>
+            <span class="cell-meta__item"><em>Endpoint</em>{{ (scope.row.config && scope.row.config.endpoint) || 'dysmsapi.aliyuncs.com' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="优先级" width="90" align="center">
+        <template slot-scope="scope">
+          <span class="cell-normal">{{ scope.row.priority == null ? '-' : scope.row.priority }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="90" align="center">
+        <template slot-scope="scope">
+          <span :class="['cell-normal', scope.row.enabled === 1 ? '' : 'text-warning']">
             {{ scope.row.enabled === 1 ? '启用' : '禁用' }}
-          </el-tag>
+          </span>
         </template>
       </el-table-column>
-      <el-table-column prop="priority" label="优先级" width="90" align="center" />
-      <el-table-column prop="signName" label="默认签名" width="140" show-overflow-tooltip />
-      <el-table-column label="AccessKeyId" width="160" show-overflow-tooltip>
-        <template slot-scope="scope">{{ (scope.row.config && scope.row.config.accessKeyId) || '-' }}</template>
-      </el-table-column>
-      <el-table-column label="Endpoint" min-width="170" show-overflow-tooltip>
-        <template slot-scope="scope">{{ (scope.row.config && scope.row.config.endpoint) || 'dysmsapi.aliyuncs.com' }}</template>
-      </el-table-column>
-      <el-table-column prop="updateTime" label="更新时间" width="170" align="center" />
-      <el-table-column label="操作" width="180" align="center" fixed="right">
+      <el-table-column label="更新时间" width="170" align="center">
         <template slot-scope="scope">
-          <el-button v-if="can(':message:channel:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
-          <el-button v-if="can(':message:channel:edit')" size="mini" type="danger" plain @click="remove(scope.row)">删除</el-button>
+          <span class="cell-sub">{{ formatTime(scope.row.updateTime) }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="操作" width="160" align="right" fixed="right">
+        <template slot-scope="scope">
+          <div class="op-actions">
+            <el-button v-if="can(':message:channel:edit')" size="mini" type="primary" @click="openForm(scope.row)">编辑</el-button>
+            <el-button v-if="can(':message:channel:edit')" size="mini" type="danger" @click="remove(scope.row)">删除</el-button>
+          </div>
+        </template>
+      </el-table-column>
+      <template slot="empty">
+        <div class="empty-block">
+          <i class="el-icon-chat-dot-square" />
+          <p>暂无短信服务商</p>
+        </div>
+      </template>
     </el-table>
 
     <el-drawer :title="form.id ? '编辑短信服务商' : '新增短信服务商'" :visible.sync="drawer" size="560px" append-to-body>
@@ -98,15 +141,28 @@
 
 <script>
 import { getSmsConfigs, saveSmsConfig, deleteSmsConfig } from '@/api/message/messageConfig'
+import { parseTime } from '@/utils/index'
 
 export default {
   name: 'MessageConfigSms',
   data() {
     return {
+      filter: { keyword: '' },
       list: [],
       loading: false,
       drawer: false,
       form: this.emptyForm()
+    }
+  },
+  computed: {
+    filteredList() {
+      const keyword = (this.filter.keyword || '').trim().toLowerCase()
+      if (!keyword) return this.list
+      return (this.list || []).filter(row => {
+        return [row.providerName, row.provider, row.signName].some(value => {
+          return String(value || '').toLowerCase().indexOf(keyword) !== -1
+        })
+      })
     }
   },
   created() {
@@ -115,6 +171,16 @@ export default {
   methods: {
     can(perm) {
       return this.btnAuthen && this.btnAuthen.permsVerifAuthention(perm)
+    },
+    formatTime(value) {
+      return value ? (parseTime(value) || '-') : '-'
+    },
+    handleFilter() {
+      this.loadList()
+    },
+    resetFilter() {
+      this.filter = { keyword: '' }
+      this.loadList()
     },
     emptyForm() {
       return {
@@ -224,16 +290,6 @@ export default {
 <style scoped>
 .page-alert {
   margin-bottom: 16px;
-}
-.filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.filter-row .el-button + .el-button {
-  margin-left: 0;
 }
 .muted {
   color: #909399;
