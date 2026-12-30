@@ -298,7 +298,9 @@ export default {
       this.syncing = true
       syncToolPool().then(res => {
         if (res && res.code === 200) {
-          this.$message.success(res.added ? `同步成功，新增 ${res.added} 个工具（默认未启用）` : '已是最新，无新增工具')
+          const data = res.data && typeof res.data === 'object' ? res.data : res
+          const added = data.added
+          this.$message.success(added ? `同步成功，新增 ${added} 个工具（默认未启用）` : '已是最新，无新增工具')
           this.load()
         } else {
           this.$message.error((res && res.msg) || '同步失败')

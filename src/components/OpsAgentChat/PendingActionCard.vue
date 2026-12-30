@@ -73,7 +73,8 @@ export default {
         .then(res => {
           // Confirm was accepted and run (EXECUTED / FAILED). Downstream refund/stop
           // failure is still a completed confirm — close the card and echo the result.
-          const status = res && String(res.status || '').toUpperCase()
+          const data = res && res.data && typeof res.data === 'object' ? res.data : res
+          const status = String((data && data.status) || (res && res.status) || '').toUpperCase()
           const settled = status === 'EXECUTED' || status === 'FAILED'
           const codeOk = res && (res.code === 200 || res.code === '200')
           if (settled || codeOk) {

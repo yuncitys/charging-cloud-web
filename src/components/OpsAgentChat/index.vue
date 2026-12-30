@@ -1579,22 +1579,23 @@ export default {
             })
             return
           }
-          if (res.sessionId) {
-            liveId = this.alignSessionId(liveId, res.sessionId)
+          const data = res.data && typeof res.data === 'object' ? res.data : res
+          if (data.sessionId) {
+            liveId = this.alignSessionId(liveId, data.sessionId)
           }
           this.applyConversation(liveId, c => {
-            if (typeof res.mockMode === 'boolean') {
-              c.mockMode = res.mockMode
+            if (typeof data.mockMode === 'boolean') {
+              c.mockMode = data.mockMode
             }
-            if (res.assistantText) {
+            if (data.assistantText) {
               c.messages = c.messages.concat([{
                 role: 'assistant',
-                text: res.assistantText,
-                toolTrace: Array.isArray(res.toolTrace) ? res.toolTrace : null
+                text: data.assistantText,
+                toolTrace: Array.isArray(data.toolTrace) ? data.toolTrace : null
               }])
             }
           })
-          this.mergePendingActions(liveId, res.pendingActions)
+          this.mergePendingActions(liveId, data.pendingActions)
         }).catch(() => {
           if (aborted) {
             return
@@ -1623,8 +1624,9 @@ export default {
       cancelAction(id).then(res => {
         if (res && res.code === 200) {
           this.dismissPending(id)
+          const data = res.data && typeof res.data === 'object' ? res.data : res
           const followUp =
-            (res.message && String(res.message).trim()) ||
+            (data.message && String(data.message).trim()) ||
             ('好的，已取消「' +
               actionLabel(typeof action === 'object' ? action : null) +
               '」，没有执行任何操作。有需要可以直接说下一步。')
